@@ -14,6 +14,22 @@ test('order review queue filters by delivery date on the server',async()=>{
  }finally{await db.close();}
 });
 
+test('submitted orders can change delivery date with version checking and an audit history entry',async()=>{
+ const db=await database();try{
+  const store=(await db.query<{id:string}>("insert into stores(code,name) values('PENDING-DATE','Pending date test') returning id")).rows[0].id;
+  const dates=(await db.query<{day_one:string;day_two:string}>('select (current_date+1)::text day_one,(current_date+2)::text day_two')).rows[0];
+  const order=(await db.query<{id:string;version:string}>("insert into customer_orders(store_id,customer_id,delivery_date,shift) values($1,$2,$3,'AM') returning id,version::text",[store,identities.a,dates.day_one])).rows[0];
+  const changed=await asUser(db,identities.admin,()=>db.query<{result:{delivery_date:string;version:string}}>('select change_submitted_order_delivery_date($1,$2,$3,$4,$5) result',[order.id,order.version,dates.day_two,'Customer requested another delivery date',randomUUID()]));
+  assert.equal(changed.rows[0].result.delivery_date,dates.day_two);
+  assert.equal((await db.query<{delivery_date:string}>('select delivery_date::text from customer_orders where id=$1',[order.id])).rows[0].delivery_date,dates.day_two);
+  assert.equal((await db.query<{from_status:string;to_status:string;note:string}>('select from_status,to_status,note from order_status_history where order_id=$1 order by created_at desc limit 1',[order.id])).rows[0].note,`Đổi ngày giao từ ${dates.day_one} sang ${dates.day_two}. Lý do: Customer requested another delivery date`);
+  await assert.rejects(()=>asUser(db,identities.admin,()=>db.query('select change_submitted_order_delivery_date($1,$2,$3,$4,$5)',[order.id,order.version,dates.day_one,'Stale request should fail',randomUUID()])),/VERSION_CONFLICT/);
+  await db.query("update customer_orders set status='approved' where id=$1",[order.id]);
+  const current=await db.query<{version:string}>('select version::text from customer_orders where id=$1',[order.id]);
+  await assert.rejects(()=>asUser(db,identities.admin,()=>db.query('select change_submitted_order_delivery_date($1,$2,$3,$4,$5)',[order.id,current.rows[0].version,dates.day_one,'Approved order should stay fixed',randomUUID()])),/ORDER_DATE_CHANGE_REQUIRES_SUBMITTED/);
+ }finally{await db.close();}
+});
+
 test('approved order edits update its reserved plan quantity and cancellation preserves audit history',async()=>{
  const db=await database();try{
   const store=(await db.query<{id:string}>("insert into stores(code,name) values('APPROVED-EDIT','Approved edit test') returning id")).rows[0].id;

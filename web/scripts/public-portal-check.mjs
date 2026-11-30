@@ -123,6 +123,19 @@ export async function checkPublicPortal(page,base,out,report){
  await page.getByLabel('Số điện thoại *',{exact:true}).fill('0900000035');
  await page.getByLabel('Địa chỉ / điểm giao *',{exact:true}).fill('Địa chỉ kiểm thử không phải dữ liệu thật');
  await page.getByRole('button',{name:'Gửi đơn đặt hàng',exact:true}).click();
+ const dateDialog=page.getByRole('dialog',{name:'Xác nhận ngày giao'});await dateDialog.waitFor();
+ if(requests.length!==0)throw new Error('Order was sent before the customer confirmed its delivery date');
+ const dateInput=dateDialog.getByLabel('Xác nhận ngày giao hàng');
+ const nextDate=new Date(`${await dateInput.inputValue()}T00:00:00Z`);nextDate.setUTCDate(nextDate.getUTCDate()+1);
+ const confirmedDate=nextDate.toISOString().slice(0,10);
+ await Promise.all([
+  page.waitForResponse(response=>response.url().includes('/rpc/public_order_catalog')),
+  page.waitForResponse(response=>response.url().includes('/rpc/public_order_topping_catalog_v2')),
+  dateInput.fill(confirmedDate)
+ ]);
+ await page.getByText(`Ngày giao: ${confirmedDate.split('-').reverse().join('/')}`,{exact:true}).waitFor();
+ if(!await dateDialog.getByText('10 phần món · 2 món',{exact:true}).count())throw new Error('Editing the delivery date cleared the customer basket');
+ await dateDialog.getByRole('button',{name:`Xác nhận ngày ${confirmedDate.split('-').reverse().join('/')} và gửi đơn`,exact:true}).click();
  await page.getByRole('button',{name:'Kiểm tra lại lần gửi',exact:true}).waitFor();
  if(!await page.getByLabel('Tên người nhận *',{exact:true}).isDisabled())throw new Error('Uncertain submission fields are editable');
  await page.getByRole('button',{name:'Kiểm tra lại lần gửi',exact:true}).click();await page.getByText('Đã nhận đơn #public-s',{exact:true}).waitFor();
@@ -130,7 +143,8 @@ export async function checkPublicPortal(page,base,out,report){
  if(requests[0].p_items.some(item=>!['15000','25000'].includes(item.price_vnd)))throw new Error('Quote missing from submission');
  const toppingPayload=requests[0].p_items.find(item=>item.product_id===products[0].product_id)?.toppings??[];if(toppingPayload.length!==2||toppingPayload.some(topping=>topping.quantity!=='5'))throw new Error('Split topping counts were not included in public order payload');
  if(!['AM','PM'].includes(requests[0].p_shift))throw new Error('Hidden Vietnam shift is missing from the submitted order');
- report.checks.push('guest503/retry keeps identical request and idempotency key; 10 items split into 5 portions per topping; confirmation only after server success');
+ if(requests[0].p_date!==confirmedDate)throw new Error('Edited delivery date was not included in the submitted order');
+ report.checks.push('date confirmation blocks early submit; popup date editing refreshes catalog/toppings and retains basket; confirmed date reaches order RPC; guest503/retry keeps identical idempotent request');
  priceChanged=true;
  await page.getByRole('button',{name:'Tăng '+products[0].name,exact:true}).click();
  await page.getByRole('checkbox',{name:'Sốt cà'}).check();

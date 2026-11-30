@@ -1100,3 +1100,11 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 ## 2026-11-30 - Public order slips and customer order history (KH-12)
 
 - Added a printable customer order slip based on stored order snapshots and local-browser order history with status timeline. Public order access uses a random saved request key; payment QR uses saved bank settings and is excluded from rejected/cancelled orders.
+## 2026-11-30 - Đổi ngày giao đơn chờ duyệt
+
+- Nhân viên có quyền duyệt có thể đổi ngày giao của đơn đang chờ duyệt, nhập lý do và xem dấu vết trong lịch sử đơn. Đơn đã duyệt bị khóa khỏi thao tác này; giá và chiết khấu đã chụp của món được giữ nguyên.
+- Thêm RPC/migration có kiểm tra version, idempotency, quyền và audit.
+
+## 2026-11-30 - Xác nhận ngày giao trên cổng đặt hàng
+
+- Hộp thoại xác nhận xuất hiện trước khi gửi đơn. Khách sửa được ngày tại đó; thực đơn, giá và topping nạp lại theo ngày giao mới trong khi giữ giỏ hàng. Món không được mở bán ngày mới sẽ chặn gửi.

@@ -1695,3 +1695,14 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Added an order-history RPC that reveals a public order only when both its UUID and the original random request key match the saved idempotency result. The browser stores these bearer keys locally; customers can view the last 50 orders submitted from that browser and see status changes on refresh/poll. This does not recover older orders or provide cross-device history without a customer sign-in/verification flow.
 - Files: public shop UI/styles, shared sales invoice title/date/notice options, migration `202611300107_public_customer_order_history.sql`.
 - Evidence: `npm run typecheck`, `npm run lint`, `npm run build`, and `git diff --check` passed. Database integration tests and customer UAT remain pending. Migration has not been applied to any cloud database; no deploy/commit/push.
+## 2026-11-30 - Đổi ngày giao đơn chờ duyệt (KH-05/KH-10/KH-12)
+
+- Thêm thao tác đổi ngày cho đơn `submitted` trong hàng đợi duyệt. RPC kiểm tra quyền duyệt, trạng thái, version và lý do; ghi cùng trạng thái vào lịch sử với ngày cũ/mới, lý do, đồng thời audit thay đổi bản ghi. Đơn đã duyệt không đổi được qua RPC này.
+- Giá/chiết khấu snapshot của món được giữ nguyên; ngày giao mới sẽ được dùng cho kế hoạch khi đơn được duyệt. Migration `202611300108_submitted_order_delivery_date_changes.sql` chỉ chạy trong PGlite, chưa áp dụng lên Supabase/cloud hoặc production.
+- Bằng chứng: test `approved-order-management.test.ts` 3/3; generated database types gồm RPC mới; typecheck, lint, production build và `git diff --check` đạt. Chưa UAT bằng tài khoản thật.
+
+## 2026-11-30 - Khách xác nhận ngày giao trước khi gửi đơn (KH-05/KH-12)
+
+- Bấm “Gửi đơn đặt hàng” mở hộp thoại xác nhận ngày. Khách có thể sửa ngày ngay trong hộp thoại; thực đơn, giá và topping được tải lại theo ngày mới, giỏ hàng được giữ nguyên, và món không mở bán ngày đó bị chặn. Chỉ gửi RPC sau khi ngày và dữ liệu ngày đó được xác nhận. Luồng gửi lại yêu cầu chưa rõ kết quả tiếp tục dùng cùng idempotency key, không hỏi lại/nguy cơ tạo đơn mới.
+- Bằng chứng: `npm run check`, `npm run lint` và `git diff --check` đạt. Fixture `node scripts/design-check.mjs --public-portal --public-shop-only` khởi chạy được ngoài sandbox nhưng dừng ở bước topping catalog hiện có (đợi `.public-topping-options` quá 15 giây), trước khi chạy tới kiểm tra popup; cần điều tra fixture/UAT thêm.
+- Không sửa SQL hay áp dụng migration/deploy. Yêu cầu còn mở: xác nhận popup và sửa ngày bằng trình duyệt fixture ổn định, sau đó UAT khách hàng.
