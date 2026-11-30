@@ -10,11 +10,11 @@ export async function checkStoreProduction(page,base,out,report){
  await page.route('**/rest/v1/rpc/production_options',route=>respond(route,{warehouses:[{id:'pm-w',name:'Kho thử nghiệm'}]}));
  await page.route('**/rest/v1/rpc/production_material_workspace',route=>respond(route,{products:[{id:'sp-p',code:'CC',name:product.name,recipe_version_id:'sp-v',recipe_issue:recipeIssue}]}));
  await page.route('**/rest/v1/rpc/store_production_diagnostics',route=>mode==='unavailable'?respond(route,{code:'PGRST202',message:'Synthetic missing function'},404):respond(route,{products:[{...product,available_quantity:stock,shortage_quantity:stock==='7'?'5':'0'}],stores:{'sp-s':[{...product,available_quantity:stock,shortage_quantity:stock==='7'?'5':'0'}]}}));
- for(const name of ['confirm_store_production_ready','confirm_all_store_production_ready']){
+ for(const name of ['confirm_store_production_ready','confirm_all_store_production_ready','confirm_selected_store_production_ready']){
   await page.route('**/rest/v1/rpc/'+name,route=>{
    writes.push({name,args:route.request().postDataJSON()});
    if(mode==='forbidden')return respond(route,{code:'P0001',message:'FORBIDDEN'},400);
-   if(stock==='7')return respond(route,{code:'P0001',message:'INSUFFICIENT_FINISHED_GOODS',details:JSON.stringify({store_name:name==='confirm_all_store_production_ready'?'tất cả điểm bán':'Điểm bán thử nghiệm',products:[product]})},400);
+   if(stock==='7')return respond(route,{code:'P0001',message:'INSUFFICIENT_FINISHED_GOODS',details:JSON.stringify({store_name:name==='confirm_all_store_production_ready'?'tất cả điểm bán':name==='confirm_selected_store_production_ready'?'các điểm bán đã chọn':'Điểm bán thử nghiệm',products:[product]})},400);
    ready=true;return respond(route,{status:'ready',stores_confirmed:1});
   });
  }
@@ -43,6 +43,7 @@ export async function checkStoreProduction(page,base,out,report){
  report.checks.push('Store detail opens directly under its selected row; shortage item lists stay collapsed; the mobile summary remains readable and production inputs have a horizontal-scroll cue');
  const close=async()=>{while(await page.getByRole('button',{name:'Đóng thông báo',exact:true}).count())await page.getByRole('button',{name:'Đóng thông báo',exact:true}).first().click();};
  await page.getByRole('button',{name:'Duyệt tất cả điểm bán đủ tồn',exact:true}).click();await page.getByRole('alert').filter({hasText:'thiếu 5 Hộp'}).waitFor();report.checks.push('bulk readiness still blocks on shared finished-goods shortages');await close();
+ await page.getByLabel('Chọn điểm bán Điểm bán thử nghiệm',{exact:true}).check();await page.getByRole('button',{name:'Duyệt điểm đã chọn (1)',exact:true}).click();await page.getByRole('alert').filter({hasText:'thiếu 5 Hộp'}).waitFor();const selectedApproval=writes.filter(write=>write.name==='confirm_selected_store_production_ready').at(-1);if(JSON.stringify(selectedApproval?.args.p_stores)!==JSON.stringify(['sp-s']))throw Error('Selected readiness did not submit only the checked store');report.checks.push('selected-store readiness submits exactly the checked stores and retains shortage protection');await close();
  await page.getByLabel('Xác nhận đã làm xong Điểm bán thử nghiệm',{exact:true}).check();
  for(const [key,value] of [['main','12'],['extra','0'],['defect','0']])if(await page.getByLabel(key+' Cơm cuộn thử nghiệm SYN-S',{exact:true}).inputValue()!==value)throw Error('Completion confirmation did not fill '+key+' from the approved order');
  if(await page.getByLabel('Bắt đầu').count()||await page.getByLabel('Kết thúc').count()||await page.getByLabel('Lý do / ghi chú').count())throw Error('Removed manual time/reason fields remain in the production form');

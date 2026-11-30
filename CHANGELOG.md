@@ -1,3 +1,9 @@
+## 2026-11-30 - Select stores for production readiness (KH-03/KH-10/KH-12)
+
+- Kept bulk approval and added checkboxes for individual stores, select-all for pending stores, and a selected-store approval action. Selection controls are limited to users with approval permission; already approved stores cannot be selected.
+- Added an RPC that validates the current approved order set and checks shared finished-goods stock for selected plus already-ready stores before recording readiness in one transaction. A shortage rolls back the whole selection. Existing readiness RPCs retain audit history and idempotency. This action does not post production, consume ingredients, or record revenue.
+- Verification: focused store-production tests 4/4; browser fixture passed at 390/1440px and verified selected IDs and shortage protection; DB types, typecheck, lint, production route checks, and git diff --check passed. Migration was exercised only in PGlite; not applied to Supabase/cloud and not deployed.
+
 ## 2026-11-30 - Customer order topping summary (KH-01/KH-10/KH-12)
 
 - Added a read-only daily topping aggregate from saved order snapshots. It counts approved, scheduled, and fulfilled orders and shows each topping's unit, portions by store, and total portions separately from the main dish matrix.

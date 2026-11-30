@@ -84,6 +84,8 @@ test('store readiness diagnoses exact stock, rejects shared shortages atomically
   const afterSingle=await snapshot();
   await assert.rejects(()=>rpc('confirm_all_store_production_ready',[date,'Synthetic all readiness',randomUUID()]),(error:unknown)=>{const e=error as {message:string;detail:string};assert.match(e.message,/INSUFFICIENT_FINISHED_GOODS/);assert.equal(JSON.parse(e.detail).store_name,'tất cả điểm bán');assert.equal(Number(JSON.parse(e.detail).products[0].shortage_quantity),4);return true;});
   assert.deepEqual(await snapshot(),afterSingle,'bulk shortage has no partial writes');
+  await assert.rejects(()=>rpc('confirm_selected_store_production_ready',[date,stores,'Synthetic selected readiness',randomUUID()]),(error:unknown)=>{const e=error as {message:string;detail:string};assert.match(e.message,/INSUFFICIENT_FINISHED_GOODS/);assert.equal(JSON.parse(e.detail).store_name,'các điểm bán đã chọn');assert.equal(Number(JSON.parse(e.detail).products[0].shortage_quantity),4);return true;});
+  assert.deepEqual(await snapshot(),afterSingle,'selected-store shortage cannot partially approve stores');
   await post('4');
   const stockBefore=(await db.query('select * from inventory_movement_lines')).rows;
   const batchesBeforeReadiness=(await db.query('select * from production_batches')).rows;const bulkKey=randomUUID(),bulk=()=>rpc('confirm_all_store_production_ready',[date,'Synthetic all readiness',bulkKey]);const result=await bulk();assert.equal(result.stores_confirmed,1);assert.deepEqual(await bulk(),result);
@@ -95,6 +97,9 @@ test('store readiness diagnoses exact stock, rejects shared shortages atomically
   await db.query('update customer_order_items set quantity=7 where order_id=$1',[orders[0]]);
   const changed=await rpc<Record<string,unknown>>('store_production_readiness',[date]);assert.equal(changed[stores[0]],undefined,'changed items need approval again');assert.ok(changed[stores[1]]);
   assert.equal((await db.query('select * from store_production_readiness')).rows.length,2,'readiness history preserved');
+  await post('1');const selectedKey=randomUUID(),selectOne=()=>rpc('confirm_selected_store_production_ready',[date,[stores[0]],'Synthetic selected readiness',selectedKey]);const selectedResult=await selectOne();assert.equal(selectedResult.stores_confirmed,1);assert.deepEqual(await selectOne(),selectedResult,'selected readiness retries idempotently');
+  assert.equal((await rpc<Record<string,{status:string}>>('store_production_readiness',[date]))[stores[0]].status,'ready');
+  assert.equal((await db.query('select * from store_production_readiness')).rows.length,3,'selected approval appends history without replacing earlier decisions');
   for(const [status,delivery,cancelled] of [['submitted',date,false],['approved','2095-04-13',false],['approved',date,true]] as const){
    const excluded=(await db.query<{id:string}>("insert into customer_orders(store_id,customer_id,delivery_date,shift,status) values($1,$2,$3,'PM',$4) returning id",[stores[0],identities.a,delivery,status])).rows[0].id;
    await db.query('insert into customer_order_items(order_id,product_id,quantity,price_vnd,discount_rate,cancelled_at) values($1,$2,90,15000,0,$3)',[excluded,product,cancelled?date+'T00:00:00Z':null]);
