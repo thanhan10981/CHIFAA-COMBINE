@@ -1683,3 +1683,15 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 
 - Each cart row now spells out quantity × unit price = gross line amount, the line discount rate and amount, and the payable line total. The overall discount and total remain based on the existing exact rounding rule.
 - Added a focused unit test for 15% and 17% discounts and zero discount. Evidence: `npm run typecheck`, `npm run lint`, and `git diff --check` passed. Direct Decimal arithmetic check returned 2,250đ discount / 12,750đ payable at 15%, and 2,550đ / 12,450đ at 17% from 15,000đ. Full suite: 257/258 passed; the focused test could not start because esbuild was blocked by Windows `spawn EPERM`. `npm run build` was also blocked by `spawn EPERM`. No SQL/cloud changes or deployment.
+
+## 2026-11-30 - Show public cart item count and total discount (KH-12)
+
+- Added a bottom summary for total ordered quantity and total discount, retaining the payable total. Quantity uses the same aggregate used by the configured quantity discount rule.
+- Evidence: `npm run typecheck`, `npm run lint`, and `git diff --check` passed. No SQL/cloud changes or deployment.
+
+## 2026-11-30 - Public order slips and customer order history (KH-12)
+
+- Public submissions now open a printable **Phiếu đặt hàng** using the saved order lines, prices, discounts, contact details, date, signature blocks and a VietQR account from bank settings when one valid receiving account is configured. Pending/rejected states are labeled so a request slip is not mistaken for proof of payment; QR is hidden for rejected/cancelled orders.
+- Added an order-history RPC that reveals a public order only when both its UUID and the original random request key match the saved idempotency result. The browser stores these bearer keys locally; customers can view the last 50 orders submitted from that browser and see status changes on refresh/poll. This does not recover older orders or provide cross-device history without a customer sign-in/verification flow.
+- Files: public shop UI/styles, shared sales invoice title/date/notice options, migration `202611300107_public_customer_order_history.sql`.
+- Evidence: `npm run typecheck`, `npm run lint`, `npm run build`, and `git diff --check` passed. Database integration tests and customer UAT remain pending. Migration has not been applied to any cloud database; no deploy/commit/push.

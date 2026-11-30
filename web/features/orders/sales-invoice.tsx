@@ -70,16 +70,16 @@ export function invoiceMoneyWords(value:string){
  return result[0].toUpperCase()+result.slice(1);
 }
 
-export function SalesInvoice({order,lines,payment}:{order:{id:string;delivery_date:string;store_name:string|null;guest_name:string|null;guest_phone?:string|null;guest_address:string|null;note:string|null};lines:readonly InvoiceLine[];payment?:InvoicePaymentQr|null}){
+export function SalesInvoice({order,lines,payment,documentTitle='HÓA ĐƠN BÁN HÀNG',documentDate,documentNotice}:{order:{id:string;delivery_date:string;store_name:string|null;guest_name:string|null;guest_phone?:string|null;guest_address:string|null;note:string|null};lines:readonly InvoiceLine[];payment?:InvoicePaymentQr|null;documentTitle?:string;documentDate?:string;documentNotice?:string}){
  const rows=invoiceRows(lines),mainLines=lines.filter(line=>!isWholeRollCode(codeOf(line))),mainAmounts=invoiceAmounts(mainLines),amounts=invoiceAmounts(lines);
  const rates=[...new Set(['0.15','0.17',...amounts.discounts.map(discount=>discount.rate)])];
- const [year,month,day]=order.delivery_date.split('-');
+ const [year,month,day]=(documentDate??order.delivery_date).split('-');
  const renderRow=(row:ReturnType<typeof invoiceRows>['main'][number],index?:number)=> <tr key={row.line?.order_item_id??row.code} data-product-code={row.code}><td>{index===undefined?'':index+1}</td><td>{row.name}</td><td>{row.line?.sale_unit??''}</td><td>{row.line?formatQuantity(row.line.ordered_quantity):''}</td><td>{row.line?formatVnd(row.line.price_vnd):''}</td><td>{row.line?formatVnd(invoiceAmounts([row.line]).gross):''}</td></tr>;
  return <section className="order-print-sheet sales-invoice" aria-label="Hóa đơn bán hàng">
   <header className="sales-invoice-heading"><strong>CƠ SỞ SẢN XUẤT - NHƯỢNG QUYỀN THƯƠNG HIỆU<br/>CƠM NẮM CHIFAA</strong></header>
   <div>Địa chỉ: 223 Trần Hưng Đạo, Phường Bồng Sơn, Tỉnh Gia Lai</div>
   <div>Điện thoại: 0985 447 938</div>
-  <h2>HOÁ ĐƠN BÁN HÀNG</h2>
+  <h2>{documentTitle}</h2>
   <div className="sales-invoice-customer">Họ tên khách hàng: <span>{order.guest_name??order.store_name??''}</span></div>
   {order.guest_phone&&<div className="sales-invoice-customer">&#272;i&#7879;n tho&#7841;i kh&#225;ch h&#224;ng: <span>{order.guest_phone}</span></div>}
   <div className="sales-invoice-customer">Địa chỉ: <span>{order.guest_address??''}</span></div>
@@ -93,6 +93,7 @@ export function SalesInvoice({order,lines,payment}:{order:{id:string;delivery_da
    </tbody>
   </table>
   <div className="sales-invoice-words">(Viết bằng chữ): {invoiceMoneyWords(amounts.net)}.</div>
+  {documentNotice&&<div className="sales-invoice-note">{documentNotice}</div>}
   {payment&&vietQrQuickLink(payment)&&<div className="sales-invoice-payment"><strong>THANH TO&#193;N CHUY&#7874;N KHO&#7842;N</strong><span>Ng&#226;n h&#224;ng BIN {payment.bank_bin} &#183; STK {payment.account_number} &#183; CH&#7910; TK {payment.account_holder}</span><span>N&#7897;i dung: THANH TOAN DON HANG {payment.order_code} &#183; S&#7889; ti&#7873;n: {formatVnd(payment.amount)} &#273;</span><Image src={vietQrQuickLink(payment)!} alt="M&#227; QR thanh to&#225;n VietQR" width={540} height={640} unoptimized/></div>}
   {order.note&&<div className="sales-invoice-note">Ghi chú: {order.note}</div>}
   <div className="sales-invoice-date">Bồng Sơn, ngày {day} tháng {month} năm {year}</div>

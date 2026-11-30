@@ -1092,3 +1092,11 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - Cart rows show quantity × unit price, gross amount, per-item discount rate and amount, and net line total. Overall discount and payable total use the existing rounding behavior.
 - No schema or payment behavior changed.
+
+## 2026-11-30 - Show public cart quantity and total discount (KH-12)
+
+- Added explicit total quantity and total discount rows below cart items; payable total remains visible beneath them.
+
+## 2026-11-30 - Public order slips and customer order history (KH-12)
+
+- Added a printable customer order slip based on stored order snapshots and local-browser order history with status timeline. Public order access uses a random saved request key; payment QR uses saved bank settings and is excluded from rejected/cancelled orders.
