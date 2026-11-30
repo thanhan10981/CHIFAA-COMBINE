@@ -126,3 +126,23 @@ test('all legacy public submit entry points reject missing required toppings but
  for(const [name,args] of calls)await assert.rejects(()=>anon(name,args),/TOPPING_REQUIRED/);
  assert.equal((await db.query('select * from customer_orders where id=$1',[(accepted as {order_id:string}).order_id])).rows.length,1);
 });
+
+test('customer topping summary aggregates saved portions by topping and store for approved orders only',async()=>{
+ const id=await product('TOP-SUMMARY');await price(id);
+ const sauce=await save('TOP-SUMMARY-SAUCE','topping'),chili=await save('TOP-SUMMARY-CHILI','topping');
+ await save('TOP-SUMMARY','product',[sauce.version_id,chili.version_id]);
+ const storeA=(await db.query<{id:string}>("insert into stores(code,name,active) values('TOP-SUMMARY-A','Topping summary A',true) returning id")).rows[0].id;
+ const storeB=(await db.query<{id:string}>("insert into stores(code,name,active) values('TOP-SUMMARY-B','Topping summary B',true) returning id")).rows[0].id;
+ const approvedA=await submit(payload(id,'5',[{version_id:sauce.version_id,quantity:'3'},{version_id:chili.version_id,quantity:'2'}]));
+ const approvedB=await submit(payload(id,'4',[{version_id:sauce.version_id,quantity:'1'},{version_id:chili.version_id,quantity:'3'}]));
+ const pending=await submit(payload(id,'10',[{version_id:sauce.version_id,quantity:'9'},{version_id:chili.version_id,quantity:'1'}]));
+ await db.query("update customer_orders set status='approved',store_id=$2 where id=$1",[approvedA.order_id,storeA]);
+ await db.query("update customer_orders set status='fulfilled',store_id=$2 where id=$1",[approvedB.order_id,storeB]);
+ const rows=await call<{code:string;name:string;unit:string;total_quantity:string;by_store:Record<string,string>}[]>('order_customer_topping_summary',[date]);
+ assert.deepEqual(rows.map(row=>({code:row.code,total:row.total_quantity,by_store:row.by_store})),[
+  {code:'TOP-SUMMARY-CHILI',total:'5.000',by_store:{[storeA]:'2.000',[storeB]:'3.000'}},
+  {code:'TOP-SUMMARY-SAUCE',total:'4.000',by_store:{[storeA]:'3.000',[storeB]:'1.000'}},
+ ]);
+ assert.ok(pending.order_id);
+ await assert.rejects(()=>call('order_customer_topping_summary',[date],identities.a),/FORBIDDEN/);
+});

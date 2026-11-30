@@ -1,3 +1,9 @@
+## 2026-11-30 - Customer order topping summary (KH-01/KH-10/KH-12)
+
+- Added a read-only, permission-checked daily aggregate of saved order topping snapshots. Only approved, scheduled, and fulfilled orders count; the overview shows topping name, unit, portions per store, and total portions, separate from base-dish quantities.
+- The topping table is included in the order summary popup, A4 landscape print, and Excel export. The browser fixture verifies store-level quantities, mobile/desktop layout, and one-page print output.
+- Verification: focused summary/topping tests 13/13; full `npm test` 257/257; `npm run db:types`, typecheck, lint, production build, `npm run test:orders` (desktop/mobile, one-page A4 landscape), and `git diff --check` passed. Migration is local only; no Supabase/cloud SQL or production deployment was applied.
+
 ## 2026-11-30 - Delivery invoice print fields and QR readiness (KH-05/KH-10/KH-12)
 
 - The delivery invoice prints the captured customer phone. Print waits for saved bank-account data and the VietQR image to load; account access still requires `cash:view` and a valid saved VietQR account.

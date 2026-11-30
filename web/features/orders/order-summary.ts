@@ -4,9 +4,10 @@ export type SummaryItem={product_id:string;code:string;name:string;quantity:stri
 export type SummaryOrder={id:string;code:string;store_id:string|null;store_code:string|null;store_name:string|null;store_phone:string|null;customer_name:string|null;customer_phone:string|null;delivery_date:string;shift:string;status:string;note:string|null;total_quantity:string;discount_rate:string;discount_vnd:string;order_total_vnd:string;old_deduction_vnd:string|null;cancelled_loss_vnd:string;cash_received_vnd:string|null;bank_received_vnd:string|null;payment_method:string|null;outstanding_vnd:string|null;items:SummaryItem[]};
 export type SummaryStore={id:string;code:string;name:string;phone:string|null};
 export type SummaryProduct={product_id:string;code:string;name:string;unit:string;total_quantity:string;by_store:Record<string,string>};
+export type SummaryTopping={code:string;name:string;unit:string;total_quantity:string;by_store:Record<string,string>};
 export type SummaryMaterial={code:string;name:string;unit_code:string;quantity:string;stock_quantity:string|null;minimum_quantity:string|null;shortage_quantity:string|null;status:'unknown'|'insufficient'|'low'|'ok'};
 export type OrderMaterialDemandData={issues:{issue:string;issue_detail?:string;product_id?:string;product_code?:string;product_name?:string;topping_name?:string}[];materials:SummaryMaterial[]};
-export type OrderSummaryData={date:string;orders:SummaryOrder[];stores:SummaryStore[];products:SummaryProduct[];planned_quantity_total:string;sourceProducts?:SummaryProduct[];wholeRollTotals?:SummaryProduct[]};
+export type OrderSummaryData={date:string;orders:SummaryOrder[];stores:SummaryStore[];products:SummaryProduct[];toppings?:SummaryTopping[];planned_quantity_total:string;sourceProducts?:SummaryProduct[];wholeRollTotals?:SummaryProduct[]};
 
 export function selectOrderMaterialsForPrint(materials:readonly SummaryMaterial[],selectedCodes:readonly string[]|null){
  if(selectedCodes===null)return [...materials];
@@ -110,7 +111,16 @@ export async function createOrderSummaryWorkbook(data:OrderSummaryData,demand:Or
   row.getCell(totalColumn).value=excelNumber(product.total_quantity);row.getCell(totalColumn).numFmt='#,##0.###';row.height=24;
   row.eachCell((cell,column)=>{cell.alignment={vertical:'middle',horizontal:column===2?'left':'center',wrapText:true};cell.border={top:{style:'thin',color:{argb:'FF77828A'}},bottom:{style:'thin',color:{argb:'FF77828A'}},left:{style:'thin',color:{argb:'FF77828A'}},right:{style:'thin',color:{argb:'FF77828A'}}};});
  }
- const materialStart=totalRow+2+(data.wholeRollTotals?.length??0);matrix.mergeCells(materialStart,1,materialStart,totalColumn);matrix.getCell(materialStart,1).value='NHU CẦU NGUYÊN LIỆU TỪ ĐƠN ĐÃ DUYỆT';matrix.getCell(materialStart,1).font={bold:true,size:12,color:{argb:'FF173349'}};matrix.getCell(materialStart+1,1).value='Tổng định lượng của đơn đã duyệt, đã xếp kế hoạch hoặc đã giao theo đơn vị công thức. Tồn sổ quy về cùng đơn vị để đối chiếu; đây không phải số cần sản xuất thêm.';matrix.mergeCells(materialStart+1,1,materialStart+1,totalColumn);matrix.getCell(materialStart+1,1).font={italic:true,color:{argb:'FF66798A'}};
+ const toppingStart=totalRow+2+(data.wholeRollTotals?.length??0);
+ if(data.toppings?.length){matrix.mergeCells(toppingStart,1,toppingStart,totalColumn);matrix.getCell(toppingStart,1).value='TOPPING KHÁCH ĐẶT · SỐ PHẦN THEO ĐIỂM BÁN';matrix.getCell(toppingStart,1).font={bold:true,size:12,color:{argb:'FF173349'}};
+  for(const [index,topping] of data.toppings.entries()){
+   const row=matrix.getRow(toppingStart+index+1);row.getCell(1).value='T';row.getCell(2).value=`${topping.name} (${topping.unit})`;
+   for(const [storeIndex,store] of data.stores.entries()){const quantity=excelNumber(topping.by_store[store.id]);row.getCell(storeIndex+3).value=Number(quantity)===0?'':quantity;row.getCell(storeIndex+3).numFmt='#,##0.###';}
+   row.getCell(totalColumn).value=excelNumber(topping.total_quantity);row.getCell(totalColumn).numFmt='#,##0.###';row.height=22;
+   row.eachCell((cell,column)=>{cell.alignment={vertical:'middle',horizontal:column===2?'left':'center',wrapText:true};cell.border={top:{style:'thin',color:{argb:'FF77828A'}},bottom:{style:'thin',color:{argb:'FF77828A'}},left:{style:'thin',color:{argb:'FF77828A'}},right:{style:'thin',color:{argb:'FF77828A'}}};});
+  }
+ }
+ const materialStart=toppingStart+(data.toppings?.length?data.toppings.length+1:0);matrix.mergeCells(materialStart,1,materialStart,totalColumn);matrix.getCell(materialStart,1).value='NHU CẦU NGUYÊN LIỆU TỪ ĐƠN ĐÃ DUYỆT';matrix.getCell(materialStart,1).font={bold:true,size:12,color:{argb:'FF173349'}};matrix.getCell(materialStart+1,1).value='Tổng định lượng của đơn đã duyệt, đã xếp kế hoạch hoặc đã giao theo đơn vị công thức. Tồn sổ quy về cùng đơn vị để đối chiếu; đây không phải số cần sản xuất thêm.';matrix.mergeCells(materialStart+1,1,materialStart+1,totalColumn);matrix.getCell(materialStart+1,1).font={italic:true,color:{argb:'FF66798A'}};
  const materialHeader=matrix.getRow(materialStart+3);materialHeader.values=['Mã vật tư','Vật tư','ĐVT','Cần','Tồn sổ','Thiếu','Cảnh báo'];styleHeader(materialHeader);
  if(demand.materials.length){for(const material of demand.materials){const row=matrix.addRow([material.code,material.name,material.unit_code,excelNumber(material.quantity),material.stock_quantity===null?'Chưa có tồn':excelNumber(material.stock_quantity),material.shortage_quantity===null?'—':excelNumber(material.shortage_quantity),materialStatus(material.status)]);row.eachCell((cell,column)=>{cell.alignment={vertical:'middle',wrapText:true};if(column>=4&&column<=6&&typeof cell.value==='number')cell.numFmt='#,##0.###';});}}
  else {const row=matrix.addRow(['Chưa có nhu cầu nguyên liệu đủ dữ liệu công thức cho đơn đã duyệt.']);matrix.mergeCells(row.number,1,row.number,7);row.getCell(1).alignment={horizontal:'center',vertical:'middle',wrapText:true};}
