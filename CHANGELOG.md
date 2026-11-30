@@ -1087,3 +1087,8 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - The invoice subtotal row now shows total quantity × unit price; different prices or sale units are shown as separate terms. Monetary totals and discounts are unchanged.
 - Verified invoice tests (5/5), typecheck, lint, build, and `git diff --check`.
+
+## 2026-11-30 - Make public cart quantities and discounts explicit (KH-05/KH-12)
+
+- Cart rows show quantity × unit price, gross amount, per-item discount rate and amount, and net line total. Overall discount and payable total use the existing rounding behavior.
+- No schema or payment behavior changed.

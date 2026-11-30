@@ -1678,3 +1678,8 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 
 - Split the invoice subtotal row so the previously blank quantity/unit-price area shows the grouped expression, such as `76 × 15.000`. Different prices or sale units render as separate addends to avoid combining unlike units. The subtotal amount, line rounding, discounts, and payable total are unchanged.
 - Evidence: invoice tests passed 5/5, `npm run typecheck`, `npm run lint`, `npm run build`, and `git diff --check` passed. No SQL/cloud changes.
+
+## 2026-11-30 - Clarify public order cart quantities and discounts (KH-05/KH-12)
+
+- Each cart row now spells out quantity × unit price = gross line amount, the line discount rate and amount, and the payable line total. The overall discount and total remain based on the existing exact rounding rule.
+- Added a focused unit test for 15% and 17% discounts and zero discount. Evidence: `npm run typecheck`, `npm run lint`, and `git diff --check` passed. Direct Decimal arithmetic check returned 2,250đ discount / 12,750đ payable at 15%, and 2,550đ / 12,450đ at 17% from 15,000đ. Full suite: 257/258 passed; the focused test could not start because esbuild was blocked by Windows `spawn EPERM`. `npm run build` was also blocked by `spawn EPERM`. No SQL/cloud changes or deployment.
