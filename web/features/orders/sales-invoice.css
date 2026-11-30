@@ -1,13 +1,13 @@
 .sales-invoice{display:none}
 @media print{
- body:has(.sales-invoice) .sales-invoice{font:10pt 'Times New Roman',serif!important;line-height:1.15!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body:has(.sales-invoice) .sales-invoice{font:9pt 'Times New Roman',serif!important;line-height:1.12!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .sales-invoice,.sales-invoice *{box-sizing:border-box;letter-spacing:normal}
- .sales-invoice .sales-invoice-heading{display:block;text-align:center;border:0;padding:0 0 1mm;font-size:10.5pt;line-height:1.2}
- .sales-invoice h2{font:bold 12pt 'Times New Roman',serif;text-align:center;margin:1.5mm 0;color:#000}
+ .sales-invoice .sales-invoice-heading{display:block;text-align:center;border:0;padding:0 0 1mm;font-size:9.5pt;line-height:1.15}
+ .sales-invoice h2{font:bold 11pt 'Times New Roman',serif;text-align:center;margin:1.5mm 0;color:#000}
  .sales-invoice-customer{display:flex;gap:1mm;margin:.7mm 0;align-items:baseline}
  .sales-invoice-customer span{flex:1;min-width:0;border-bottom:1px dotted #555;min-height:4mm;overflow-wrap:anywhere}
  body .sales-invoice.sales-invoice table{width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;margin:1mm 0 0;font:inherit}
- body .sales-invoice.sales-invoice th,body .sales-invoice.sales-invoice td{border:1px solid #000;padding:.45mm .5mm;color:#000;background:#fff;height:5mm;min-height:0;max-width:none;font-family:inherit;font-size:inherit;line-height:1.15;white-space:normal;vertical-align:middle;overflow-wrap:anywhere}
+ body .sales-invoice.sales-invoice th,body .sales-invoice.sales-invoice td{border:1px solid #000;padding:.3mm .45mm;color:#000;background:#fff;height:4.7mm;min-height:0;max-width:none;font-family:inherit;font-size:inherit;line-height:1.15;white-space:normal;vertical-align:middle;overflow-wrap:anywhere}
  .sales-invoice thead th{text-align:center;font-weight:bold}
  .sales-invoice td:nth-child(1),.sales-invoice td:nth-child(3),.sales-invoice td:nth-child(4){text-align:center}
  .sales-invoice td:nth-child(5),.sales-invoice td:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -17,8 +17,8 @@
  .sales-invoice tr{break-inside:avoid;page-break-inside:avoid}
  .sales-invoice thead{display:table-header-group}
  .sales-invoice-words,.sales-invoice-note{margin:1.2mm 0;overflow-wrap:anywhere}
- .sales-invoice-date{text-align:right;margin-top:2mm;break-after:avoid}
- .sales-invoice-signatures{display:flex;justify-content:space-around;min-height:18mm;break-inside:avoid}
+ .sales-invoice-date{display:block!important;visibility:visible!important;text-align:right;margin-top:1mm;break-after:avoid}
+ .sales-invoice-signatures{display:flex!important;visibility:visible!important;justify-content:space-around;min-height:12mm;break-inside:avoid}
 }
 
-.sales-invoice-payment{display:grid;justify-items:center;gap:1mm;margin:1.5mm auto;max-width:64mm;text-align:center;break-inside:avoid;font-size:9pt}.sales-invoice-payment strong{font-size:10pt}.sales-invoice-payment img{display:block;width:34mm;height:auto;max-height:40mm;object-fit:contain}.sales-invoice-payment span{overflow-wrap:anywhere}
+.sales-invoice-payment{display:grid;justify-items:center;gap:.4mm;margin:1mm auto;max-width:90mm;text-align:center;break-inside:avoid;font-size:7.5pt}.sales-invoice-payment strong{font-size:8pt}.sales-invoice-payment img{display:block;width:22mm;height:auto;max-height:26mm;object-fit:contain}.sales-invoice-payment span{overflow-wrap:anywhere}

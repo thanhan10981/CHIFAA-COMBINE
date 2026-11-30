@@ -70,7 +70,7 @@ export function invoiceMoneyWords(value:string){
  return result[0].toUpperCase()+result.slice(1);
 }
 
-export function SalesInvoice({order,lines,payment}:{order:{id:string;delivery_date:string;store_name:string|null;guest_name:string|null;guest_address:string|null;note:string|null};lines:readonly InvoiceLine[];payment?:InvoicePaymentQr|null}){
+export function SalesInvoice({order,lines,payment}:{order:{id:string;delivery_date:string;store_name:string|null;guest_name:string|null;guest_phone?:string|null;guest_address:string|null;note:string|null};lines:readonly InvoiceLine[];payment?:InvoicePaymentQr|null}){
  const rows=invoiceRows(lines),mainLines=lines.filter(line=>!isWholeRollCode(codeOf(line))),mainAmounts=invoiceAmounts(mainLines),amounts=invoiceAmounts(lines);
  const rates=[...new Set(['0.15','0.17',...amounts.discounts.map(discount=>discount.rate)])];
  const [year,month,day]=order.delivery_date.split('-');
@@ -81,6 +81,7 @@ export function SalesInvoice({order,lines,payment}:{order:{id:string;delivery_da
   <div>Điện thoại: 0985 447 938</div>
   <h2>HOÁ ĐƠN BÁN HÀNG</h2>
   <div className="sales-invoice-customer">Họ tên khách hàng: <span>{order.guest_name??order.store_name??''}</span></div>
+  {order.guest_phone&&<div className="sales-invoice-customer">&#272;i&#7879;n tho&#7841;i kh&#225;ch h&#224;ng: <span>{order.guest_phone}</span></div>}
   <div className="sales-invoice-customer">Địa chỉ: <span>{order.guest_address??''}</span></div>
   <table><colgroup><col style={{width:'7%'}}/><col style={{width:'43%'}}/><col style={{width:'9%'}}/><col style={{width:'8%'}}/><col style={{width:'15%'}}/><col style={{width:'18%'}}/></colgroup>
    <thead><tr><th>TT</th><th>TÊN SẢN PHẨM</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
@@ -92,7 +93,7 @@ export function SalesInvoice({order,lines,payment}:{order:{id:string;delivery_da
    </tbody>
   </table>
   <div className="sales-invoice-words">(Viết bằng chữ): {invoiceMoneyWords(amounts.net)}.</div>
-  {payment&&vietQrQuickLink(payment)&&<div className="sales-invoice-payment"><strong>THANH TOÁN CHUYỂN KHOẢN</strong><span>Ngân hàng BIN {payment.bank_bin} · STK {payment.account_number}</span><span>Chủ tài khoản: {payment.account_holder}</span><span>Nội dung: THANH TOAN DON HANG {payment.order_code}</span><span>Số tiền: {formatVnd(payment.amount)} đ</span><Image src={vietQrQuickLink(payment)!} alt="Mã QR thanh toán VietQR" width={540} height={640} unoptimized/></div>}
+  {payment&&vietQrQuickLink(payment)&&<div className="sales-invoice-payment"><strong>THANH TO&#193;N CHUY&#7874;N KHO&#7842;N</strong><span>Ng&#226;n h&#224;ng BIN {payment.bank_bin} &#183; STK {payment.account_number} &#183; CH&#7910; TK {payment.account_holder}</span><span>N&#7897;i dung: THANH TOAN DON HANG {payment.order_code} &#183; S&#7889; ti&#7873;n: {formatVnd(payment.amount)} &#273;</span><Image src={vietQrQuickLink(payment)!} alt="M&#227; QR thanh to&#225;n VietQR" width={540} height={640} unoptimized/></div>}
   {order.note&&<div className="sales-invoice-note">Ghi chú: {order.note}</div>}
   <div className="sales-invoice-date">Bồng Sơn, ngày {day} tháng {month} năm {year}</div>
   <div className="sales-invoice-signatures"><strong>BÊN NHẬN HÀNG</strong><strong>BÊN GIAO HÀNG</strong></div>

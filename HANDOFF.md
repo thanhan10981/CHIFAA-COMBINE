@@ -1,3 +1,9 @@
+## 2026-11-30 - Delivery invoice print fields and QR readiness (KH-05/KH-10/KH-12)
+
+- The delivery invoice prints the captured customer phone. Print waits for saved bank-account data and the VietQR image to load; account access still requires `cash:view` and a valid saved VietQR account.
+- Print CSS keeps the B?ng S?n date and both handoff signature blocks visible. Invoice content is compacted to fit one A5 portrait page.
+- Evidence: invoice/VietQR tests 7/7; order browser print QA passed with one A5 page, loaded QR, phone, date and both signature blocks; typecheck, lint and production build passed. No SQL/cloud or production changes.
+
 ## 2026-11-28 — Điều chỉnh thành phẩm đồng thời cập nhật kho nguyên liệu (KH-01/KH-03/KH-10)
 
 - Khi tăng tồn thành phẩm, RPC tính BOM theo công thức công bố có hiệu lực trong ngày và ghi phiếu xuất nguyên liệu; khi giảm tồn, ghi phiếu nhập trả nguyên liệu tương ứng. Ghi kho và phiếu điều chỉnh thành phẩm nằm trong cùng transaction, có tham chiếu movement, recipe version và dòng định lượng snapshot; không sửa phiếu sản xuất đã duyệt.

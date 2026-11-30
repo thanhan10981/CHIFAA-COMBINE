@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {invoiceAmounts,invoiceRows,invoiceMoneyWords,invoicePaymentForOrder,invoiceSubtotalExpression,vietQrQuickLink,type InvoiceLine} from '../features/orders/sales-invoice';
+import {invoiceAmounts,invoiceRows,invoiceMoneyWords,invoicePaymentForOrder,invoiceSubtotalExpression,vietQrQuickLink,SalesInvoice,type InvoiceLine} from '../features/orders/sales-invoice';
 
 const line=(code:string,overrides:Partial<InvoiceLine>={}):InvoiceLine=>({order_item_id:code,product_code:code,product_name:code,sale_unit:'phần',ordered_quantity:'2',price_vnd:'15000',discount_rate:'0.17',...overrides});
 test('invoice follows template, keeps unlisted/duplicate lines and leaves missing products blank without mutating snapshots',()=>{
@@ -37,4 +37,18 @@ test('every printed invoice uses a saved VietQR account and the full invoice pay
  assert.equal(invoicePaymentForOrder([bankA,bankB],'bank-b',lines,'a1b2c3d4-0000','0')?.amount,'49800','invalid/zero override falls back to the full invoice total');
  assert.equal(invoicePaymentForOrder([{...bankA,id:'bank-a',account_number:null},bankB],'bank-a',lines,'a1b2c3d4-0000'),null,'an incomplete selected bank is never silently replaced by a different account');
  assert.equal(invoicePaymentForOrder([{...bankA,account_number:null}],null,lines,'a1b2c3d4-0000'),null,'incomplete saved accounts cannot create QR codes');
+});
+
+test('invoice includes configured QR, customer phone, Bong Son date and both signature blocks',()=>{
+ const lines=[line('CN-XXPM',{ordered_quantity:'2',price_vnd:'15000',discount_rate:'0'})];
+ const payment=invoicePaymentForOrder([{id:'bank',kind:'bank',bank_bin:'970415',account_number:'113366668888',account_holder:'CHIFAA COMPANY'}],null,lines,'a1b2c3d4-0000');
+ const tree=SalesInvoice({order:{id:'a1b2c3d4-0000',delivery_date:'2026-11-30',store_name:null,guest_name:'Nguyen Thi Mai',guest_phone:'0985447938',guest_address:'Bong Son',note:null},lines,payment});
+ const textContent=(node:unknown):string=>{if(typeof node==='string'||typeof node==='number')return String(node);if(Array.isArray(node))return node.map(textContent).join('');if(node&&typeof node==='object'&&'props' in node)return textContent((node as {props:{children?:unknown}}).props.children);return '';};
+ const nodes:{type:unknown;props:Record<string,unknown>}[]=[];const visit=(node:unknown)=>{if(Array.isArray(node)){node.forEach(visit);return;}if(node&&typeof node==='object'&&'props' in node){const element=node as {type:unknown;props:Record<string,unknown>};nodes.push(element);visit(element.props.children);}};visit(tree);
+ const text=textContent(tree);
+ assert.ok(nodes.some(node=>node.props.src===vietQrQuickLink(payment!)));
+ assert.ok(text.includes('0985447938'));
+ assert.ok(text.includes('B\u1ed3ng S\u01a1n, ng\u00e0y 30 th\u00e1ng 11 n\u0103m 2026'));
+ assert.ok(text.includes('B\u00caN NH\u1eacN H\u00c0NG'));
+ assert.ok(text.includes('B\u00caN GIAO H\u00c0NG'));
 });

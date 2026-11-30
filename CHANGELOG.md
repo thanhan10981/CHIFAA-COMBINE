@@ -1,3 +1,9 @@
+## 2026-11-30 - Delivery invoice print fields and QR readiness (KH-05/KH-10/KH-12)
+
+- Added the order's customer phone to the invoice. Print waits for saved bank-account data and a successfully loaded VietQR image; VietQR still requires `cash:view` and a valid saved receiving account. Existing settlement bank preference and amount are unchanged.
+- Print CSS keeps the B?ng S?n date and receiver/deliverer signature blocks visible; invoice now fits on one A5 portrait page. Regression coverage includes QR data, phone, formatted date and both signature labels.
+- Verification: focused invoice tests 7/7, order browser print QA passed (one A5 page with QR, phone, date and signatures), typecheck, lint and production build passed. No migration, cloud data, or deployment touched.
+
 ## 2026-11-28 — Điều chỉnh thành phẩm cập nhật kho nguyên liệu (KH-01/KH-03/KH-10)
 
 - Tăng tồn thành phẩm ghi xuất nguyên liệu theo BOM; giảm tồn ghi nhập trả theo BOM. Snapshot lưu công thức, kho, định lượng và movement liên kết; nguyên tử với điều chỉnh thành phẩm, không sửa lịch sử sản xuất.
