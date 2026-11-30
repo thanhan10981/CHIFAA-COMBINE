@@ -1,3 +1,9 @@
+## 2026-11-30 - Show saved prior-order deduction on delivery invoice (KH-05/KH-10/KH-12)
+
+- Added a `Trừ tiền đơn cũ` line to printed invoices from the deduction already posted at delivery. The payable total, amount in words, and default VietQR amount now use the balance after that deduction. No separate other-collection row or new cash/debt posting was added.
+- Migration `202611300109_order_invoice_prior_credit.sql` exposes the saved deduction in the permission-checked delivery detail RPC.
+- Verification: invoice/workflow tests 23/23, full suite 260/260, typecheck, lint, production build, and `git diff --check` passed. Migration was exercised in PGlite only; no cloud SQL or deployment.
+
 ## 2026-11-30 - Select stores for production readiness (KH-03/KH-10/KH-12)
 
 - Kept bulk approval and added checkboxes for individual stores, select-all for pending stores, and a selected-store approval action. Selection controls are limited to users with approval permission; already approved stores cannot be selected.

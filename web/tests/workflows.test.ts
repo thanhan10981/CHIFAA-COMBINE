@@ -151,6 +151,7 @@ test('KH-12 delivery settlement, next-order return credit, kiosk receipt and des
  const nextVersion=Number((await db.query<{version:string}>('select version from customer_orders where id=$1',[next])).rows[0].version);
  const settled=(await rpc('fulfill_order_delivery_settle',[next,nextVersion,'cash',cash,2000,randomUUID()])).rows[0].result as {revenue_vnd:string;old_deduction_vnd:string;paid_vnd:string;outstanding_vnd:string;payment_method:string};
  assert.equal(settled.revenue_vnd,'15000');assert.equal(settled.old_deduction_vnd,'12000');assert.equal(settled.paid_vnd,'2000');assert.equal(settled.outstanding_vnd,'1000');assert.equal(settled.payment_method,'cash');
+ const settledInvoice=(await rpc('order_delivery_detail',[next])).rows[0].result as {old_deduction_vnd:string};assert.equal(settledInvoice.old_deduction_vnd,'12000');
  const nextSalesId=(await db.query<{id:string}>('select id from sales_documents where delivery_id=(select id from deliveries where order_id=$1)',[next])).rows[0].id;
  assert.equal(String((await db.query<{amount_vnd:string|number}>('select amount_vnd from order_return_credit_applications where receivable_id=(select id from receivables where sales_document_id=$1)',[nextSalesId])).rows[0].amount_vnd),'12000');
  assert.equal((await db.query<{direction:string;amount_vnd:string}>('select direction,amount_vnd from cash_ledger where account_id=$1 and amount_vnd=2000',[cash])).rows[0].direction,'in');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {invoiceAmounts,invoiceRows,invoiceMoneyWords,invoicePaymentForOrder,invoiceSubtotalExpression,vietQrQuickLink,SalesInvoice,type InvoiceLine} from '../features/orders/sales-invoice';
+import {invoiceAmounts,invoiceRows,invoiceMoneyWords,invoicePayable,invoicePaymentForOrder,invoiceSubtotalExpression,vietQrQuickLink,SalesInvoice,type InvoiceLine} from '../features/orders/sales-invoice';
 
 const line=(code:string,overrides:Partial<InvoiceLine>={}):InvoiceLine=>({order_item_id:code,product_code:code,product_name:code,sale_unit:'phần',ordered_quantity:'2',price_vnd:'15000',discount_rate:'0.17',...overrides});
 test('invoice follows template, keeps unlisted/duplicate lines and leaves missing products blank without mutating snapshots',()=>{
@@ -25,6 +25,19 @@ test('invoice subtotal shows total quantity times unit price, grouping different
 });
 test('invoice spells payable in Vietnamese without rounding through Number',()=>{
  for(const [value,expected] of [['0','Không đồng'],['597600','Năm trăm chín mươi bảy nghìn sáu trăm đồng'],['1000001','Một triệu không trăm lẻ một đồng'],['1015000000','Một tỷ không trăm mười lăm triệu đồng'],['25000','Hai mươi lăm nghìn đồng']])assert.equal(invoiceMoneyWords(value),expected);
+});
+test('invoice subtracts the saved prior-order credit from payable and QR amount',()=>{
+ const lines=[line('A',{ordered_quantity:'2',price_vnd:'30000',discount_rate:'0.17'})];
+ assert.equal(invoicePayable(lines,'12000'),'37800');
+ assert.equal(invoicePayable(lines,'999999'),'0','credit cannot make the printed payable negative');
+ const payment=invoicePaymentForOrder([{id:'bank',kind:'bank',bank_bin:'970415',account_number:'113366668888',account_holder:'CHIFAA COMPANY'}],null,lines,'a1b2c3d4-0000',null,'12000');
+ assert.equal(payment?.amount,'37800');
+ const tree=SalesInvoice({order:{id:'a1b2c3d4-0000',delivery_date:'2026-11-30',store_name:null,guest_name:'Store',guest_address:null,note:null},lines,oldDeductionVnd:'12000'});
+ const textContent=(node:unknown):string=>node===null||node===undefined||typeof node==='boolean'?'':typeof node==='string'||typeof node==='number'?String(node):Array.isArray(node)?node.map(textContent).join(''):typeof node==='object'&&'props' in node?textContent((node as {props:{children?:unknown}}).props.children):'';
+ const text=textContent(tree);
+ assert.ok(text.includes('Trừ tiền đơn cũ'));
+ assert.ok(text.includes('37.800'));
+ assert.ok(text.includes('Ba mươi bảy nghìn tám trăm đồng'));
 });
 
 test('VietQR link locks the payable amount and order reference into the bank transfer QR',()=>{const url=vietQrQuickLink({bank_bin:'970415',account_number:'113366668888',account_holder:'CHIFAA COMPANY',amount:'47350',order_code:'A1B2C3D4'});assert.ok(url);const parsed=new URL(url);assert.equal(parsed.hostname,'img.vietqr.io');assert.equal(parsed.searchParams.get('amount'),'47350');assert.equal(parsed.searchParams.get('addInfo'),'THANH TOAN DON HANG A1B2C3D4');assert.equal(parsed.searchParams.get('accountName'),'CHIFAA COMPANY');assert.equal(vietQrQuickLink({bank_bin:'9704',account_number:'12',account_holder:'A',amount:'0',order_code:'X'}),null);});

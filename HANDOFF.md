@@ -1,3 +1,10 @@
+## 2026-11-30 — Hiện khoản cấn đơn trước trên hóa đơn (KH-05/KH-10/KH-12)
+
+- Hóa đơn sau khi giao đọc khoản cấn đã lưu trong `delivery_old_deduction_vnd`, thêm dòng `Trừ tiền đơn cũ`, rồi tính lại tổng phải thanh toán, tiền bằng chữ và số tiền QR theo giá trị còn lại. Không suy số cấn từ dư công nợ, không tạo khoản thu hoặc thay đổi số dư chứng từ cũ; không thêm dòng Thu khác theo xác nhận của chủ.
+- Migration `202611300109_order_invoice_prior_credit.sql` chỉ bổ sung số cấn đã ghi vào RPC chi tiết hóa đơn. Kiểm thử workflow xác nhận khoản cấn 12.000đ được trả về sau khi chốt giao.
+- Bằng chứng: hóa đơn/workflow tập trung 23/23; toàn bộ `npm test` 260/260; `npm run typecheck`, `npm run lint`, `npm run build` và `git diff --check` đạt. SQL migration chạy trong PGlite; chưa áp lên Supabase/cloud, chưa deploy hoặc UAT tài khoản thật.
+- Còn lại: phát hành migration và frontend cùng nhau theo quy trình môi trường được phép, sau đó kiểm tra bill thật có khoản cấn đã lưu.
+
 ## 2026-11-30 - Select stores for production readiness (KH-03/KH-10/KH-12)
 
 - Kept the all-store approval action and added per-store checkboxes, select-all for pending stores, and approval for the selected stores. Only users with approval permission can select stores; already approved stores cannot be selected.

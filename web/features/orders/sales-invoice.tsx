@@ -7,10 +7,10 @@ export type InvoiceLine={order_item_id:string;product_code:string|null;product_n
 export type InvoicePaymentQr={bank_bin:string;account_number:string;account_holder:string;amount:string;order_code:string};
 export type InvoiceReceivingAccount={id:string;kind:string;bank_bin:string|null;account_number:string|null;account_holder:string|null};
 const validReceivingAccount=(account:InvoiceReceivingAccount)=>account.kind==='bank'&&/^\d{6}$/.test(account.bank_bin??'')&&/^[A-Za-z0-9]{6,19}$/.test(account.account_number??'')&&!!account.account_holder?.trim();
-export function invoicePaymentForOrder(accounts:readonly InvoiceReceivingAccount[],preferredAccountId:string|null,lines:readonly InvoiceLine[],orderId:string,amountOverride?:string|null):InvoicePaymentQr|null{
+export function invoicePaymentForOrder(accounts:readonly InvoiceReceivingAccount[],preferredAccountId:string|null,lines:readonly InvoiceLine[],orderId:string,amountOverride?:string|null,oldDeductionVnd='0'):InvoicePaymentQr|null{
  const preferred=accounts.find(row=>row.id===preferredAccountId&&row.kind==='bank');
  const account=preferred?(validReceivingAccount(preferred)?preferred:null):accounts.find(validReceivingAccount);
- const amount=amountOverride&&/^[1-9]\d{0,12}$/.test(amountOverride)?amountOverride:invoiceAmounts(lines).net;
+ const amount=amountOverride&&/^[1-9]\d{0,12}$/.test(amountOverride)?amountOverride:invoicePayable(lines,oldDeductionVnd);
  if(!account||!/^([1-9]\d{0,12})$/.test(amount))return null;
  return {bank_bin:account.bank_bin!,account_number:account.account_number!,account_holder:account.account_holder!.trim(),amount,order_code:orderId.slice(0,8).toUpperCase()};
 }
@@ -32,6 +32,9 @@ export function invoiceAmounts(lines:readonly InvoiceLine[]){
   if(!rate.isZero())discounts.set(rate.toString(),(discounts.get(rate.toString())??new Decimal(0)).plus(before.minus(after)));
  }
  return {gross:gross.toFixed(0),net:net.toFixed(0),discounts:[...discounts].map(([rate,amount])=>({rate,amount:amount.toFixed(0)}))};
+}
+export function invoicePayable(lines:readonly InvoiceLine[],oldDeductionVnd='0'){
+ return Decimal.max(0,new Decimal(invoiceAmounts(lines).net).minus(oldDeductionVnd||'0')).toFixed(0);
 }
 export function invoiceSubtotalExpression(lines:readonly InvoiceLine[]){
  const groups=new Map<string,{unit:string;price:string;quantity:Decimal}>();
@@ -70,8 +73,9 @@ export function invoiceMoneyWords(value:string){
  return result[0].toUpperCase()+result.slice(1);
 }
 
-export function SalesInvoice({order,lines,payment,documentTitle='HÓA ĐƠN BÁN HÀNG',documentDate,documentNotice}:{order:{id:string;delivery_date:string;store_name:string|null;guest_name:string|null;guest_phone?:string|null;guest_address:string|null;note:string|null};lines:readonly InvoiceLine[];payment?:InvoicePaymentQr|null;documentTitle?:string;documentDate?:string;documentNotice?:string}){
+export function SalesInvoice({order,lines,payment,oldDeductionVnd='0',documentTitle='HÓA ĐƠN BÁN HÀNG',documentDate,documentNotice}:{order:{id:string;delivery_date:string;store_name:string|null;guest_name:string|null;guest_phone?:string|null;guest_address:string|null;note:string|null};lines:readonly InvoiceLine[];payment?:InvoicePaymentQr|null;oldDeductionVnd?:string;documentTitle?:string;documentDate?:string;documentNotice?:string}){
  const rows=invoiceRows(lines),mainLines=lines.filter(line=>!isWholeRollCode(codeOf(line))),mainAmounts=invoiceAmounts(mainLines),amounts=invoiceAmounts(lines);
+ const payable=invoicePayable(lines,oldDeductionVnd);
  const rates=[...new Set(['0.15','0.17',...amounts.discounts.map(discount=>discount.rate)])];
  const [year,month,day]=(documentDate??order.delivery_date).split('-');
  const renderRow=(row:ReturnType<typeof invoiceRows>['main'][number],index?:number)=> <tr key={row.line?.order_item_id??row.code} data-product-code={row.code}><td>{index===undefined?'':index+1}</td><td>{row.name}</td><td>{row.line?.sale_unit??''}</td><td>{row.line?formatQuantity(row.line.ordered_quantity):''}</td><td>{row.line?formatVnd(row.line.price_vnd):''}</td><td>{row.line?formatVnd(invoiceAmounts([row.line]).gross):''}</td></tr>;
@@ -89,10 +93,11 @@ export function SalesInvoice({order,lines,payment,documentTitle='HÓA ĐƠN BÁN
      <tr className="sales-invoice-subtotal"><th colSpan={3}>Tổng cộng</th><td colSpan={2} className="sales-invoice-subtotal-expression">{invoiceSubtotalExpression(mainLines)}</td><td>{formatVnd(mainAmounts.gross)}</td></tr>
     {rates.map(rate=>{const discount=amounts.discounts.find(item=>item.rate===rate);return <tr key={rate}><th colSpan={5}>CK thương mại {formatNumber(new Decimal(rate).mul(100).toString())}%</th><td>{discount?formatVnd(discount.amount):''}</td></tr>;})}
     {rows.whole.map(row=>renderRow(row))}
-    <tr className="sales-invoice-total"><th colSpan={5}>Tổng tiền thanh toán</th><td>{formatVnd(amounts.net)}</td></tr>
+    {BigInt(oldDeductionVnd||'0')>0n&&<tr className="sales-invoice-deduction"><th colSpan={5}>Trừ tiền đơn cũ</th><td>−{formatVnd(oldDeductionVnd)}</td></tr>}
+    <tr className="sales-invoice-total"><th colSpan={5}>Tổng tiền thanh toán</th><td>{formatVnd(payable)}</td></tr>
    </tbody>
   </table>
-  <div className="sales-invoice-words">(Viết bằng chữ): {invoiceMoneyWords(amounts.net)}.</div>
+  <div className="sales-invoice-words">(Viết bằng chữ): {invoiceMoneyWords(payable)}.</div>
   {documentNotice&&<div className="sales-invoice-note">{documentNotice}</div>}
   {payment&&vietQrQuickLink(payment)&&<div className="sales-invoice-payment"><strong>THANH TO&#193;N CHUY&#7874;N KHO&#7842;N</strong><span>Ng&#226;n h&#224;ng BIN {payment.bank_bin} &#183; STK {payment.account_number} &#183; CH&#7910; TK {payment.account_holder}</span><span>N&#7897;i dung: THANH TOAN DON HANG {payment.order_code} &#183; S&#7889; ti&#7873;n: {formatVnd(payment.amount)} &#273;</span><Image src={vietQrQuickLink(payment)!} alt="M&#227; QR thanh to&#225;n VietQR" width={540} height={640} unoptimized/></div>}
   {order.note&&<div className="sales-invoice-note">Ghi chú: {order.note}</div>}
