@@ -1,0 +1,59 @@
+﻿.kiosk-order-trigger{margin:0 0 1rem auto;display:flex;align-items:center;gap:.55rem}
+.kiosk-order-history{margin-top:1rem}
+.kiosk-order-history .card-head p{margin:.35rem 0 0;color:var(--muted,#667085)}
+.kiosk-order-backdrop,.kiosk-order-confirm-backdrop,.kiosk-internal-receipt-backdrop{z-index:80}
+.kiosk-order-dialog{width:min(1180px,calc(100vw - 2rem));max-height:calc(100vh - 2rem);overflow:auto;padding:1.25rem}
+.kiosk-order-header,.kiosk-internal-receipt-toolbar,.kiosk-order-confirm header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+.kiosk-order-header h2,.kiosk-order-confirm h2{margin:.1rem 0 .35rem}
+.kiosk-order-header p:last-child,.kiosk-order-confirm>p{color:var(--muted,#667085);margin:.25rem 0 0}
+.kiosk-order-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;padding:1rem 0}
+.kiosk-order-filters label,.kiosk-order-cart>label,.kiosk-order-confirm>label{display:grid;gap:.35rem;font-weight:600}
+.kiosk-order-filters select,.kiosk-order-filters input,.kiosk-order-cart textarea,.kiosk-order-confirm input{width:100%;min-height:2.7rem;border:1px solid var(--border,#d8dee8);border-radius:.65rem;padding:.55rem .7rem;background:var(--surface,#fff);color:inherit}
+.kiosk-order-discount-note{padding:.65rem .8rem;border-radius:.6rem;background:#fff7ed;color:#8a4314;font-size:.88rem}
+.kiosk-order-workspace{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:1rem;align-items:start}
+.kiosk-order-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:.8rem;max-height:58vh;overflow:auto;padding:.25rem}
+.kiosk-order-product{border:1px solid var(--border,#e3e7ee);border-radius:.8rem;padding:.75rem;background:var(--surface,#fff);min-width:0}
+.kiosk-order-product.selected{border-color:#c85a1a;box-shadow:0 0 0 1px #c85a1a20}
+.kiosk-order-image{height:112px;display:grid;place-items:center;background:#f4f6f8;border-radius:.55rem;overflow:hidden;margin-bottom:.55rem;color:#9aa3af;font-weight:700}
+.kiosk-order-image img{width:100%;height:100%;object-fit:cover}
+.kiosk-order-product>small{color:var(--muted,#667085)}
+.kiosk-order-product h3{font-size:.98rem;line-height:1.3;min-height:2.5em;margin:.35rem 0}
+.kiosk-order-product>strong{display:block;color:#1d2939}
+.kiosk-order-product>strong small{font-weight:400;color:var(--muted,#667085)}
+.kiosk-order-product>em{display:inline-block;margin:.35rem 0;color:#b54708;font-size:.78rem;font-style:normal;font-weight:700}
+.kiosk-order-qty{display:flex;gap:.4rem;align-items:center;margin-top:.6rem}
+.kiosk-order-qty input{width:4.2rem;text-align:center;border:1px solid var(--border,#d8dee8);border-radius:.45rem;padding:.4rem}
+.kiosk-order-qty button,.kiosk-order-topping-count button{width:1.9rem;height:1.9rem;border:1px solid var(--border,#d8dee8);border-radius:.45rem;background:white}
+.kiosk-order-toppings{margin:.65rem 0 0;padding:.5rem;border:1px solid var(--border,#e3e7ee);border-radius:.5rem;font-size:.82rem}
+.kiosk-order-toppings>div{display:flex;justify-content:space-between;align-items:center;gap:.25rem;margin:.3rem 0}
+.kiosk-order-toppings label{display:flex;align-items:center;gap:.3rem}
+.kiosk-order-topping-count{display:flex;align-items:center;gap:.3rem}
+.kiosk-order-toppings [role=alert]{display:block;color:#b42318;margin-top:.4rem}
+.kiosk-order-cart{position:sticky;top:0;border:1px solid var(--border,#e3e7ee);border-radius:.8rem;padding:.9rem;background:#fbfcfe;max-height:64vh;overflow:auto}
+.kiosk-order-cart h3{display:flex;align-items:center;gap:.5rem;margin:.1rem 0 .75rem}
+.kiosk-order-cart h3 span{margin-left:auto;font-size:.8rem;color:var(--muted,#667085)}
+.kiosk-order-cart ul{list-style:none;padding:0;margin:0;display:grid;gap:.65rem}
+.kiosk-order-cart li{display:flex;justify-content:space-between;gap:.5rem;border-bottom:1px solid #e9edf2;padding-bottom:.55rem}
+.kiosk-order-cart li>div{display:grid;gap:.2rem}
+.kiosk-order-cart li small{color:var(--muted,#667085)}
+.kiosk-order-cart li small.discount{color:#b54708}
+.kiosk-order-total{display:flex;justify-content:space-between;gap:.5rem;padding:.45rem 0;border-bottom:1px solid #e9edf2}
+.kiosk-order-total.payable{font-size:1.08rem;border:0;padding-top:.7rem}
+.kiosk-order-submit{width:100%;margin-top:.7rem}
+.kiosk-order-empty{padding:2rem;text-align:center;color:var(--muted,#667085)}
+.kiosk-order-confirm{width:min(560px,calc(100vw - 2rem));padding:1.15rem}
+.kiosk-order-confirm>label{margin:1rem 0}
+.kiosk-order-confirm-lines{display:grid;gap:.5rem;max-height:38vh;overflow:auto;padding:.75rem 0}
+.kiosk-order-confirm-lines>div{display:flex;justify-content:space-between;gap:1rem}
+.kiosk-order-confirm-lines .total{border-top:1px solid var(--border,#d8dee8);padding-top:.65rem;margin-top:.35rem;font-weight:700}
+.kiosk-order-confirm footer{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}
+.kiosk-internal-receipt{width:min(860px,calc(100vw - 2rem));max-height:calc(100vh - 2rem);overflow:auto;padding:1rem}
+.kiosk-internal-receipt-toolbar h2{margin:0}
+.kiosk-internal-receipt-toolbar p{margin:.25rem 0;color:var(--muted,#667085)}
+.kiosk-order-status-history{display:grid;gap:.45rem;margin-top:1rem;border-top:1px solid var(--border,#d8dee8);padding-top:.8rem}
+.kiosk-order-status-history>div{display:grid;grid-template-columns:1fr auto;gap:.2rem .8rem;padding:.5rem;border-radius:.5rem;background:#f7f8fa}
+.kiosk-order-status-history time,.kiosk-order-status-history small{color:var(--muted,#667085)}
+.kiosk-order-status-history small{grid-column:1/-1}
+@media(max-width:850px){.kiosk-order-workspace{grid-template-columns:1fr}.kiosk-order-cart{position:static;max-height:none}.kiosk-order-products{max-height:48vh}}
+@media(max-width:560px){.kiosk-order-dialog{width:100vw;height:100vh;max-height:100vh;border-radius:0;padding:.85rem}.kiosk-order-filters{grid-template-columns:1fr}.kiosk-order-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.kiosk-order-product{padding:.55rem}.kiosk-order-image{height:82px}.kiosk-order-product h3{font-size:.88rem}.kiosk-order-confirm footer{flex-direction:column-reverse}.kiosk-order-confirm footer button{width:100%}}
+@media print{body:has(.kiosk-internal-receipt) *{visibility:hidden!important}.kiosk-internal-receipt,.kiosk-internal-receipt *{visibility:visible!important}.kiosk-internal-receipt{position:fixed!important;inset:0!important;width:100%!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}.kiosk-internal-receipt .print-hide{display:none!important}}

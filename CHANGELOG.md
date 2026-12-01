@@ -1,3 +1,11 @@
+## 2026-12-01 — POS đặt hàng nội bộ cho ki-ốt (KH-04/KH-05/KH-12)
+
+- Thêm nút **Order nhập hàng** và POS dạng popup ngay dưới bảng tồn ki-ốt: chọn điểm nhận/ngày giao/ca, xem món và ảnh, nhập số lượng/topping, xem chiết khấu theo điểm bán và tổng tiền; có bước xác nhận ngày giao/số lượng.
+- Đơn được tạo qua workflow đặt hàng hiện có, giữ giá/chiết khấu/topping snapshot, chờ duyệt và giao theo quy trình chuẩn. Lịch sử phân trang cho xem trạng thái, mở/in lại hóa đơn với địa chỉ/số điện thoại điểm nhận và QR theo cấu hình ngân hàng. Bill ghi rõ đơn đặt hàng chưa xác nhận đã thu tiền.
+- Migration `202612010112_kiosk_internal_pos_orders.sql` thêm nguồn đơn (`portal` mặc định, `kiosk_internal` cho POS), catalog/history RPC có kiểm tra quyền, và chỉ cho phép nhận tồn ki-ốt từ đơn nội bộ. Tồn chỉ tăng sau khi hoàn tất giao và xác nhận số thực nhận; đặt đơn chưa tự cộng kho.
+- Bằng chứng: typecheck, lint, production build đạt; PGlite kiosk workflow 7/7 và gói SQL Editor 2/2 đạt; diff check đạt. Lượt full suite gần nhất báo 259/262; hai lỗi tương ứng nguồn đơn kiosk và số bảng gói đã được sửa, kiểm tra riêng đều đạt. Còn một lỗi workflow cũ không thuộc POS (`workflows.test.ts:137`, kỳ vọng 9.000 nhưng nhận 8.500) chưa xử lý.
+- Chưa áp migration lên Supabase/cloud, chưa deploy hoặc UAT. Cần chạy migration cùng frontend ở môi trường được phép; các điểm bán cần có địa chỉ và số điện thoại hợp lệ, và cần cấu hình tài khoản ngân hàng hợp lệ để bill có QR.
+
 ## 2026-11-30 - Show saved prior-order deduction on delivery invoice (KH-05/KH-10/KH-12)
 
 - Added a `Trừ tiền đơn cũ` line to printed invoices from the deduction already posted at delivery. The payable total, amount in words, and default VietQR amount now use the balance after that deduction. No separate other-collection row or new cash/debt posting was added.

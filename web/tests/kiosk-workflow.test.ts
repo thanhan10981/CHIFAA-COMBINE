@@ -17,6 +17,14 @@ async function approved(){const src=await source();const value=await action('app
 before(async()=>{db=await database();for(const [id,code] of [[ids.store,'SOURCE'],[ids.destination,'KIOSK']])await db.query<Record<string,unknown>>('insert into stores(id,code,name) values($1,$2,$2)',[id,code]);await db.query<Record<string,unknown>>("insert into products(id,code,name,sale_unit) values($1,'K-MEAL','Meal','portion')",[ids.product]);await db.query<Record<string,unknown>>("insert into product_prices(product_id,price_vnd,effective_from,evidence) values($1,25,'2026-11-01','Verified kiosk test price')",[ids.product]);await db.query<Record<string,unknown>>("insert into warehouses(id,code,name,kind) values($1,'KIOSK','Kiosk warehouse','kiosk')",[ids.warehouse]);for(const [id,code,kind] of [[ids.cash,'CASH','cash'],[ids.bank,'BANK','bank']])await db.query<Record<string,unknown>>('insert into bank_accounts(id,code,name,kind) values($1,$2,$2,$3)',[id,code,kind]);});
 after(async()=>{await db?.close();});
 
+test('internal kiosk POS catalog and paged history RPCs return scoped data',async()=>{
+ const catalog=await rpc('kiosk_internal_order_catalog',[ids.destination,'2026-11-18',0,100]) as {store:{id:string};rows:unknown[];total:string};
+ assert.equal(catalog.store.id,ids.destination);assert.ok(Array.isArray(catalog.rows));
+ const history=await rpc('kiosk_internal_order_history',[50,0]) as {orders:unknown[];total:string;offset:number;limit:number};
+ assert.deepEqual(history.orders,[]);assert.equal(history.total,'0');assert.equal(history.offset,0);assert.equal(history.limit,50);
+ await assert.rejects(()=>rpc('kiosk_internal_order_history',[50,-1]),/INVALID_FILTER/);
+});
+
 test('legacy 100/80/10/10: approval has no stock/revenue, receipt adds 10, sale consumes once and posts exact finance',async()=>{
  const {src,lot}=await approved();assert.equal((await report()).inventory.length,0);assert.equal((await db.query<Record<string,unknown>>('select id from kiosk_sales')).rows.length,0);
  const key=randomUUID();assert.deepEqual(await action('receive',lot,1,{warehouse_id:ids.warehouse},key),await action('receive',lot,1,{warehouse_id:ids.warehouse},key));
@@ -56,12 +64,15 @@ test('kiosk non-sale issues reduce stock with a reason, block overselling, and c
 
 test('a completed order delivery can be received into kiosk stock by actual quantity and sold from that stock',async()=>{
  const order=randomUUID(),delivery=randomUUID(),deliveryItem=randomUUID(),document=randomUUID(),line=randomUUID();
- await db.query("insert into customer_orders(id,store_id,customer_id,delivery_date,shift,status) values($1,$2,$3,'2026-11-17','morning','fulfilled')",[order,ids.store,identities.admin]);
+ await db.query("insert into customer_orders(id,store_id,customer_id,delivery_date,shift,status,order_source) values($1,$2,$3,'2026-11-17','morning','fulfilled','portal')",[order,ids.store,identities.admin]);
  await db.query("insert into deliveries(id,order_id,store_id,delivery_date,status) values($1,$2,$3,'2026-11-17','posted')",[delivery,order,ids.store]);
  await db.query('insert into delivery_items(id,delivery_id,product_id,quantity) values($1,$2,$3,10)',[deliveryItem,delivery,ids.product]);
  await db.query("insert into sales_documents(id,store_id,sold_on,delivery_id,status) values($1,$2,'2026-11-17',$3,'posted')",[document,ids.store,delivery]);
  await db.query('insert into sales_lines(id,document_id,product_id,delivered,sold,returned,store_borne,price_vnd,discount_rate,net_revenue_vnd) values($1,$2,$3,10,10,0,0,30,0,300)',[line,document,ids.product]);
- const lines=[{delivery_item_id:deliveryItem,quantity:'7'}],key=randomUUID(),receipt=await receiveDelivery(delivery,ids.warehouse,lines,key);
+ const lines=[{delivery_item_id:deliveryItem,quantity:'7'}];
+ await assert.rejects(()=>receiveDelivery(delivery,ids.warehouse,lines),/ORDER_DELIVERY_REQUIRED/);
+ await db.query("update customer_orders set order_source='kiosk_internal' where id=$1",[order]);
+ const key=randomUUID(),receipt=await receiveDelivery(delivery,ids.warehouse,lines,key);
  assert.deepEqual(receipt,await receiveDelivery(delivery,ids.warehouse,lines,key));
  const reportAfter=await rpc('kiosk_report',['2026-11-17','2026-11-18',0,0]) as unknown as Report;
  const lot=String(receipt.lot_ids instanceof Array?(receipt.lot_ids[0] as string):'');assert.ok(lot);
