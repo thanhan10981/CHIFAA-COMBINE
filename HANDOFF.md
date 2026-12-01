@@ -1,3 +1,10 @@
+## 2026-12-01 — Nhận đơn giao hoàn tất vào tồn đúng điểm ki-ốt (KH-04/KH-10/KH-12)
+
+- Điều tra ảnh đơn ngày 01/12: trang tồn chỉ nhận phiếu giao đã posted cho đơn fulfilled. Đơn hủy phải bị loại; đơn hoàn tất 94 phần phải xuất hiện để người dùng nhập số thực nhận, không tự cộng tồn trước xác nhận.
+- Sửa điều kiện cũ vốn chỉ nhận `order_source='kiosk_internal'`: thêm cờ `stores.kiosk_stock_destination`, đánh dấu cửa hàng DB09 theo mã hiển thị trong ảnh, và dùng thống nhất cờ + trạng thái `fulfilled` + phiếu giao `posted` ở báo cáo và RPC nhận kho. Đơn portal đến điểm DB09 cũng được đưa vào; đơn hủy/không khớp cửa hàng bị loại. Báo cáo có `kiosk_delivery_scope_version=1`; contract UI bắt buộc trường này để báo lỗi đồng bộ nếu migration mới chưa áp dụng.
+- Test PGlite bổ sung kiểm tra đơn portal hoàn tất hiện trong danh sách, khi hủy thì bị ẩn và RPC từ chối nhận; kiosk workflow 7/7, typecheck, lint, production build và `git diff --check` đạt.
+- Chưa chạy trên database live; chưa áp migration `202612010115_kiosk_store_delivery_scope.sql`, chưa xác minh trực tiếp order `383bf737`/94 phần hoặc số lượng dòng giao, và chưa deploy. Kiểm tra/đối soát hạch toán doanh thu-công nợ của giao ki-ốt vẫn là việc riêng; migration này không thay đổi hạch toán.
+
 ## 2026-12-01 — Chuẩn hóa Food cost định mức trên ba trang (KH-05/KH-06/KH-08)
 
 - Tạo RPC `food_cost_report(start,end)` dùng chung cho Tổng quan điều hành, Dashboard vận hành và Chiến lược kinh doanh. Tính theo từng ngày bán bằng recipe version và giá vật tư hiệu lực ngày đó; chi phí tính trên `sold + store_borne` đã ghi doanh thu, hàng trả tách riêng, doanh thu lấy snapshot sau chiết khấu trên `sales_lines.net_revenue_vnd`.

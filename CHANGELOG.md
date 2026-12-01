@@ -1,3 +1,9 @@
+## 2026-12-01 — Chỉ nhận đơn giao hoàn tất vào tồn điểm ki-ốt (KH-04/KH-10/KH-12)
+
+- Đơn giao hoàn tất đến cửa hàng ki-ốt được liệt kê để xác nhận thực nhận dù nguồn là portal hay POS nội bộ; đơn đã hủy không hiển thị/không được nhận. Cửa hàng `DB09` trong ảnh được đánh dấu rõ là điểm nhận tồn ki-ốt.
+- Migration `202612010115_kiosk_store_delivery_scope.sql` thêm cờ cấu hình điểm nhận và áp cùng điều kiện cho báo cáo lẫn RPC nhận kho; báo cáo trả phiên bản phạm vi để UI báo thiếu migration thay vì lặng lẽ hiện trống. Test PGlite bao gồm nguồn portal, đơn hoàn tất và trạng thái hủy.
+- Bằng chứng local: PGlite kiosk workflow 7/7, typecheck, lint, production build và `git diff --check` đạt. Chưa áp migration lên Supabase/cloud hay deploy.
+
 ## 2026-12-01 — Chung một công thức Food cost cho ba dashboard (KH-05/KH-06/KH-08)
 
 - Thêm migration RPC `food_cost_report`: tính BOM bằng phiên bản công thức và giá vật tư hiệu lực theo từng ngày bán; nhân theo số bán + số điểm bán chịu, dùng doanh thu sau chiết khấu đã lưu, tách hàng trả và giá vốn xuất sản xuất thực tế.
