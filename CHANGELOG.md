@@ -1146,3 +1146,11 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 - Bán từ tồn ki-ốt lấy giá và chiết khấu hiệu lực theo điểm bán từ danh mục thương mại; số bán tạo chứng từ bán/công nợ và trừ lô tồn. Không cho nhập giá tùy ý ở biểu mẫu.
 - Bằng chứng: `npm run db:types`, `npm run typecheck`, `npm run lint`, `npm run build`, kiosk workflow/PGlite 6/6 và `git diff --check` đạt. Test/build cần quyền tạo tiến trình local vì sandbox trả `spawn EPERM`; chạy lại đã thành công.
 - Còn cần chốt hạch toán đơn giao dùng để bổ sung ki-ốt: luồng giao đơn hiện tại đã tạo hóa đơn/công nợ bán cho `store_id`; nhận hàng vào ki-ốt không sửa chứng từ đó. Cần gắn rõ điểm bán nào là ki-ốt và quyết định luồng bổ sung kho có loại trừ doanh thu/công nợ giao hàng hay không để tránh ghi nhận cả doanh thu giao hàng lẫn doanh thu bán ra tại ki-ốt. Migration chỉ nằm trong repo, chưa áp Supabase cloud hoặc deploy.
+# 2026-12-01 · Dashboard vận hành theo mẫu Excel (KH-05/KH-06/KH-07/KH-08/KH-10)
+
+- Thêm bảng P&L tháng lũy kế tới ngày đang xem, gồm doanh thu thuần, cost nguyên liệu, lợi nhuận gộp, nhân công, các nhóm chi phí, lợi nhuận hoạt động trước lãi vay/khấu hao và lợi nhuận trước thuế.
+- Tỷ trọng dùng doanh thu thuần cùng kỳ; dự phóng dùng công thức thực tế lũy kế ÷ ngày đã qua × số ngày trong tháng và được ghi rõ là ước tính tuyến tính, không phải ngân sách.
+- Thực thu và số dư tiền được trình bày riêng với doanh thu/lợi nhuận. Giữ D01 (doanh thu sau giảm trừ) và D03 (hỗ trợ thu hồi là chi phí riêng) để không trừ trùng.
+- Nguồn chi phí thiếu hoặc không đủ giá vốn vẫn hiển thị “Chưa đủ dữ liệu”; không dùng số trong workbook làm dữ liệu thật.
+- Chưa có nguồn đủ tin cậy trong schema hiện tại để tái tạo định giá tồn kho theo nhóm, cost/lãi gộp theo món/điểm bán theo snapshot, phân loại đầy đủ luồng tiền kinh doanh/đầu tư/tài chính, và forecast theo ngân sách từng dòng. Các phần này còn lại để nối khi có ledger/snapshot hoặc phân loại nguồn phù hợp.
+- Kiểm tra: `npm run typecheck`, `npm run lint`, `npm run build` và `git diff --check` đạt. Build lần đầu bị sandbox `spawn EPERM`, chạy lại với quyền tạo worker thành công. Chưa chạy test; chưa áp migration/cloud hoặc deploy.
