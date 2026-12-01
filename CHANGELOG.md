@@ -1114,3 +1114,7 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 ## 2026-11-30 - Xác nhận ngày giao trên cổng đặt hàng
 
 - Hộp thoại xác nhận xuất hiện trước khi gửi đơn. Khách sửa được ngày tại đó; thực đơn, giá và topping nạp lại theo ngày giao mới trong khi giữ giỏ hàng. Món không được mở bán ngày mới sẽ chặn gửi.
+## 2026-12-01 — Ki-ốt: lối tắt tới tồn hàng (KH-04/KH-10/KH-12)
+
+- Thêm nút đầu trang `Xem tồn ki-ốt` trỏ tới bảng tồn theo lô; làm rõ ngày chốt số tồn và phân biệt hàng nhận về với doanh thu bán.
+- Chỉ thay đổi cách tìm và diễn giải màn hình hiện có; không đổi nghiệp vụ ghi tồn hoặc SQL.

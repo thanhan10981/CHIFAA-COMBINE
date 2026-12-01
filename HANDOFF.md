@@ -1713,3 +1713,9 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Bấm “Gửi đơn đặt hàng” mở hộp thoại xác nhận ngày. Khách có thể sửa ngày ngay trong hộp thoại; thực đơn, giá và topping được tải lại theo ngày mới, giỏ hàng được giữ nguyên, và món không mở bán ngày đó bị chặn. Chỉ gửi RPC sau khi ngày và dữ liệu ngày đó được xác nhận. Luồng gửi lại yêu cầu chưa rõ kết quả tiếp tục dùng cùng idempotency key, không hỏi lại/nguy cơ tạo đơn mới.
 - Bằng chứng: `npm run check`, `npm run lint` và `git diff --check` đạt. Fixture `node scripts/design-check.mjs --public-portal --public-shop-only` khởi chạy được ngoài sandbox nhưng dừng ở bước topping catalog hiện có (đợi `.public-topping-options` quá 15 giây), trước khi chạy tới kiểm tra popup; cần điều tra fixture/UAT thêm.
 - Không sửa SQL hay áp dụng migration/deploy. Yêu cầu còn mở: xác nhận popup và sửa ngày bằng trình duyệt fixture ổn định, sau đó UAT khách hàng.
+## 2026-12-01 — Đặt điểm xem tồn ki-ốt dễ tìm hơn (KH-04/KH-10/KH-12)
+
+- Trang `Thu hồi & ki-ốt` có nút `Xem tồn ki-ốt` ở đầu trang, cuộn thẳng tới bảng tồn theo lô. Nhãn ngày làm rõ tồn được xem tới ngày lọc; mô tả nhắc chỉ hàng thực nhận mới vào tồn và hàng tồn chưa phải doanh thu.
+- Không đổi nguồn số liệu, công thức tồn, phân quyền, chứng từ hay migration. Bảng vẫn hiển thị theo lô (thực nhận, đã bán, còn lại) để truy nguyên nguồn; chưa có tổng hợp gộp theo món/kho.
+- Đã đối chiếu `kiosk_report`: tồn lấy từ lô `received`, đến ngày lọc và trừ các lần bán đã ghi nhận. Chưa chạy kiểm thử giao diện trong checkpoint này; chưa áp SQL cloud hoặc deploy.
+- Còn lại: nếu cần tổng tồn gộp theo món/kho, cần bổ sung truy vấn tổng hợp có phân trang/kiểm soát quyền; kiểm tra trình duyệt và UAT dữ liệu thật sau khi phát hành.
