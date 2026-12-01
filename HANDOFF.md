@@ -1735,3 +1735,11 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 
 - Theo xác nhận mới của owner, bổ sung phiếu xuất giảm tồn ki-ốt với lý do bắt buộc, liên kết theo lô thực nhận, lịch sử kiểm soát và hoàn tác quản trị có ngày nghiệp vụ. Xuất kho không tạo doanh thu; số tồn và giá trị tồn theo ngày trừ phiếu xuất còn hiệu lực. Bán hàng cũng kiểm tra số dư sau các lần xuất.
 - Bằng chứng: kiosk workflow/PGlite 5/5, typecheck, lint, production build và `git diff --check` qua. Kiểm tra giao diện đã mở được biểu mẫu xuất; toàn suite dừng sau kiểm tra kiosk tại bước vật tư do timeout nhãn `Đơn vị tính giá`. Chưa áp migration lên cloud, chưa deploy.
+
+## Checkpoint 2026-12-01 — Nhận hàng giao vào tồn ki-ốt, giá bán theo điểm bán
+
+- Yêu cầu liên quan: KH-04 (tồn/nhận hàng ki-ốt), KH-05 (doanh thu, hóa đơn, chiết khấu), KH-10/KH-12 (quyền, lịch sử, giao diện). Yêu cầu mới của owner ưu tiên quy tắc cũ: đơn giao vào kho ki-ốt phải xác nhận số thực nhận; bán ra mới trừ tồn và tính hóa đơn theo giá/chiết khấu điểm bán.
+- Đã thêm migration `202612010111_kiosk_delivery_receipts.sql`: lô nguồn giao hàng riêng với lô hàng trả, nhận hàng theo số thực tế, khóa đơn giao/dòng và kho ki-ốt, idempotency/audit, chống nhập lặp; mở rộng báo cáo tồn; bán ki-ốt dùng `commercial_offer` và `store_order_discount_rate` thay vì giá tùy nhập.
+- UI `web/features/operations/kiosk.tsx` có danh sách đơn giao chưa vào tồn, hộp thoại xác nhận thực nhận theo món/kho, và xem giá/chiết khấu/thành tiền trước khi bán.
+- Kiểm tra: `npm run db:types`, `npm run typecheck`, `npm run lint`, `npm run build`, `npx tsx --test --test-isolation=none tests/kiosk-workflow.test.ts` (6/6), `git diff --check` đạt. PGlite/build cần cho phép chạy tiến trình local sau lỗi sandbox `spawn EPERM`; không kết nối hoặc sửa Supabase cloud.
+- Chưa hoàn tất quy tắc hạch toán đầu vào: `fulfill_order_delivery_settle` hiện tạo chứng từ bán/công nợ cho đơn giao đến `store_id`. Chứng từ nhận ki-ốt mới chỉ cộng tồn, không loại trừ hay đảo doanh thu/công nợ của chứng từ giao. Vì schema chưa liên kết `warehouse(kind='kiosk')` với cửa hàng/điểm bán và chưa có quy tắc đánh dấu đơn bổ sung ki-ốt, cần triển khai mapping và settlement riêng trước khi khẳng định không ghi nhận doanh thu trùng. Không tự sửa dữ liệu/chứng từ đã chốt; chưa áp migration cloud, chưa deploy, chưa commit/push.

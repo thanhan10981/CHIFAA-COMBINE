@@ -1131,3 +1131,10 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - Thêm phiếu xuất riêng theo lô thực nhận; nhập số lượng và lý do, kiểm tra tồn trong database, giữ lịch sử/audit và cho phép quản trị hoàn tác có ngày hiệu lực. Số xuất tách với số bán, không ghi doanh thu; bán hàng bị chặn nếu vượt tồn sau xuất.
 - Migration mới `202612010110_kiosk_stock_issues.sql`; đã kiểm thử bằng PGlite, chưa áp dụng Supabase cloud hoặc production.
+
+## 2026-12-01 - Nhập hàng giao vào tồn ki-ốt và bán theo giá điểm bán (KH-04/KH-05/KH-10/KH-12)
+
+- Thêm xác nhận nhận hàng từ đơn giao đã hoàn tất, lưu lượng thực nhận theo từng dòng vào lô tồn ki-ốt, liên kết đơn giao/dòng nguồn, chọn kho ki-ốt, chống nhận trùng và giữ lịch sử hoàn tác. Bổ sung danh sách đơn giao chưa nhập tồn trong trang `Thu hồi & ki-ốt`.
+- Bán từ tồn ki-ốt lấy giá và chiết khấu hiệu lực theo điểm bán từ danh mục thương mại; số bán tạo chứng từ bán/công nợ và trừ lô tồn. Không cho nhập giá tùy ý ở biểu mẫu.
+- Bằng chứng: `npm run db:types`, `npm run typecheck`, `npm run lint`, `npm run build`, kiosk workflow/PGlite 6/6 và `git diff --check` đạt. Test/build cần quyền tạo tiến trình local vì sandbox trả `spawn EPERM`; chạy lại đã thành công.
+- Còn cần chốt hạch toán đơn giao dùng để bổ sung ki-ốt: luồng giao đơn hiện tại đã tạo hóa đơn/công nợ bán cho `store_id`; nhận hàng vào ki-ốt không sửa chứng từ đó. Cần gắn rõ điểm bán nào là ki-ốt và quyết định luồng bổ sung kho có loại trừ doanh thu/công nợ giao hàng hay không để tránh ghi nhận cả doanh thu giao hàng lẫn doanh thu bán ra tại ki-ốt. Migration chỉ nằm trong repo, chưa áp Supabase cloud hoặc deploy.

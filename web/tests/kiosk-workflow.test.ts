@@ -6,14 +6,15 @@ import {database,asUser,identities} from './database-fixture';
 let db:PGlite;
 const ids={store:randomUUID(),destination:randomUUID(),product:randomUUID(),warehouse:randomUUID(),cash:randomUUID(),bank:randomUUID()};
 type Item={id:string;version:number;document_version:number;lot_id:string;lot_version:number;status:string;balance:string;issued?:string};
-type Report={sources:Item[];inventory:Item[];sales:Item[];issues?:{status:string}[];valuation:null};
+type Report={sources:Item[];inventory:Item[];sales:Item[];issues?:{status:string}[];delivery_sources?:unknown[];valuation:null};
 const rpc=async(name:string,args:unknown[],user=identities.admin)=>(await asUser(db,user,()=>db.query<{result:Record<string,unknown>}>(`select public.${name}(${args.map((_,i)=>'$'+(i+1)).join(',')}) result`,args))).rows[0].result;
 const action=(kind:string,id:string,version:number|null,input:Record<string,unknown>={},key=randomUUID(),user=identities.admin,date='2026-11-18')=>rpc('kiosk_action',[kind,id,version,date,{note:'Physical check confirmed',...input},key],user);
 const issueAction=(kind:string,id:string,version:number,input:Record<string,unknown>,key=randomUUID(),date='2026-11-18')=>rpc('kiosk_stock_issue',[kind,id,version,date,input,key]);
+const receiveDelivery=(delivery:string,warehouse:string,lines:unknown[],key=randomUUID(),date='2026-11-18')=>rpc('receive_kiosk_order_delivery',[delivery,date,warehouse,lines,'Đã đếm thực tế tại kho ki-ốt',key]);
 const report=async()=>(await rpc('kiosk_report',['2026-11-01','2026-11-30',0,0])) as unknown as Report;
 async function source(){const document=randomUUID(),line=randomUUID();await db.query<Record<string,unknown>>("insert into sales_documents(id,store_id,sold_on,status) values($1,$2,'2026-11-17','posted')",[document,ids.store]);await db.query<Record<string,unknown>>('insert into sales_lines(id,document_id,product_id,delivered,sold,returned,store_borne,price_vnd,discount_rate,net_revenue_vnd) values($1,$2,$3,100,80,10,10,30,0.1,2430)',[line,document,ids.product]);return {document,line};}
 async function approved(){const src=await source();const value=await action('approve',src.line,1,{document_version:1});return {src,lot:String(value.lot_id)};}
-before(async()=>{db=await database();for(const [id,code] of [[ids.store,'SOURCE'],[ids.destination,'KIOSK']])await db.query<Record<string,unknown>>('insert into stores(id,code,name) values($1,$2,$2)',[id,code]);await db.query<Record<string,unknown>>("insert into products(id,code,name,sale_unit) values($1,'K-MEAL','Meal','portion')",[ids.product]);await db.query<Record<string,unknown>>("insert into warehouses(id,code,name,kind) values($1,'KIOSK','Kiosk warehouse','kiosk')",[ids.warehouse]);for(const [id,code,kind] of [[ids.cash,'CASH','cash'],[ids.bank,'BANK','bank']])await db.query<Record<string,unknown>>('insert into bank_accounts(id,code,name,kind) values($1,$2,$2,$3)',[id,code,kind]);});
+before(async()=>{db=await database();for(const [id,code] of [[ids.store,'SOURCE'],[ids.destination,'KIOSK']])await db.query<Record<string,unknown>>('insert into stores(id,code,name) values($1,$2,$2)',[id,code]);await db.query<Record<string,unknown>>("insert into products(id,code,name,sale_unit) values($1,'K-MEAL','Meal','portion')",[ids.product]);await db.query<Record<string,unknown>>("insert into product_prices(product_id,price_vnd,effective_from,evidence) values($1,25,'2026-11-01','Verified kiosk test price')",[ids.product]);await db.query<Record<string,unknown>>("insert into warehouses(id,code,name,kind) values($1,'KIOSK','Kiosk warehouse','kiosk')",[ids.warehouse]);for(const [id,code,kind] of [[ids.cash,'CASH','cash'],[ids.bank,'BANK','bank']])await db.query<Record<string,unknown>>('insert into bank_accounts(id,code,name,kind) values($1,$2,$2,$3)',[id,code,kind]);});
 after(async()=>{await db?.close();});
 
 test('legacy 100/80/10/10: approval has no stock/revenue, receipt adds 10, sale consumes once and posts exact finance',async()=>{
@@ -53,13 +54,37 @@ test('kiosk non-sale issues reduce stock with a reason, block overselling, and c
  assert.equal((await report()).issues?.[0]?.status,'reversed');
 });
 
+test('a completed order delivery can be received into kiosk stock by actual quantity and sold from that stock',async()=>{
+ const order=randomUUID(),delivery=randomUUID(),deliveryItem=randomUUID(),document=randomUUID(),line=randomUUID();
+ await db.query("insert into customer_orders(id,store_id,customer_id,delivery_date,shift,status) values($1,$2,$3,'2026-11-17','morning','fulfilled')",[order,ids.store,identities.admin]);
+ await db.query("insert into deliveries(id,order_id,store_id,delivery_date,status) values($1,$2,$3,'2026-11-17','posted')",[delivery,order,ids.store]);
+ await db.query('insert into delivery_items(id,delivery_id,product_id,quantity) values($1,$2,$3,10)',[deliveryItem,delivery,ids.product]);
+ await db.query("insert into sales_documents(id,store_id,sold_on,delivery_id,status) values($1,$2,'2026-11-17',$3,'posted')",[document,ids.store,delivery]);
+ await db.query('insert into sales_lines(id,document_id,product_id,delivered,sold,returned,store_borne,price_vnd,discount_rate,net_revenue_vnd) values($1,$2,$3,10,10,0,0,30,0,300)',[line,document,ids.product]);
+ const lines=[{delivery_item_id:deliveryItem,quantity:'7'}],key=randomUUID(),receipt=await receiveDelivery(delivery,ids.warehouse,lines,key);
+ assert.deepEqual(receipt,await receiveDelivery(delivery,ids.warehouse,lines,key));
+ const reportAfter=await rpc('kiosk_report',['2026-11-17','2026-11-18',0,0]) as unknown as Report;
+ const lot=String(receipt.lot_ids instanceof Array?(receipt.lot_ids[0] as string):'');assert.ok(lot);
+ assert.equal(reportAfter.inventory.find(row=>row.id===lot)?.balance,'7.000000');
+ assert.equal(reportAfter.delivery_sources?.length,0);
+ await assert.rejects(()=>receiveDelivery(delivery,ids.warehouse,lines),/KIOSK_DELIVERY_ALREADY_RECEIVED/);
+ const policy=randomUUID();await db.query("insert into store_discount_policies(id,store_id,effective_from,common_rate,enabled,note,evidence) values($1,$2,'2026-11-19',0.15,true,'Kiosk test discount','Verified kiosk test discount')",[policy,ids.destination]);await db.query('insert into store_discount_policy_items(policy_id,product_id,eligible) values($1,$2,true)',[policy,ids.product]);
+ const sold=await action('sell',lot,1,{quantity:'2',cash_vnd:'0',bank_vnd:'0',store_id:ids.destination},randomUUID(),identities.admin,'2026-11-19');
+ assert.equal(sold.revenue_vnd,'43');assert.equal(sold.discount_rate,'0.150000');
+ assert.equal((await report()).inventory.find(row=>row.id===lot)?.balance,'5.000000');
+ await assert.rejects(()=>action('undo_receive',lot,2),/KIOSK_LINKED_SALE/);
+ await action('undo_sale',String(sold.sale_id),1,{},randomUUID(),identities.admin,'2026-11-19');
+ await action('undo_receive',lot,3,{},randomUUID(),identities.admin,'2026-11-19');
+ assert.equal((await report()).inventory.some(row=>row.id===lot),false);
+});
+
 test('kiosk rejects stale/null versions, other-source destination, invalid money and over-collection atomically',async()=>{
  const {lot}=await approved();await action('receive',lot,1,{warehouse_id:ids.warehouse});
  const input={quantity:'2',price_vnd:'25',cash_vnd:'0',bank_vnd:'0',store_id:ids.destination};
  await assert.rejects(()=>action('sell',lot,null,input),/INVALID_KIOSK_REQUEST/);
  await assert.rejects(()=>action('sell',lot,1,input),/VERSION_CONFLICT/);
  await assert.rejects(()=>action('sell',lot,2,{...input,store_id:ids.store}),/KIOSK_DESTINATION_REQUIRED/);
- await assert.rejects(()=>action('sell',lot,2,{...input,price_vnd:''}),/INVALID_KIOSK_SALE/);
+ await assert.rejects(()=>action('sell',lot,2,{...input,quantity:'invalid'}),/INVALID_KIOSK_SALE/);
  await assert.rejects(()=>action('sell',lot,2,{...input,cash_vnd:'51'}),/KIOSK_OVERPAYMENT/);
  const result=await action('sell',lot,2,input);assert.equal(result.unpaid_vnd,'50');
  const receiptKey=randomUUID(),debt=(await db.query<{id:string}>('select id from receivables where sales_document_id=(select sales_document_id from kiosk_sales where id=$1)',[result.sale_id])).rows[0].id;
