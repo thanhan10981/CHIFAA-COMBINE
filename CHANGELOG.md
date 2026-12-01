@@ -1193,3 +1193,4 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 - Nối các dòng trả hàng từ `order_return_supports` vào báo cáo ki-ốt theo ngày trả; bảng xử lý phiếu hiện thêm lịch sử đã nhận cùng kho nhận, không tạo thao tác nhận lại hoặc cộng tồn lần nữa.
 - Thêm migration `202612010114_kiosk_return_history_report.sql` và cập nhật hợp đồng RPC/UI.
 - Kiểm tra: typecheck/lint và kiosk contract/workflow 9/9 đạt. `workflows.test.ts` còn một lỗi trước đó: kỳ vọng 9.000 nhưng nhận 8.500. Chưa áp migration lên Supabase hoặc deploy web.
+- Đơn giao đã hoàn tất tới điểm DB09 tự tạo lô tồn `delivery` theo số lượng trên phiếu giao; lô được đưa vào kho Ki-Ốt đã cấu hình. Đơn hủy không nhập tồn; các phiếu nhận đã có được giữ nguyên và không cộng trùng. Backfill các phiếu giao hoàn tất chưa có lô, đồng thời nâng phiên bản hợp đồng báo cáo tồn lên 2.

@@ -1810,3 +1810,9 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Thêm `return_history` vào RPC `kiosk_report` trong migration `202612010114_kiosk_return_history_report.sql`, lọc theo ngày nghiệp vụ trả, hiển thị điểm bán/món/số lượng/kho/trạng thái. UI ghép lịch sử đã nhận vào bảng xử lý; dòng lịch sử không có thao tác nhận lại nên không cộng trùng tồn. Giữ nguyên danh sách phiếu cũ đang chờ xử lý.
 - Bằng chứng: typecheck/lint đạt; migration được nạp bởi PGlite và bài test xác nhận chứng từ trả thật xuất hiện với `received`/số lượng/kho; kiosk contract/workflow tests 9/9 đạt. Bài `workflows.test.ts` rộng còn lỗi có sẵn tại kỳ vọng 9.000 nhưng thực tế 8.500 (ngoài phần thay đổi này). `git diff --check` đạt.
 - Chưa áp migration lên Supabase/cloud hoặc deploy frontend; cần phát hành migration 114 cùng web để dữ liệu hiện trên môi trường đang dùng.
+## 2026-12-01 — Tự cộng tồn ki-ốt từ đơn giao hoàn tất (KH-04/KH-10/KH-12)
+
+- Theo yêu cầu mới nhất, phiếu giao `posted` của đơn `fulfilled` tới điểm nhận DB09 tự tạo lô tồn `origin_kind='delivery'` theo đúng số lượng từng `delivery_item`, tại kho Ki-Ốt đã cấu hình trên cửa hàng. Đơn hủy/đơn điểm bán khác không tạo tồn. Migration `202612010116_kiosk_auto_receive_completed_deliveries.sql` backfill phiếu giao hoàn tất chưa có lô; lô nhận hiện hữu không bị nhân đôi hay thay số thực nhận.
+- Nếu chỉ có một kho Ki-Ốt đang hoạt động, migration gán kho đó cho DB09. Nếu có nhiều hoặc không có kho, cấu hình để trống và luồng nhận thủ công hiện tại vẫn dùng được; không tự chọn một kho tùy ý.
+- Báo cáo tồn giữ nguồn giao riêng và contract version 2; UI từ chối payload cũ. Test PGlite cập nhật để xác nhận đơn hủy không tạo tồn, đơn hoàn tất tạo đúng lô theo số giao, trừ bán và ẩn khỏi hàng chờ nhận.
+- Chưa xác nhận dữ liệu Supabase live, chưa áp migration hoặc deploy. Chưa thay đổi hạch toán hóa đơn/công nợ; tiếp tục đối soát riêng việc doanh thu giao sỉ và bán lẻ ki-ốt để tránh kết luận sai.
