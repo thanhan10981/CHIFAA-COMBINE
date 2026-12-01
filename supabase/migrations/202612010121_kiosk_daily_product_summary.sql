@@ -102,7 +102,17 @@ begin
     'unit_price_vnd',case when p.min_price=p.max_price then p.min_price::text end,
     'has_multiple_prices',p.min_price is distinct from p.max_price,
     'revenue_vnd',p.revenue::text,'note',nullif(p.note,''))
-    order by p.code,p.name) from products p),'[]'::jsonb),
+    order by case
+      when p.code='CN-XXPM' then 1
+      when p.code='CN-XXMY' then 2
+      when p.code='CN-TERI' then 3
+      when p.code='CN-GPM' then 4
+      when p.code='CN-BV' then 5
+      when p.code='CN-CNM' then 6
+      when p.name ilike 'Cơm nắm thường%' then 7
+      when p.code='CCC' then 8
+      when p.code='CN-MY' or p.name ilike 'Mỳ trộn Chifaa%' then 9
+      else 10 end,p.code,p.name) from products p),'[]'::jsonb),
   'totals',jsonb_build_object(
    'revenue_vnd',(select coalesce(sum(revenue),0)::text from products),
    'quantity_unit',case when (select count(distinct sale_unit) from products)>1 then null else (select min(sale_unit) from products) end,

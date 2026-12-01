@@ -1,6 +1,6 @@
 ## 2026-12-02 — Sổ tổng hợp hằng ngày Thu hồi & ki-ốt (KH-04/KH-05/KH-10)
 
-- Thêm bảng theo ngày: đơn giao đã thực nhận đầu tiên trong ngày vào cột Nhận; các đơn tiếp theo chia theo ca sáng/chiều đã lưu. Ca không nhận diện được ghi riêng.
+- Thêm bảng theo ngày: đơn giao đã thực nhận đầu tiên trong ngày vào cột Nhận; các đơn tiếp theo chia theo ca sáng/chiều đã lưu. Ca không nhận diện được ghi riêng. Thứ tự món theo mẫu ảnh; món khác xếp sau.
 - Cộng riêng thu hồi đã nhận, hủy tại điểm bán đã chốt, phiếu xuất ki-ốt và POS đã chốt. Doanh thu tính theo giá snapshot từng dòng; số lượng tổng chỉ cộng khi các món cùng đơn vị.
 - Migration `202612010121_kiosk_daily_product_summary.sql`; RPC chỉ đọc và kiểm tra quyền. Xuất sỉ chưa được phân loại riêng trong schema, nên cột ghi rõ phiếu xuất ki-ốt.
 - Kiểm tra sinh DB types, typecheck, lint, production build và kiosk workflow PGlite 8/8 đạt. Chưa áp migration cloud, xác minh số live hoặc deploy.

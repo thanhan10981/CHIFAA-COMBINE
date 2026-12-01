@@ -1876,7 +1876,7 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 
 ## 2026-12-02 — Sổ tổng hợp bán hàng, thu hồi, hủy hằng ngày tại ki-ốt (KH-04/KH-05/KH-10)
 
-- Thêm bảng theo ngày ở màn Thu hồi & ki-ốt. Mỗi ngày, đơn giao đã thực nhận đầu tiên vào cột nhận; những đơn sau chia sáng/chiều theo ca được lưu ở đơn. Ca không khớp hai nhóm được giữ riêng, không đoán ca.
+- Thêm bảng theo ngày ở màn Thu hồi & ki-ốt. Mỗi ngày, đơn giao đã thực nhận đầu tiên vào cột nhận; những đơn sau chia sáng/chiều theo ca được lưu ở đơn. Ca không khớp hai nhóm được giữ riêng, không đoán ca. Thứ tự món theo mẫu: CN-XXPM, CN-XXMY, CN-TERI, CN-GPM, CN-BV, CN-CNM, Cơm nắm thường, CCC, CN-MY; món khác xếp sau.
 - Bảng lấy danh mục món đang công bố và số liệu từ receipt lot giao, lot thu hồi đã nhận, phiếu hủy tại điểm bán, phiếu xuất kho ki-ốt và giao dịch POS ki-ốt đã chốt. Tiền bán cộng `round(số lượng × đơn giá snapshot)` từng dòng. Đơn giá chỉ hiển thị khi các dòng của món có cùng giá.
 - Không gộp số lượng khác đơn vị ở dòng tổng. Cột xuất phản ánh phiếu xuất có lý do hiện có; schema chưa phân loại xuất sỉ. Cột hủy chỉ lấy chứng từ `destroyed` đã chốt, không suy hủy từ chênh lệch giao/bán.
 - Migration `202612010121_kiosk_daily_product_summary.sql`; RPC chỉ đọc và kiểm tra quyền Ki-ốt, Món bán, Điểm bán, Hàng trả.
