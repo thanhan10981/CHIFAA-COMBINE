@@ -1174,3 +1174,11 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - Food cost theo món đọc thêm cost từ catalog công thức khi cost danh mục sản phẩm chưa có; chuẩn hóa theo sản lượng đầu ra và lượng dùng cho một phần.
 - Trạng thái thiếu dữ liệu cụ thể hóa theo quyền, công thức chưa liên kết/chưa công bố, quy đổi chưa xác minh hoặc thiếu dữ liệu cost. Tách rõ tỷ lệ Food cost với phần trăm lãi gộp còn lại.
+## 2026-12-01 — Chỉnh tràn bảng Food cost trên Dashboard vận hành (KH-05/KH-06/KH-08)
+
+- Bật cuộn ngang/dọc trong khung bảng để các cột cuối không tràn ra ngoài và dòng tổng không chồng lên ghi chú.
+
+## 2026-12-01 — Kiểm tra nguồn tồn thực nhận ki-ốt (KH-04/KH-10)
+
+- UI không còn tự coi lô thiếu nguồn là hàng trả; yêu cầu báo cáo RPC có nguồn `return`/`delivery`, lượng xuất và danh sách đơn giao. Schema cũ hiện thông báo cần cập nhật migration 110–112.
+- PGlite kiosk workflow và contract tests: 9/9 đạt. Chưa kiểm tra dữ liệu Supabase đang phục vụ ảnh.

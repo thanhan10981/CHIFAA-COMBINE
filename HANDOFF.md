@@ -1770,6 +1770,17 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Công thức dự phóng: actual lũy kế ÷ số ngày đã qua × số ngày tháng; ghi rõ tuyến tính, không thay thế ngân sách. Tỷ lệ các khoản trên doanh thu thuần dùng Decimal. D01/D03 được giữ: doanh thu sau giảm trừ; hỗ trợ thu hồi là khoản chi riêng.
 - Bằng chứng hiện có: `npm run typecheck`, `npm run lint`, `npm run build` và `git diff --check` đạt. Build lần đầu gặp sandbox `spawn EPERM`, chạy lại với quyền tạo worker thành công. Chưa chạy test ở checkpoint này. Chưa áp migration/cloud hoặc deploy.
 - Còn thiếu để khớp toàn bộ mẫu Excel: tồn kho định giá theo nhóm và ngày kiểm gần nhất cần báo cáo định giá/tồn có nguồn; giá vốn, lợi nhuận theo món/điểm cần cost snapshot gắn lô/bán (không dùng công thức hiện tại để sửa ngược lịch sử); dòng tiền kinh doanh/đầu tư/tài chính cần phân loại ledger; ngân sách/forecast theo từng chỉ tiêu cần target amount đã xác nhận. Các ô chưa đủ nguồn phải tiếp tục hiện trạng thái thiếu dữ liệu.
+## 2026-12-01 — Chỉnh hiển thị bảng Food cost (KH-05/KH-06/KH-08)
+
+- `web/features/design/reference.css`: bảng có vùng cuộn ngang/dọc riêng; ghi chú nằm sau vùng cuộn, không bị dòng tổng che khi bảng rộng hơn màn hình.
+- Chưa có kiểm tra trình duyệt ở kích thước người dùng; xác minh bằng lint/typecheck và diff check.
+
+## 2026-12-01 — Chặn báo cáo tồn ki-ốt từ schema cũ (KH-04/KH-10)
+
+- Rà luồng tồn: hàng trả được ghi thành lô `origin_kind=return`; hàng giao ki-ốt chỉ vào tồn sau khi xác nhận thực nhận và ghi lô `origin_kind=delivery`. Báo cáo trừ bán và phiếu xuất theo từng lô, giữ hai nguồn riêng.
+- Phát hiện UI cũ cho phép thiếu `origin_kind`/`issued` và tự hiện mọi lô là “Hàng thu hồi”, khiến response từ RPC/schema cũ trông như dữ liệu hợp lệ. UI giờ yêu cầu cả nguồn lô, lượng xuất và danh sách đơn giao; nếu thiếu sẽ báo rõ cần áp dụng migration 110–112 theo thứ tự, thay vì hiển thị tồn sai.
+- Bằng chứng local: kiosk workflow PGlite và contract tests 9/9 đạt; các bài hiện có kiểm tra riêng lô trả, lô giao thực nhận, bán trừ tồn, xuất trừ tồn và response schema cũ. Chưa truy cập/đối chiếu Supabase đang phục vụ ảnh, chưa áp migration cloud hoặc deploy.
+
 ## 2026-12-01 — Chi tiết Food cost theo món (KH-05/KH-06/KH-08)
 
 - Thay phần tổng quan Food cost bằng bảng theo mẫu: giá/định mức mỗi phần, tỷ lệ và lợi nhuận gộp mỗi phần, đánh giá theo mục tiêu đã cài, lượng bán/doanh thu tháng, food cost và lợi nhuận gộp tháng, tỷ trọng doanh thu và tổng cộng.
