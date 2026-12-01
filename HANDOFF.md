@@ -1833,3 +1833,10 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Migration 116 bổ sung `original_price_vnd`, `balance_original_price_vnd` và contract `kiosk_price_basis_version=1`; UI ghi rõ nhãn giá gốc.
 - Chưa áp SQL lên Supabase. Chưa chạy typecheck/lint hoặc kiểm tra báo cáo với dữ liệu live.
 - Lần chạy migration trên SQL Editor dừng ở `KIOSK_ORIGINAL_PRICE_PROJECTION_MISMATCH`; biểu thức giá vốn live không khớp chuỗi dự đoán. Patch được làm độc lập với `unit_cost_vnd`, chèn trường giá gốc sau lượng thực nhận. Cần chạy lại toàn bộ migration 116 đã cập nhật; chưa xác nhận kết quả live.
+
+## 2026-12-01 — Báo cáo chi tiết tab 02 Sản xuất (KH-03/KH-06/KH-07/KH-08/KH-10)
+
+- Thay nội dung tóm tắt tab `02 · Sản xuất` bằng bảng chi tiết theo mã/tên món, gồm sản xuất, lỗi và tỷ lệ lỗi trong ngày/tháng, bán thực tế, hủy sản xuất và tồn thành phẩm cuối ngày. Ngày lấy theo ngày tham chiếu; tháng tính từ ngày đầu tháng đến ngày tham chiếu.
+- Migration `202612010117_operations_production_detail_report.sql` tạo RPC chỉ đọc, kiểm tra quyền dashboard và trả riêng nguồn sản xuất, phiếu bán điểm bán, bán ki-ốt, hao hụt sản xuất; tồn cuối ngày dùng `private.finished_goods_balance`. Sản xuất = chính + thêm; lỗi lấy `rejected_quantity`; tỷ lệ = lỗi / sản xuất. “Hủy” dùng bảng `production_waste`, không trộn hủy đơn hoặc hàng thu hồi. Dòng không có chứng từ giữ `—`; tổng phụ chỉ cộng cùng đơn vị món.
+- Kiểm tra: `npm --prefix web run typecheck`, `npm --prefix web run lint`, `git diff --check` đạt. Chưa chạy migration trên PostgreSQL/Supabase, chưa xem giao diện trên trình duyệt hoặc xác nhận dữ liệu live.
+- Còn thiếu: trong code hiện tại không thấy workflow ghi `production_waste`; vì vậy cột hủy sẽ là `—` cho tới khi nguồn này được ghi nhận. Cần quyền `sales` và `kiosk` để cột bán cộng đủ cả hai nguồn. Chưa áp migration/deploy.

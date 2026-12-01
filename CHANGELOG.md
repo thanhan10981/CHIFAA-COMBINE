@@ -1215,3 +1215,9 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 - Báo cáo tồn lấy giá từ `product_prices` có hiệu lực vào ngày nhận lô; giá trị tồn tính trên lượng còn lại, sau khi trừ bán và xuất. `unit_cost_vnd`/giá vốn vẫn là trường riêng.
 - Bổ sung version cho payload để UI không hiển thị giá từ schema cũ. Chưa áp migration lên Supabase.
 - Sửa patch projection sau lỗi SQL Editor `KIOSK_ORIGINAL_PRICE_PROJECTION_MISMATCH`: không còn phụ thuộc chuỗi biểu thức `unit_cost_vnd` của schema live. Chưa chạy lại.
+
+## 2026-12-01 — Dashboard vận hành: chi tiết tab 02 Sản xuất
+
+- Thêm bảng sản xuất theo món cho ngày tham chiếu và lũy kế tháng; nguồn sản xuất, lỗi, hao hụt, bán điểm bán/ki-ốt, tồn thành phẩm tách biệt và báo cáo theo quyền.
+- Thêm RPC đọc `operations_production_detail` trong migration 117. Tỷ lệ lỗi = lượng lỗi / tổng sản xuất; các tổng phụ được nhóm theo đơn vị để không cộng hộp với phần.
+- Đã chạy typecheck, lint và diff check. Chưa chạy migration cloud hoặc xác nhận trên dữ liệu thật. Cột hủy cần luồng ghi dữ liệu vào `production_waste`.
