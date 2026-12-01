@@ -1873,3 +1873,12 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Migration `202612010120_dashboard_order_payment_totals.sql` cộng allocations của phiếu thu `posted` vào khoản phải thu gắn với sales document `posted`, phân loại tài khoản cash/bank; RPC chỉ trả chỉ tiêu khi có quyền payments, receivables, sales và kiosk để không trả tổng thiếu nguồn. UI tháng lũy kế cộng field này và đặt nhãn rõ là tiền thu từ đơn hàng.
 - Test dashboard bổ sung tình huống một khoản thu tiền mặt và một khoản chuyển khoản được phân bổ đúng chứng từ; kỳ vọng tổng 30.000. Đã chạy test suite nhưng migration assertion đầu tiên sai do mảnh output; đã sửa fragment SQL sau lượt đó, cần chạy lại test targeted và verify. Typecheck/lint/build chưa chạy ở checkpoint này.
 - Chưa áp migration Supabase/cloud hay deploy; số liệu live chỉ hiển thị sau khi migration và frontend cùng được phát hành.
+
+## 2026-12-02 — Sổ tổng hợp bán hàng, thu hồi, hủy hằng ngày tại ki-ốt (KH-04/KH-05/KH-10)
+
+- Thêm bảng theo ngày ở màn Thu hồi & ki-ốt. Mỗi ngày, đơn giao đã thực nhận đầu tiên vào cột nhận; những đơn sau chia sáng/chiều theo ca được lưu ở đơn. Ca không khớp hai nhóm được giữ riêng, không đoán ca.
+- Bảng lấy danh mục món đang công bố và số liệu từ receipt lot giao, lot thu hồi đã nhận, phiếu hủy tại điểm bán, phiếu xuất kho ki-ốt và giao dịch POS ki-ốt đã chốt. Tiền bán cộng `round(số lượng × đơn giá snapshot)` từng dòng. Đơn giá chỉ hiển thị khi các dòng của món có cùng giá.
+- Không gộp số lượng khác đơn vị ở dòng tổng. Cột xuất phản ánh phiếu xuất có lý do hiện có; schema chưa phân loại xuất sỉ. Cột hủy chỉ lấy chứng từ `destroyed` đã chốt, không suy hủy từ chênh lệch giao/bán.
+- Migration `202612010121_kiosk_daily_product_summary.sql`; RPC chỉ đọc và kiểm tra quyền Ki-ốt, Món bán, Điểm bán, Hàng trả.
+- Kiểm tra: sinh DB types (105 bảng/125 RPC), typecheck, lint, production build và test `kiosk-workflow.test.ts` 8/8 đạt, gồm đơn đầu tiên + ca sáng/chiều/chưa rõ ca trên PostgreSQL nhúng; `git diff --check` đạt.
+- Chưa áp migration lên Supabase/cloud, chưa kiểm chứng dữ liệu live hoặc deploy. Cần áp migration 121 cùng frontend trước khi nghiệm thu trên dự án thật.

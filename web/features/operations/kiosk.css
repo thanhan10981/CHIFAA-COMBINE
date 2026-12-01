@@ -11,6 +11,12 @@
 .workspace .kiosk-section .card-head {padding:16px 18px 12px}
 .workspace .kiosk-section .card-head h2 {margin:0;font-size:16px}
 .workspace .kiosk-section .card-head p {margin:3px 0 0;font-size:11px}
+.workspace .kiosk-daily-summary .card-head {display:flex;align-items:center;justify-content:space-between;gap:16px}
+.workspace .kiosk-summary-date {display:grid;gap:5px;min-width:160px;font-size:11px;color:var(--muted)}
+.workspace .kiosk-summary-date input {min-height:36px;padding:6px 9px;border:1px solid #d8e2ec;border-radius:8px;color:var(--ink);background:#fff}
+.workspace .kiosk-daily-summary table {min-width:1500px}
+.workspace .kiosk-daily-summary tfoot th,.workspace .kiosk-daily-summary tfoot td {background:#fff8ef;font-weight:700;border-top:2px solid #e8d6c4}
+.workspace .kiosk-daily-summary .kiosk-footnote {padding:0 16px 14px}
 .workspace .kiosk-section-kicker {display:block;margin-bottom:4px;color:#9f4418;font-size:9px;font-weight:700;letter-spacing:1.2px}
 .workspace .kiosk-section .table-wrap {min-height:0;max-height: min(52vh, 520px);overscroll-behavior:contain}
 .workspace .kiosk-section table {min-width:1000px}
@@ -44,6 +50,7 @@
  .workspace .kiosk-filters .form-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  .workspace .kiosk-filters input {font-size:11px;padding:6px}
  .workspace .kiosk-section .card-head {padding:13px 14px 10px}
+ .workspace .kiosk-daily-summary .card-head {align-items:flex-start;flex-direction:column}
  .workspace .kiosk-section .table-wrap {max-height:58vh}
  .workspace .kiosk-section table {min-width:900px}
  .workspace .kiosk-section td {padding:9px 10px}

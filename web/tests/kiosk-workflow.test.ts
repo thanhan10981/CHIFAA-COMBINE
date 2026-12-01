@@ -25,6 +25,33 @@ test('internal kiosk POS catalog and paged history RPCs return scoped data',asyn
  await assert.rejects(()=>rpc('kiosk_internal_order_history',[50,-1]),/INVALID_FILTER/);
 });
 
+test('daily kiosk ledger treats the first received delivery as opening stock and splits later orders by saved shift',async()=>{
+ const summaryDb=await database();
+ try{
+ const store=(await summaryDb.query<{id:string}>("select id from stores where code='DB09'")).rows[0].id;
+ const warehouse=(await summaryDb.query<{id:string}>("select id from warehouses where kind='kiosk' and active order by created_at limit 1")).rows[0].id;
+ const product=randomUUID();await summaryDb.query("insert into products(id,code,name,sale_unit,published) values($1,'DAILY-LEDGER','Daily ledger item','portion',true)",[product]);
+ const deliveries=[
+  {shift:'Ca chiều',quantity:'10',created:'2026-11-18T08:00:00Z'},
+  {shift:'Ca sáng',quantity:'3',created:'2026-11-18T09:00:00Z'},
+  {shift:'Giao bổ sung',quantity:'2',created:'2026-11-18T10:00:00Z'}
+ ];
+ for(const item of deliveries){
+  const order=randomUUID(),delivery=randomUUID(),deliveryItem=randomUUID(),document=randomUUID(),line=randomUUID(),lot=randomUUID();
+  await summaryDb.query("insert into customer_orders(id,store_id,customer_id,delivery_date,shift,status) values($1,$2,$3,'2026-11-18',$4,'fulfilled')",[order,store,identities.a,item.shift]);
+  await summaryDb.query("insert into deliveries(id,order_id,store_id,delivery_date,status) values($1,$2,$3,'2026-11-18','posted')",[delivery,order,store]);
+  await summaryDb.query('insert into delivery_items(id,delivery_id,product_id,quantity) values($1,$2,$3,$4)',[deliveryItem,delivery,product,item.quantity]);
+  await summaryDb.query("insert into sales_documents(id,store_id,sold_on,delivery_id,status) values($1,$2,'2026-11-18',$3,'posted')",[document,store,delivery]);
+  await summaryDb.query('insert into sales_lines(id,document_id,product_id,delivered,sold,returned,store_borne,price_vnd,discount_rate,net_revenue_vnd) values($1,$2,$3,$4,0,0,0,30,0,0)',[line,document,product,item.quantity]);
+  await summaryDb.query("insert into kiosk_return_lots(id,source_line_id,source_line_version,source_document_version,product_id,store_id,quantity,approved_on,received_on,warehouse_id,status,note,origin_kind,delivery_item_id,created_at) values($1,$2,1,1,$3,$4,$5,'2026-11-18','2026-11-18',$6,'received','test receipt','delivery',$7,$8)",[lot,line,product,store,item.quantity,warehouse,deliveryItem,item.created]);
+ }
+ const summary=await asUser(summaryDb,identities.admin,async()=>(await summaryDb.query<{result:Record<string,unknown>}>('select public.kiosk_daily_product_summary($1::date) result',['2026-11-18'])).rows[0].result) as unknown as {rows:{product_id:string;received:string;received_morning:string;received_afternoon:string;received_unspecified_shift:string}[];totals:{received:string;received_morning:string;received_afternoon:string;received_unspecified_shift:string}};
+ const row=summary.rows.find(item=>item.product_id===product);assert.ok(row);
+ assert.equal(row.received,'10.000000');assert.equal(row.received_morning,'3.000000');assert.equal(Number(row.received_afternoon),0);assert.equal(row.received_unspecified_shift,'2.000000');
+ assert.equal(summary.totals.received,'10.000000');assert.equal(summary.totals.received_morning,'3.000000');assert.equal(summary.totals.received_unspecified_shift,'2.000000');
+ }finally{await summaryDb.close();}
+});
+
 test('legacy 100/80/10/10: approval has no stock/revenue, receipt adds 10, sale consumes once and posts exact finance',async()=>{
  const {src,lot}=await approved();assert.equal((await report()).inventory.length,0);assert.equal((await db.query<Record<string,unknown>>('select id from kiosk_sales')).rows.length,0);
  const key=randomUUID();assert.deepEqual(await action('receive',lot,1,{warehouse_id:ids.warehouse},key),await action('receive',lot,1,{warehouse_id:ids.warehouse},key));
