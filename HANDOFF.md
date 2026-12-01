@@ -1757,3 +1757,8 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Công thức dự phóng: actual lũy kế ÷ số ngày đã qua × số ngày tháng; ghi rõ tuyến tính, không thay thế ngân sách. Tỷ lệ các khoản trên doanh thu thuần dùng Decimal. D01/D03 được giữ: doanh thu sau giảm trừ; hỗ trợ thu hồi là khoản chi riêng.
 - Bằng chứng hiện có: `npm run typecheck`, `npm run lint`, `npm run build` và `git diff --check` đạt. Build lần đầu gặp sandbox `spawn EPERM`, chạy lại với quyền tạo worker thành công. Chưa chạy test ở checkpoint này. Chưa áp migration/cloud hoặc deploy.
 - Còn thiếu để khớp toàn bộ mẫu Excel: tồn kho định giá theo nhóm và ngày kiểm gần nhất cần báo cáo định giá/tồn có nguồn; giá vốn, lợi nhuận theo món/điểm cần cost snapshot gắn lô/bán (không dùng công thức hiện tại để sửa ngược lịch sử); dòng tiền kinh doanh/đầu tư/tài chính cần phân loại ledger; ngân sách/forecast theo từng chỉ tiêu cần target amount đã xác nhận. Các ô chưa đủ nguồn phải tiếp tục hiện trạng thái thiếu dữ liệu.
+## 2026-12-01 — Chi tiết Food cost theo món (KH-05/KH-06/KH-08)
+
+- Thay phần tổng quan Food cost bằng bảng theo mẫu: giá/định mức mỗi phần, tỷ lệ và lợi nhuận gộp mỗi phần, đánh giá theo mục tiêu đã cài, lượng bán/doanh thu tháng, food cost và lợi nhuận gộp tháng, tỷ trọng doanh thu và tổng cộng.
+- Doanh thu và lượng bán lấy từ phiếu bán đã chốt; giá và định mức lấy theo danh mục/công thức hiệu lực ngày xem. Định mức tháng là ước tính, không phải giá vốn snapshot lịch sử. Trường thiếu không quy về 0; thiếu mục tiêu hiển thị chưa đặt.
+- Chưa xác minh typecheck hoặc dữ liệu thật trên Supabase; không áp SQL/deploy. Còn cần kiểm tra trên môi trường có quyền sales, products, recipes, materials và cấu hình mục tiêu.

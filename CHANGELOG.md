@@ -1154,3 +1154,7 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 - Nguồn chi phí thiếu hoặc không đủ giá vốn vẫn hiển thị “Chưa đủ dữ liệu”; không dùng số trong workbook làm dữ liệu thật.
 - Chưa có nguồn đủ tin cậy trong schema hiện tại để tái tạo định giá tồn kho theo nhóm, cost/lãi gộp theo món/điểm bán theo snapshot, phân loại đầy đủ luồng tiền kinh doanh/đầu tư/tài chính, và forecast theo ngân sách từng dòng. Các phần này còn lại để nối khi có ledger/snapshot hoặc phân loại nguồn phù hợp.
 - Kiểm tra: `npm run typecheck`, `npm run lint`, `npm run build` và `git diff --check` đạt. Build lần đầu bị sandbox `spawn EPERM`, chạy lại với quyền tạo worker thành công. Chưa chạy test; chưa áp migration/cloud hoặc deploy.
+## 2026-12-01 — Chi tiết Food cost theo món (KH-05/KH-06/KH-08)
+
+- Bảng Food cost trên Dashboard hiện có chi tiết theo món, doanh thu và lượng bán tháng, giá vốn ước tính theo định mức hiện hành, lợi nhuận gộp, tỷ trọng doanh thu, tổng cộng và đánh giá theo mục tiêu cấu hình.
+- Hiển thị rõ dữ liệu chưa đủ; giá vốn tháng là ước tính theo công thức tại ngày xem, không phải giá vốn snapshot từng phiếu.
