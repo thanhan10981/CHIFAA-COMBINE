@@ -1791,3 +1791,15 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Sửa dashboard đọc thêm cost từ `recipe_catalog` khi `commercial_catalog` chưa trả cost món; chỉ dùng phiên bản công thức đã công bố và quy đổi `cost đầu ra × lượng bán / sản lượng đầu ra`.
 - Trạng thái món thiếu cost phân biệt quyền, liên kết, công bố, quy đổi và cost vật tư/định lượng. Theo số trên ảnh, 1.915.892 / 4.541.800 = 42,2% Food cost; phần còn lại 57,8% là lãi gộp, không phải Food cost.
 - Đã chạy `npm run typecheck`, `npm run lint`, `git diff --check`; chưa có kiểm tra runtime trên dữ liệu Supabase thật. Nếu fallback vẫn cho thiếu, tooltip mỗi món chỉ nguyên nhân trả về từ nguồn công thức.
+## 2026-12-01 — Chẩn đoán chênh lệch tồn ki-ốt (KH-04/KH-10)
+
+- Đã đối chiếu luồng hiện có: tồn phải lấy từ các lô `received` (hàng trả và hàng giao ki-ốt), rồi trừ bán ki-ốt và phiếu xuất còn hiệu lực tới ngày xem. Đơn giao chỉ vào tồn sau khi xác nhận thực nhận.
+- Thêm `docs/standalone/KIOSK_STOCK_DIAGNOSTIC.sql`, chỉ đọc, gồm kiểm tra schema live, sổ chi tiết theo lô, tổng theo kho/món tách nguồn và đối soát nguồn giao/trả với lô nhập.
+- Chưa chạy được SQL trên Supabase thật trong phiên này (không có kết nối DB/SQL Editor); vì vậy chưa có bằng chứng để sửa công thức báo cáo hoặc khẳng định dữ liệu đang phục vụ UI lệch ở đâu. Cần chạy script ở SQL Editor với ngày chốt khớp bộ lọc và gửi kết quả 4 phần trước khi viết migration sửa dữ liệu/công thức.
+- Bằng chứng local: đối chiếu các migration `202611170021`, `202611230061`, `202612010110`–`112` và hợp đồng response của UI. Chưa áp SQL cloud, chưa sửa dữ liệu/chứng từ.
+## 2026-12-01 — Hiện dữ liệu phiếu trả đã nhận ở Thu hồi & ki-ốt (KH-04/KH-10)
+
+- Chẩn đoán theo kết quả SQL người dùng gửi: có 14 phần hàng trả đã vào các lô tồn nguồn `return`, nhưng khu vực xử lý phiếu không đọc các dòng này. Gốc lệch là khu vực chỉ lấy `sales_lines.returned` kiểu cũ; luồng mới ghi ở `order_return_supports`/`order_return_support_lines` và đã nhận hàng ngay.
+- Thêm `return_history` vào RPC `kiosk_report` trong migration `202612010114_kiosk_return_history_report.sql`, lọc theo ngày nghiệp vụ trả, hiển thị điểm bán/món/số lượng/kho/trạng thái. UI ghép lịch sử đã nhận vào bảng xử lý; dòng lịch sử không có thao tác nhận lại nên không cộng trùng tồn. Giữ nguyên danh sách phiếu cũ đang chờ xử lý.
+- Bằng chứng: typecheck/lint đạt; migration được nạp bởi PGlite và bài test xác nhận chứng từ trả thật xuất hiện với `received`/số lượng/kho; kiosk contract/workflow tests 9/9 đạt. Bài `workflows.test.ts` rộng còn lỗi có sẵn tại kỳ vọng 9.000 nhưng thực tế 8.500 (ngoài phần thay đổi này). `git diff --check` đạt.
+- Chưa áp migration lên Supabase/cloud hoặc deploy frontend; cần phát hành migration 114 cùng web để dữ liệu hiện trên môi trường đang dùng.

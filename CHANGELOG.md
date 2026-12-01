@@ -1182,3 +1182,8 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - UI không còn tự coi lô thiếu nguồn là hàng trả; yêu cầu báo cáo RPC có nguồn `return`/`delivery`, lượng xuất và danh sách đơn giao. Schema cũ hiện thông báo cần cập nhật migration 110–112.
 - PGlite kiosk workflow và contract tests: 9/9 đạt. Chưa kiểm tra dữ liệu Supabase đang phục vụ ảnh.
+## 2026-12-01 — Hiện lịch sử hàng thu hồi đã nhận tại Ki-ốt (KH-04/KH-10)
+
+- Nối các dòng trả hàng từ `order_return_supports` vào báo cáo ki-ốt theo ngày trả; bảng xử lý phiếu hiện thêm lịch sử đã nhận cùng kho nhận, không tạo thao tác nhận lại hoặc cộng tồn lần nữa.
+- Thêm migration `202612010114_kiosk_return_history_report.sql` và cập nhật hợp đồng RPC/UI.
+- Kiểm tra: typecheck/lint và kiosk contract/workflow 9/9 đạt. `workflows.test.ts` còn một lỗi trước đó: kỳ vọng 9.000 nhưng nhận 8.500. Chưa áp migration lên Supabase hoặc deploy web.
