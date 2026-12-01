@@ -521,3 +521,8 @@ Added authenticated owner-scoped requestStatus returning only journal state (no 
 - [x] Kiểm tra PostgreSQL và Chrome: phân trang 56 công thức, 6 trang công thức × 5 widths; danh mục 114 món; chi tiết đơn và PDF tổng hợp A4/hóa đơn A5 đúng menu.
 - [x] Full suite 243/243, lint/build và kiểm tra diff đạt; browser fixture có ảnh/PDF trong `output/` được Git bỏ qua.
 - [ ] Commit/push bản sửa và đối chiếu GitHub Actions/Vercel trên đúng commit mới; báo kết quả phát hành cuối phiên.
+## Tổng tiền mặt + chuyển khoản thu từ đơn — 2026-12-01 (KH-05/KH-06/KH-10)
+
+- [x] Đổi thẻ Dashboard vận hành thành tổng tiền mặt/chuyển khoản đã phân bổ vào chứng từ bán hàng đã chốt trong tháng đến ngày xem; tách nghĩa với số dư cuối kỳ của sổ quỹ.
+- [x] Thêm field `order_cash_bank_vnd` qua migration 120 và test tổng khoản thu cash + bank.
+- [ ] Chạy lại test DB, typecheck, lint, production build sau khi sửa SQL patch; chưa áp Supabase/cloud và chưa deploy.

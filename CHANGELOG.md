@@ -1244,3 +1244,7 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 - Thay placeholder bằng bảng hiệu quả tháng cho toàn bộ điểm bán đang hoạt động; gồm doanh thu thuần hôm nay/tháng, sản lượng bán/hủy, tỷ lệ hủy, giá vốn, giá trị hủy, lợi nhuận gộp, biên lợi nhuận và hạng theo doanh thu thuần.
 - Thêm RPC `operations_store_performance` trong migration 119. Ghép phiếu bán, POS ki-ốt gắn kho đích và điều chỉnh doanh thu; định giá theo phiên bản công thức và giá vật tư đã xác minh tại ngày bán. Chỉ lấy hủy từ chứng từ sự kiện hủy đã ghi nhận, không suy từ phần giao trừ bán.
 - DB types, typecheck/lint, test tích hợp RPC và production build đạt. Full test 265/266; một test workflow độc lập còn lệch kỳ vọng 9.000/8.500 như ghi trong HANDOFF. Chưa áp SQL/deploy hoặc xác nhận dữ liệu production.
+## 2026-12-01 — Dashboard vận hành: tổng tiền đơn hàng đã thu (KH-05/KH-06/KH-10)
+
+- Thẻ trước đây ghi “Tiền mặt + ngân hàng cuối kỳ” nay cộng các khoản tiền mặt/chuyển khoản đã thu, được phân bổ vào chứng từ bán hàng đã chốt trong tháng đến ngày xem. Số dư thực tế trên sổ quỹ vẫn là chỉ tiêu riêng.
+- Thêm `order_cash_bank_vnd` vào RPC `dashboard_summary`; yêu cầu quyền đọc thanh toán, công nợ, bán hàng và kiosk để tránh trả tổng một phần. Chưa áp SQL cloud hoặc deploy.

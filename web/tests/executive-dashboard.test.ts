@@ -8,6 +8,12 @@ test('executive dashboard reads posted sales and active targets from source modu
   const product=(await db.query<{id:string}>("insert into products(code,name,sale_unit,published) values('DASH-P','Dashboard product','phần',true) returning id")).rows[0].id;
   const document=(await db.query<{id:string}>("insert into sales_documents(store_id,sold_on,status) values($1,'2026-11-19','posted') returning id",[store])).rows[0].id;
   await db.query("insert into sales_lines(document_id,product_id,delivered,sold,returned,store_borne,price_vnd,discount_rate,net_revenue_vnd) values($1,$2,2,2,0,0,15000,0,30000)",[document,product]);
+  const receivable=(await db.query<{id:string}>("insert into receivables(store_id,sales_document_id,incurred_on,amount_vnd) values($1,$2,'2026-11-19',30000) returning id",[store,document])).rows[0].id;
+  const cashAccount=(await db.query<{id:string}>("insert into bank_accounts(code,name,kind) values('DASH-CASH','Dashboard cash','cash') returning id")).rows[0].id;
+  const bankAccount=(await db.query<{id:string}>("insert into bank_accounts(code,name,kind) values('DASH-BANK','Dashboard bank','bank') returning id")).rows[0].id;
+  const cashReceipt=(await db.query<{id:string}>("insert into payment_receipts(store_id,account_id,received_on,amount_vnd,status) values($1,$2,'2026-11-19',10000,'posted') returning id",[store,cashAccount])).rows[0].id;
+  const bankReceipt=(await db.query<{id:string}>("insert into payment_receipts(store_id,account_id,received_on,amount_vnd,status) values($1,$2,'2026-11-19',20000,'posted') returning id",[store,bankAccount])).rows[0].id;
+  await db.query("insert into receipt_allocations(receipt_id,receivable_id,amount_vnd) values($1,$3,10000),($2,$3,20000)",[cashReceipt,bankReceipt,receivable]);
   await db.query("insert into expenses(spent_on,category,amount_vnd,note,status) values('2026-11-19','office',10000,'fixture','posted'),('2026-11-19','recovery',2500,'fixture','posted')");
   const loan=(await db.query<{id:string}>("insert into loans(name,lender,borrowed_on,principal_vnd) values('Fixture loan','Fixture lender','2026-01-01',1000000) returning id")).rows[0].id;
   await db.query("insert into loan_payments(loan_id,paid_on,principal_vnd,interest_vnd) values($1,'2026-11-19',0,1000)",[loan]);
@@ -19,6 +25,7 @@ test('executive dashboard reads posted sales and active targets from source modu
   assert.equal((result.targets as Record<string,string>).foodCost,'32.200000');
   assert.equal(result.revenue_yesterday_vnd,null);
   assert.equal(result.cash_balance_vnd,null);
+  assert.equal(result.order_cash_bank_vnd,'30000');
   assert.equal(result.costs_complete,true);
   assert.equal(result.cost_total_vnd,'13500');
   assert.equal(result.revenue_after_costs_vnd,'16500');
