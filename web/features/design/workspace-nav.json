@@ -60,6 +60,11 @@
           "icon": "<svg aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.7\" viewbox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><rect height=\"8\" rx=\"1\" width=\"8\" x=\"3\" y=\"4\"></rect><rect height=\"8\" rx=\"1\" width=\"8\" x=\"13\" y=\"4\"></rect><rect height=\"8\" rx=\"1\" width=\"8\" x=\"8\" y=\"13\"></rect></svg>"
         },
         {
+          "id": "kiosk",
+          "label": "Thu hồi & ki-ốt",
+          "icon": "<svg aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.7\" viewbox=\"0 0 24 24\"><path d=\"M3 10V5h18v5l-2 3H5l-2-3Zm2 3v8h14v-8M9 21v-6h6v6\"></path></svg>"
+        },
+        {
           "id": "stockmovements",
           "label": "Nhập / xuất / kiểm kê",
           "icon": "<svg aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.7\" viewbox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M4 7h16l-4-4m4 4-4 4M20 17H4l4-4m-4 4 4 4\"></path></svg>"

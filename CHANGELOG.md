@@ -1118,3 +1118,6 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - Thêm nút đầu trang `Xem tồn ki-ốt` trỏ tới bảng tồn theo lô; làm rõ ngày chốt số tồn và phân biệt hàng nhận về với doanh thu bán.
 - Chỉ thay đổi cách tìm và diễn giải màn hình hiện có; không đổi nghiệp vụ ghi tồn hoặc SQL.
+## 2026-12-01 — Thêm lối vào Ki-ốt trong sidebar (KH-04/KH-10/KH-12)
+
+- Thêm `Thu hồi & ki-ốt` vào nhóm `Kho & tồn kho` để người dùng mở được trang và tới bảng tồn theo lô.

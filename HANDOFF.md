@@ -1719,3 +1719,8 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Không đổi nguồn số liệu, công thức tồn, phân quyền, chứng từ hay migration. Bảng vẫn hiển thị theo lô (thực nhận, đã bán, còn lại) để truy nguyên nguồn; chưa có tổng hợp gộp theo món/kho.
 - Đã đối chiếu `kiosk_report`: tồn lấy từ lô `received`, đến ngày lọc và trừ các lần bán đã ghi nhận. Chưa chạy kiểm thử giao diện trong checkpoint này; chưa áp SQL cloud hoặc deploy.
 - Còn lại: nếu cần tổng tồn gộp theo món/kho, cần bổ sung truy vấn tổng hợp có phân trang/kiểm soát quyền; kiểm tra trình duyệt và UAT dữ liệu thật sau khi phát hành.
+## 2026-12-01 — Thêm Thu hồi & ki-ốt vào sidebar (KH-04/KH-10/KH-12)
+
+- Phản hồi owner xác nhận trang Ki-ốt chưa có lối vào sidebar. Thêm `Thu hồi & ki-ốt` dưới nhóm `Kho & tồn kho`, dùng route `/app/kiosk` và quyền `kiosk:view` hiện có; giữ nút nhảy tới bảng tồn ở đầu trang.
+- Cập nhật design contract để menu mới là ngoại lệ được bổ sung ngoài danh sách phân hệ legacy. Không thay đổi nghiệp vụ, dữ liệu hoặc quyền truy cập.
+- Bằng chứng: `design-contract.test.ts` đạt 3/3 khi chạy ngoài sandbox (sandbox ban đầu chặn tiến trình esbuild bằng `spawn EPERM`); `npm run typecheck` và lint file test đạt. Chưa deploy.
