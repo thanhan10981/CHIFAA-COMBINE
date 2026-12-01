@@ -25,6 +25,8 @@
 .workspace .kiosk-status-rejected,.workspace .kiosk-status-reversed {color:#8c3d34;background:#fff0ed;border-color:#f0d4cf}
 .workspace .kiosk-actions {min-width:0;flex-wrap:nowrap;align-items:center}
 .workspace .kiosk-actions .button {min-height:32px;padding:5px 8px;font-size:10px;white-space:nowrap}
+.workspace .kiosk-actions .kiosk-icon-action {width:32px;min-width:32px;height:32px;min-height:32px;padding:0;display:inline-grid;place-items:center}
+.workspace .kiosk-actions .kiosk-icon-action svg {display:block}
 .workspace .kiosk-pagination {justify-content:flex-end;padding:10px 16px;margin:0;border-top:1px solid #edf1f5}
 .workspace .kiosk-pagination .button {min-height:34px;padding:6px 10px}
 .workspace .kiosk-empty {min-height:0;padding:28px 16px;margin:0}

@@ -1,10 +1,10 @@
 begin;
 
--- The owner wants completed deliveries to DB09 counted as kiosk stock
+-- Completed deliveries to the configured kiosk destination count as kiosk stock
 -- directly. Keep the received stock traceable to each posted delivery item;
 -- canceled orders and deliveries to other stores never create kiosk lots.
 alter table public.stores
- add column kiosk_stock_warehouse_id uuid references public.warehouses(id);
+ add column if not exists kiosk_stock_warehouse_id uuid references public.warehouses(id);
 
 -- Configure the destination only when there is exactly one active kiosk
 -- warehouse. If a deployment has several, leave it unset so an operator can
@@ -12,10 +12,22 @@ alter table public.stores
 update public.stores s set kiosk_stock_warehouse_id=(
  select w.id from public.warehouses w where w.kind='kiosk' and w.active limit 1
 )
-where s.code='DB09' and s.kiosk_stock_destination
+where s.kiosk_stock_destination
+ and s.kiosk_stock_warehouse_id is null
  and (select count(*) from public.warehouses w where w.kind='kiosk' and w.active)=1;
 
-create function private.auto_receive_kiosk_order_delivery()
+do $configure$
+begin
+ if not exists(select 1 from public.stores s where s.kiosk_stock_destination) then
+  raise exception 'KIOSK_STOCK_DESTINATION_NOT_CONFIGURED';
+ end if;
+ if not exists(select 1 from public.stores s join public.warehouses w on w.id=s.kiosk_stock_warehouse_id
+               where s.kiosk_stock_destination and w.kind='kiosk' and w.active) then
+  raise exception 'KIOSK_STOCK_WAREHOUSE_NOT_CONFIGURED';
+ end if;
+end $configure$;
+
+create or replace function private.auto_receive_kiosk_order_delivery()
 returns trigger language plpgsql security definer set search_path='' as $$
 declare configured_warehouse_id uuid;
 begin
@@ -44,12 +56,20 @@ begin
 end $$;
 revoke all on function private.auto_receive_kiosk_order_delivery() from public,anon,authenticated;
 
-create trigger customer_orders_auto_kiosk_receipt
- after update of status on public.customer_orders
- for each row when (new.status='fulfilled' and old.status is distinct from new.status)
- execute function private.auto_receive_kiosk_order_delivery();
+do $trigger$
+begin
+ if exists(select 1 from pg_trigger where tgrelid='public.customer_orders'::regclass
+           and tgname='customer_orders_auto_kiosk_receipt' and not tgisinternal) then
+  execute 'alter table public.customer_orders enable trigger customer_orders_auto_kiosk_receipt';
+ else
+  execute 'create trigger customer_orders_auto_kiosk_receipt
+   after update of status on public.customer_orders
+   for each row when (new.status=''fulfilled'' and old.status is distinct from new.status)
+   execute function private.auto_receive_kiosk_order_delivery()';
+ end if;
+end $trigger$;
 
--- Backfill completed, posted DB09 deliveries that have no existing active
+-- Backfill completed, posted deliveries to configured kiosk destinations that have no existing active
 -- receipt. Existing manual receipts (including partial actual quantities) are
 -- preserved and never duplicated.
 insert into public.kiosk_return_lots(
@@ -70,15 +90,40 @@ where s.kiosk_stock_destination
  and not exists(select 1 from public.kiosk_return_lots r
   where r.delivery_item_id=di.id);
 
--- Mark the report contract so clients can detect the automatic-receipt rule.
+-- Mark the report contract so clients can detect automatic receipt and the
+-- original product-price basis.
 do $patch$
-declare definition text; old_fragment text; new_fragment text;
+declare definition text; old_fragment text; new_fragment text; current_fragment text;
+        issues_join text; original_price_join text;
 begin
  select pg_get_functiondef('public.kiosk_report(date,date,integer,integer)'::regprocedure) into definition;
+ issues_join='left join lateral(select sum(i.quantity) quantity from public.kiosk_stock_issues i where i.lot_id=r.id and (i.status=''posted'' or i.reversed_on>p_to) and i.issue_on<=p_to) issued on true';
+ original_price_join='left join lateral(select pp.price_vnd from public.product_prices pp where pp.product_id=r.product_id and pp.effective_from<=r.received_on order by pp.effective_from desc limit 1) original_price on true';
+ if strpos(definition,original_price_join)=0 then
+  if strpos(definition,issues_join)=0 then raise exception 'KIOSK_ORIGINAL_PRICE_JOIN_MISMATCH';end if;
+  definition=replace(definition,issues_join,issues_join||' '||original_price_join);
+ end if;
+
+ old_fragment='r.quantity::text received,';
+ new_fragment=old_fragment||'original_price.price_vnd::text original_price_vnd,case when original_price.price_vnd is null then null else round((r.quantity-coalesce(sold.quantity,0)-coalesce(issued.quantity,0))*original_price.price_vnd)::text end balance_original_price_vnd,';
+ if strpos(definition,new_fragment)=0 then
+  if strpos(definition,old_fragment)=0 then raise exception 'KIOSK_ORIGINAL_PRICE_PROJECTION_MISMATCH';end if;
+  definition=replace(definition,old_fragment,new_fragment);
+ end if;
+
  old_fragment='''delivery_sources'',delivery_sources,''return_history'',return_history,''kiosk_delivery_scope_version'',1,''valuation'',valuation,''checked_at'',now())';
- new_fragment='''delivery_sources'',delivery_sources,''return_history'',return_history,''kiosk_delivery_scope_version'',2,''valuation'',valuation,''checked_at'',now())';
- if strpos(definition,old_fragment)=0 then raise exception 'KIOSK_AUTO_RECEIPT_REPORT_VERSION_MISMATCH';end if;
- execute replace(definition,old_fragment,new_fragment);
+ new_fragment='''delivery_sources'',delivery_sources,''return_history'',return_history,''kiosk_delivery_scope_version'',2,''kiosk_price_basis_version'',1,''valuation'',valuation,''checked_at'',now())';
+ current_fragment='''delivery_sources'',delivery_sources,''return_history'',return_history,''kiosk_delivery_scope_version'',2,''valuation'',valuation,''checked_at'',now())';
+ if strpos(definition,new_fragment)=0 then
+  if strpos(definition,old_fragment)>0 then
+   definition=replace(definition,old_fragment,new_fragment);
+  elsif strpos(definition,current_fragment)>0 then
+   definition=replace(definition,current_fragment,new_fragment);
+  else
+   raise exception 'KIOSK_AUTO_RECEIPT_REPORT_VERSION_MISMATCH';
+  end if;
+ end if;
+ execute definition;
 end $patch$;
 
 notify pgrst,'reload schema';

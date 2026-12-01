@@ -1194,3 +1194,24 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 - Thêm migration `202612010114_kiosk_return_history_report.sql` và cập nhật hợp đồng RPC/UI.
 - Kiểm tra: typecheck/lint và kiosk contract/workflow 9/9 đạt. `workflows.test.ts` còn một lỗi trước đó: kỳ vọng 9.000 nhưng nhận 8.500. Chưa áp migration lên Supabase hoặc deploy web.
 - Đơn giao đã hoàn tất tới điểm DB09 tự tạo lô tồn `delivery` theo số lượng trên phiếu giao; lô được đưa vào kho Ki-Ốt đã cấu hình. Đơn hủy không nhập tồn; các phiếu nhận đã có được giữ nguyên và không cộng trùng. Backfill các phiếu giao hoàn tất chưa có lô, đồng thời nâng phiên bản hợp đồng báo cáo tồn lên 2.
+
+## 2026-12-01 — Cho phép tiếp tục migration tự nhận tồn ki-ốt (KH-04/KH-10/KH-12)
+
+- Làm migration `202612010116_kiosk_auto_receive_completed_deliveries.sql` chạy tiếp an toàn khi cột `kiosk_stock_warehouse_id` đã tồn tại: giữ nguyên kho đã cấu hình, tạo/bật trigger không trùng, backfill có kiểm tra lô theo delivery item và chấp nhận report contract đã ở version 2.
+- SQL Editor cho thấy 12 dòng giao của hai đơn `383bf737`/`cfd31169` chưa có lô nhận. Chưa xác minh cấu hình DB09, trigger hoặc lý do backfill trước đó không chạy; chưa áp dụng SQL sửa chữa lên Supabase.
+
+## 2026-12-01 — Sửa nhận diện điểm đến trong migration tự nhận tồn (KH-04/KH-10/KH-12)
+
+- Dùng cờ `kiosk_stock_destination` thay vì mã `DB09` trong migration 116; dữ liệu live do người dùng kiểm tra có mã `ĐB09`, cờ đã bật và kho Ki-Ốt đã gán.
+- Chưa áp dụng migration lên Supabase; cần chạy migration 116 đã sửa và đối chiếu lại 12 dòng giao.
+
+## 2026-12-01 — Thu gọn nút thao tác tồn ki-ốt (KH-04/KH-10)
+
+- Thay nút chữ Xuất hàng khỏi ki-ốt, Ghi nhận bán tại ki-ốt và Hoàn tất thực nhận trong bảng tồn bằng icon SVG; giữ tên truy cập và tooltip đầy đủ.
+- Chưa chạy typecheck/lint hoặc kiểm tra trình duyệt.
+
+## 2026-12-01 — Dùng giá gốc danh mục cho giá trị tồn ki-ốt (KH-04/KH-10)
+
+- Báo cáo tồn lấy giá từ `product_prices` có hiệu lực vào ngày nhận lô; giá trị tồn tính trên lượng còn lại, sau khi trừ bán và xuất. `unit_cost_vnd`/giá vốn vẫn là trường riêng.
+- Bổ sung version cho payload để UI không hiển thị giá từ schema cũ. Chưa áp migration lên Supabase.
+- Sửa patch projection sau lỗi SQL Editor `KIOSK_ORIGINAL_PRICE_PROJECTION_MISMATCH`: không còn phụ thuộc chuỗi biểu thức `unit_cost_vnd` của schema live. Chưa chạy lại.

@@ -1816,3 +1816,20 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Nếu chỉ có một kho Ki-Ốt đang hoạt động, migration gán kho đó cho DB09. Nếu có nhiều hoặc không có kho, cấu hình để trống và luồng nhận thủ công hiện tại vẫn dùng được; không tự chọn một kho tùy ý.
 - Báo cáo tồn giữ nguồn giao riêng và contract version 2; UI từ chối payload cũ. Test PGlite cập nhật để xác nhận đơn hủy không tạo tồn, đơn hoàn tất tạo đúng lô theo số giao, trừ bán và ẩn khỏi hàng chờ nhận.
 - Chưa xác nhận dữ liệu Supabase live, chưa áp migration hoặc deploy. Chưa thay đổi hạch toán hóa đơn/công nợ; tiếp tục đối soát riêng việc doanh thu giao sỉ và bán lẻ ki-ốt để tránh kết luận sai.
+## 2026-12-01 — Khắc phục chạy tiếp migration tự nhận tồn ki-ốt (KH-04/KH-10/KH-12)
+
+- SQL Editor báo `kiosk_stock_warehouse_id already exists`; 12 dòng giao của hai đơn `383bf737`/`cfd31169` đang có 0 lô nhận. Migration 116 cho phép chạy tiếp khi cột đã có, giữ nguyên kho đã gán, tránh tạo trùng trigger/lô và chấp nhận report version 1 hoặc 2.
+- Người dùng xác nhận cửa hàng có mã `ĐB09` (không phải `DB09`), cờ đích ki-ốt đã bật và kho Ki-Ốt `daea21b8-d475-4b04-90be-dbb8de418be0` đã gán. Migration 116 được sửa để dựa vào `kiosk_stock_destination`, không phụ thuộc mã cửa hàng bị sai.
+- Chưa chạy lại migration trên Supabase và chưa xác nhận tồn sau backfill. Người dùng cần chạy toàn bộ migration 116 đã cập nhật một lần; sau đó đối chiếu từng `delivery_item` với lô `origin_kind='delivery'`.
+
+## 2026-12-01 — Thu gọn thao tác bảng tồn ki-ốt (KH-04/KH-10)
+
+- Trong cột thao tác bảng tồn, thay ba nút Xuất hàng, Ghi nhận bán và Hoàn tác thực nhận bằng icon SVG nội bộ; giữ tooltip và accessible name theo nhãn cũ. Các thao tác ở khu vực khác không đổi.
+- Chưa chạy typecheck/lint hoặc kiểm tra trình duyệt trong checkpoint này.
+
+## 2026-12-01 — Hiển thị giá gốc món trong tồn ki-ốt (KH-04/KH-10)
+
+- Thay số liệu cột giá tồn bằng `product_prices.price_vnd` hiệu lực tại ngày nhận lô; giá trị tồn = giá gốc × lượng còn (thực nhận − bán − xuất). Giữ `unit_cost_vnd` riêng, không dùng giá thu hồi/giá vốn thay giá gốc.
+- Migration 116 bổ sung `original_price_vnd`, `balance_original_price_vnd` và contract `kiosk_price_basis_version=1`; UI ghi rõ nhãn giá gốc.
+- Chưa áp SQL lên Supabase. Chưa chạy typecheck/lint hoặc kiểm tra báo cáo với dữ liệu live.
+- Lần chạy migration trên SQL Editor dừng ở `KIOSK_ORIGINAL_PRICE_PROJECTION_MISMATCH`; biểu thức giá vốn live không khớp chuỗi dự đoán. Patch được làm độc lập với `unit_cost_vnd`, chèn trường giá gốc sau lượng thực nhận. Cần chạy lại toàn bộ migration 116 đã cập nhật; chưa xác nhận kết quả live.
