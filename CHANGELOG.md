@@ -1,3 +1,15 @@
+## 2026-12-01 — Chung một công thức Food cost cho ba dashboard (KH-05/KH-06/KH-08)
+
+- Thêm migration RPC `food_cost_report`: tính BOM bằng phiên bản công thức và giá vật tư hiệu lực theo từng ngày bán; nhân theo số bán + số điểm bán chịu, dùng doanh thu sau chiết khấu đã lưu, tách hàng trả và giá vốn xuất sản xuất thực tế.
+- Tổng quan điều hành, Dashboard vận hành và Chiến lược kinh doanh dùng cùng RPC; Dashboard vận hành hiển thị bảng món, số lượng chịu giá vốn, doanh thu, Food cost, tỷ lệ và lãi gộp. Thiếu dữ liệu ở bất kỳ món/ngày liên quan nào thì tổng Food cost không hiển thị số một phần.
+- Đối chiếu dữ liệu người dùng gửi: 10 công thức gốc published, 183 dòng nguyên liệu có giá verified; nước đang có giá 0đ verified. Typecheck, lint và `git diff --check` đạt. Chưa chạy test/DB, chưa áp migration lên Supabase/cloud hoặc deploy.
+
+## 2026-12-01 — Truy vấn kiểm kê đầu vào Food cost (KH-05/KH-06/KH-08)
+
+- Thêm `docs/standalone/FOOD_COST_DIAGNOSTIC.sql` với hai truy vấn chỉ đọc: món bán và doanh thu theo kỳ cùng liên kết công thức hiệu lực; định mức nguyên liệu/công thức con, giá vật tư và dữ liệu quy đổi.
+- Cần chạy trên Supabase SQL Editor với đúng kỳ/ngày rồi gửi cả hai bảng kết quả để chốt món đủ dữ liệu, món thiếu gì và công thức Food cost theo dữ liệu thật. Chưa chạy DB hay thay đổi nghiệp vụ.
+- Xác minh local: schema đối chiếu và `git diff --check` đạt.
+
 ## 2026-12-01 — POS đặt hàng nội bộ cho ki-ốt (KH-04/KH-05/KH-12)
 
 - Thêm nút **Order nhập hàng** và POS dạng popup ngay dưới bảng tồn ki-ốt: chọn điểm nhận/ngày giao/ca, xem món và ảnh, nhập số lượng/topping, xem chiết khấu theo điểm bán và tổng tiền; có bước xác nhận ngày giao/số lượng.
@@ -1158,3 +1170,7 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - Bảng Food cost trên Dashboard hiện có chi tiết theo món, doanh thu và lượng bán tháng, giá vốn ước tính theo định mức hiện hành, lợi nhuận gộp, tỷ trọng doanh thu, tổng cộng và đánh giá theo mục tiêu cấu hình.
 - Hiển thị rõ dữ liệu chưa đủ; giá vốn tháng là ước tính theo công thức tại ngày xem, không phải giá vốn snapshot từng phiếu.
+## 2026-12-01 — Sửa cost món và phân biệt Food cost với lãi gộp (KH-05/KH-06/KH-08)
+
+- Food cost theo món đọc thêm cost từ catalog công thức khi cost danh mục sản phẩm chưa có; chuẩn hóa theo sản lượng đầu ra và lượng dùng cho một phần.
+- Trạng thái thiếu dữ liệu cụ thể hóa theo quyền, công thức chưa liên kết/chưa công bố, quy đổi chưa xác minh hoặc thiếu dữ liệu cost. Tách rõ tỷ lệ Food cost với phần trăm lãi gộp còn lại.

@@ -7,6 +7,7 @@ import Decimal from 'decimal.js';
 import {browserSupabase} from '@/lib/supabase/browser';
 import {formatNumber,formatVndCurrency} from '@/lib/format';
 import {ToastNotice} from '@/components/feedback';
+import {loadFoodCostReport} from './food-cost-report';
 
 type Day={date:string;net_revenue_vnd:string|null;revenue_yesterday_vnd:string|null;revenue_after_costs_vnd:string|null;cost_total_vnd:string|null;staff_cost_estimate_vnd:string|null;interest_paid_vnd:string|null;costs_complete:boolean;received_vnd:string|null;produced:string|null;production_hours:string|null;cash_balance_vnd:string|null;food_cost_vnd:string|null;production_labor_estimate_vnd:string|null;office_expense_vnd:string|null;fixed_expense_vnd:string|null;marketing_expense_vnd:string|null;recovery_expense_vnd:string|null;other_expense_vnd:string|null;depreciation_vnd:string|null;revenue_target_daily_vnd:string|null;targets:Record<string,string>;inventory_low_count:number|null;inventory_unknown_count:number|null;completeness:string};
 type Range={start:string;end:string;days:Day[];production_unit_consistent:boolean;production_unit:string|null;updated_at:string;sales_revenue_vnd:string|null;costs_complete:boolean;cost_total_vnd:string|null;revenue_after_costs_vnd:string|null;costs:Record<string,string|null>};
@@ -55,21 +56,22 @@ export function StrategyDashboard({userId}:{userId:string}){
  const prior={start:dayShift(selected.start,-dayCount),end:dayShift(selected.end,-dayCount)};
  const query=useQuery({queryKey:[userId,'strategy-live-v2',selected.start,selected.end],queryFn:async({signal})=>{
   const monthly=Array.from({length:12},(_,i)=>monthWindow(date,i-11));
-  const [current,previous,breakdown,...history]=await Promise.all([load(selected.start,selected.end,signal),load(prior.start,prior.end,signal),loadBreakdown(selected.start,selected.end,signal),...monthly.map(range=>load(range.start,range.end,signal))]);
-  return {current,previous,breakdown,history};
+  const [current,previous,breakdown,foodCost,...history]=await Promise.all([load(selected.start,selected.end,signal),load(prior.start,prior.end,signal),loadBreakdown(selected.start,selected.end,signal),loadFoodCostReport(selected.start,selected.end,signal),...monthly.map(range=>load(range.start,range.end,signal))]);
+  return {current,previous,breakdown,foodCost,history};
  },enabled:!!date,staleTime:30_000});
- const current=query.data?.current,previous=query.data?.previous,breakdown=query.data?.breakdown,days=current?.days??[];
+ const current=query.data?.current,previous=query.data?.previous,breakdown=query.data?.breakdown,foodReport=query.data?.foodCost,days=current?.days??[];
  const revenue=current?.sales_revenue_vnd??null,afterCosts=current?.revenue_after_costs_vnd??null,received=add(days.map(day=>day.received_vnd)),target=add(days.map(day=>day.revenue_target_daily_vnd));
- const food=current?.costs?.food_vnd??null,labor=current?.costs?.production_labor_vnd??null;
+ const food=foodReport?.totals?.complete?foodReport.totals.food_cost_vnd:null,labor=current?.costs?.production_labor_vnd??null;
+ const foodRevenue=foodReport?.totals?.complete?foodReport.totals.revenue_vnd:null;
  const revenueDays=days.filter(day=>day.net_revenue_vnd!=null).length;
  const previousRevenue=previous?.revenue_after_costs_vnd??null;
  const delta=revenue!=null&&previousRevenue!=null?new Decimal(revenue).minus(previousRevenue).toString():null;
- const foodRate=pct(food,revenue),laborRate=pct(labor,revenue);
+ const foodRate=pct(food,foodRevenue),laborRate=pct(labor,revenue);
  const monthPoints=(query.data?.history??[]).map((range,i)=>({label:monthLabel(monthWindow(date,i-11).start),value:range.revenue_after_costs_vnd}));
  const storeItems=(breakdown?.stores??[]).map(item=>({key:item.store_id,label:item.name??'Điểm bán (ẩn tên theo quyền)',value:item.complete?item.revenue_vnd:null,note:`${item.document_count} phiếu`}));
  const productItems=(breakdown?.products??[]).map(item=>({key:item.product_id,label:item.name??item.code??'Món (ẩn tên theo quyền)',value:item.complete?item.revenue_vnd:null,note:`Đã bán ${number(item.sold_quantity)}; trả riêng ${number(item.returned_quantity)}`}));
  const costs=current?.costs??{};
- const costRows=[{label:'Nguyên liệu theo phiếu xuất SX',value:costs.food_vnd,color:'#ed762c'},{label:'Lương các bộ phận (ước tính)',value:costs.staff_vnd,color:'#22937d'},{label:'Lãi vay đã trả',value:costs.interest_paid_vnd,color:'#aa7552'},
+ const costRows=[{label:'Nguyên liệu xuất SX (thực tế)',value:costs.food_vnd,color:'#ed762c'},{label:'Lương các bộ phận (ước tính)',value:costs.staff_vnd,color:'#22937d'},{label:'Lãi vay đã trả',value:costs.interest_paid_vnd,color:'#aa7552'},
   {label:'Quản lý & văn phòng',value:costs.office_vnd,color:'#5683c2'},{label:'Chi phí cố định',value:costs.fixed_vnd,color:'#a58bd4'},
   {label:'Marketing',value:costs.marketing_vnd,color:'#e6ad4e'},{label:'Hỗ trợ thu hồi',value:costs.recovery_vnd,color:'#c98948'},{label:'Khấu hao',value:costs.depreciation_vnd,color:'#db6865'},
   {label:'Chi phí khác',value:costs.other_vnd,color:'#86a9bb'}].filter(row=>row.value!=null&&new Decimal(row.value).gt(0));
@@ -87,6 +89,7 @@ export function StrategyDashboard({userId}:{userId:string}){
   {label:'Doanh thu sau tất cả chi phí',value:money(afterCosts),note:current?.costs_complete?`Đã trừ chi phí đã ghi nhận ${money(current.cost_total_vnd)}`:'Chưa đủ nguồn chi phí đã ghi nhận',tone:'green'},
   {label:'Số phần bán/ngày',value:'Chưa đủ dữ liệu',note:'Sản phẩm dùng đơn vị khác nhau; chưa thể cộng thành phần/ngày',tone:'blue'},
   {label:'Tỷ lệ hủy tại điểm bán',value:'Chưa đủ dữ liệu',note:'Chưa có phiếu hủy và mẫu số đã xác nhận',tone:'purple'},
+  {label:'Food cost theo định mức',value:food==null?'Chưa đủ dữ liệu':money(food),note:foodRate==null?'Thiếu dữ liệu công thức/nguyên liệu/doanh thu':`${number(String(foodRate),1)}% doanh thu món sau chiết khấu`,tone:'orange'},
  ];
  return <section className="strategy-live">
   <header className="strategy-live-hero"><div><span>CHIFAA COMBINE / PHÂN TÍCH ĐIỀU HÀNH</span><h1>Chiến lược kinh doanh</h1><p>Biểu đồ theo chứng từ đã chốt; dữ liệu thực từ PostgreSQL.</p></div><Link href="/app/targets">Kế hoạch &amp; mục tiêu ↗</Link></header>
@@ -94,7 +97,8 @@ export function StrategyDashboard({userId}:{userId:string}){
   {query.isError?<ToastNotice message={query.error.message} tone="error"/>:<div className="strategy-live-source"><b>DỮ LIỆU CHỨNG TỪ ĐÃ CHỐT</b><span>{query.isPending?'Đang tải dữ liệu…':`${revenueDays}/${days.length} ngày có doanh thu · Cập nhật ${current?.updated_at?new Date(current.updated_at).toLocaleTimeString('vi-VN'):'—'}`}</span></div>}
   <div className="strategy-live-period"><span>{modeName[mode]} {date.slice(0,7)}</span><span>Doanh thu sau chi phí so với kỳ trước: {delta==null?'Chưa đủ dữ liệu':`${new Decimal(delta).gte(0)?'+':''}${money(delta)}`}</span><span>Kế hoạch doanh thu/ngày: <b>{money(target==null?null:new Decimal(target).div(Math.max(1,days.length)).toString())}</b></span></div>
   <div className="strategy-live-stats">{stat.map(item=><article className={`strategy-live-stat ${item.tone}`} key={item.label}><small>{item.label}</small><strong>{query.isPending?'Đang tải…':item.value}</strong><span>{item.note}</span></article>)}</div>
-  <aside className="strategy-priority"><b>✦ &nbsp;Ưu tiên điều hành kỳ này</b><ul><li>{delta==null?'Chưa đủ dữ liệu để so sánh doanh thu với kỳ trước.':`Doanh thu ${new Decimal(delta).lt(0)?'giảm':'tăng'} ${money(new Decimal(delta).abs().toString())} so với kỳ liền trước.`}</li><li>{foodRate==null?'Chưa đủ dữ liệu tính tỷ lệ nguyên liệu trên doanh thu.':`Nguyên liệu theo phiếu xuất SX: ${number(String(foodRate),2)}% doanh thu thuần (tham khảo).`}{laborRate==null?'':` Lương SX ước tính ${number(String(laborRate),2)}%.`}</li><li>Không kết luận lãi, hòa vốn hoặc tỷ lệ hủy khi thiếu dữ liệu nguồn/mẫu số.</li></ul></aside>
+  <aside className="strategy-priority"><b>✦ &nbsp;Ưu tiên điều hành kỳ này</b><ul><li>{delta==null?'Chưa đủ dữ liệu để so sánh doanh thu với kỳ trước.':`Doanh thu ${new Decimal(delta).lt(0)?'giảm':'tăng'} ${money(new Decimal(delta).abs().toString())} so với kỳ liền trước.`}</li><li>{foodRate==null?'Chưa đủ dữ liệu tính Food cost theo định mức.':`Food cost theo công thức: ${number(String(foodRate),2)}% doanh thu món sau chiết khấu.`}{laborRate==null?'':` Lương SX ước tính ${number(String(laborRate),2)}%.`}</li><li>Không kết luận lãi, hòa vốn hoặc tỷ lệ hủy khi thiếu dữ liệu nguồn/mẫu số.</li></ul></aside>
+  <section className="strategy-live-panel strategy-live-table"><header><div><h2>Food cost theo món</h2><p>Công thức và giá vật tư hiệu lực theo từng ngày bán · kỳ {rangeText}</p></div></header><div className="strategy-live-scroll"><table><thead><tr><th>Mã món</th><th>Tên món</th><th>SL tính giá vốn</th><th>Doanh thu thuần (đ)</th><th>Food cost (đ)</th><th>Food cost %</th><th>Lãi gộp theo định mức (đ)</th><th>Trạng thái</th></tr></thead><tbody>{foodReport?.available===false?<tr><td colSpan={8}>Thiếu quyền xem Doanh thu, Công thức hoặc Nguyên liệu.</td></tr>:!foodReport?.rows.length?<tr><td colSpan={8}>Chưa có dữ liệu món đã bán trong kỳ.</td></tr>:foodReport.rows.map(row=><tr key={row.product_id}><td>{row.code??'—'}</td><td>{row.name??'—'}</td><td>{number(row.cost_quantity)}</td><td>{money(row.revenue_vnd)}</td><td>{row.cost_complete?money(row.food_cost_vnd):'Chưa đủ dữ liệu'}</td><td>{row.food_cost_rate==null?'—':`${number(String(Number(row.food_cost_rate)*100),1)}%`}</td><td>{money(row.gross_profit_vnd)}</td><td>{row.cost_complete&&row.revenue_complete?'Đủ dữ liệu':`Thiếu dữ liệu${row.incomplete_days?` · ${row.incomplete_days} ngày`:''}`}</td></tr>)}</tbody></table></div><div className="strategy-chart-callout">Tổng Food cost {money(food)} · Doanh thu tính tỷ lệ {money(foodRevenue)} · Tỷ lệ {foodRate==null?'Chưa đủ dữ liệu':`${number(String(foodRate),1)}%`}. Số liệu theo định mức, giá vốn xuất SX thực tế được giữ riêng trong cơ cấu chi phí.</div></section>
   <div className="strategy-chart-grid">
    <Panel title="Doanh thu sau tất cả chi phí có đang tăng?" subtitle="12 tháng · Doanh thu bán hàng sau giảm trừ trừ tổng chi phí đã ghi nhận; thiếu nhóm chi phí thì để trống"><LineChart points={monthPoints}/><div className="strategy-chart-foot"><span>Doanh thu bán hàng sau giảm trừ</span><b>{money(revenue)}</b><span>Doanh thu sau tất cả chi phí: {money(afterCosts)} · {monthTotal}/12 tháng đủ dữ liệu</span></div></Panel>
    <Panel title="Bán đủ để có lãi chưa?" subtitle="So sánh sản lượng với điểm hòa vốn"><div className="strategy-break-even"><div><small>Sản lượng bán bình quân/ngày</small><b>Chưa đủ dữ liệu</b></div><div><small>Điểm hòa vốn tính/ngày</small><b>Chưa đủ dữ liệu</b></div></div><div className="strategy-empty-bars"><span/><span/></div><div className="strategy-chart-callout">Cần giá vốn đầy đủ, chi phí theo kỳ và đơn vị bán tương thích để tính hòa vốn.</div></Panel>

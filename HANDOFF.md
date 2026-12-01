@@ -1,3 +1,16 @@
+## 2026-12-01 — Chuẩn hóa Food cost định mức trên ba trang (KH-05/KH-06/KH-08)
+
+- Tạo RPC `food_cost_report(start,end)` dùng chung cho Tổng quan điều hành, Dashboard vận hành và Chiến lược kinh doanh. Tính theo từng ngày bán bằng recipe version và giá vật tư hiệu lực ngày đó; chi phí tính trên `sold + store_borne` đã ghi doanh thu, hàng trả tách riêng, doanh thu lấy snapshot sau chiết khấu trên `sales_lines.net_revenue_vnd`.
+- Giá vốn xuất kho sản xuất thực tế vẫn là chỉ tiêu riêng; không cộng/trộn với Food cost theo định mức. Tổng chỉ hiện khi đủ doanh thu, công thức, giá và quy đổi cho mọi món/ngày. Bảng vận hành dùng giá thu bình quân sau chiết khấu, Food cost trên lượng tính giá vốn và lãi gộp theo cùng cơ sở lượng.
+- Đã đọc kết quả nguyên liệu gửi: 10 món có công thức gốc đã công bố; 183 dòng nguyên liệu, không thấy giá thiếu/chưa xác minh. Nước hiện lưu giá 0đ và verified; hệ thống giữ đúng số đã lưu, không tự gán giá khác. Chưa nhận bảng kết quả bán/link công thức đầu tiên.
+- Bằng chứng local: typecheck, lint, `git diff --check` đạt. Chưa chạy test, chưa thực thi migration bằng PostgreSQL/PGlite, chưa áp lên Supabase/cloud hoặc deploy. Cần áp migration `202612010113_recipe_based_food_cost_report.sql` cùng frontend trước khi nghiệm thu số thật.
+
+## 2026-12-01 — Kiểm kê nguồn dữ liệu Food cost (KH-05/KH-06/KH-08)
+
+- Thêm `docs/standalone/FOOD_COST_DIAGNOSTIC.sql`, hai truy vấn chỉ đọc để kiểm tra doanh thu/số lượng phiếu đã chốt, link công thức theo ngày, công thức con, đơn giá vật tư hiệu lực và dữ liệu quy đổi.
+- Script chưa chạy trên Supabase vì phiên làm việc không có kết nối DB; chưa xác nhận món nào đủ/thiếu và chưa chốt công thức kỳ thực tế. Cần người dùng chạy ở SQL Editor, chọn đúng tháng/ngày, gửi lại cả hai bảng kết quả để đối chiếu trước khi sửa logic Food cost.
+- Bằng chứng local: đối chiếu schema/migrations hiện có và `git diff --check` đạt. Không chạy migration, không ghi dữ liệu.
+
 ## 2026-12-01 — POS đặt hàng nội bộ cho ki-ốt (KH-04/KH-05/KH-12)
 
 - Thêm nút **Order nhập hàng** và POS dạng popup ngay dưới bảng tồn ki-ốt: chọn điểm nhận/ngày giao/ca, xem món và ảnh, nhập số lượng/topping, xem chiết khấu theo điểm bán và tổng tiền; có bước xác nhận ngày giao/số lượng.
@@ -1762,3 +1775,8 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Thay phần tổng quan Food cost bằng bảng theo mẫu: giá/định mức mỗi phần, tỷ lệ và lợi nhuận gộp mỗi phần, đánh giá theo mục tiêu đã cài, lượng bán/doanh thu tháng, food cost và lợi nhuận gộp tháng, tỷ trọng doanh thu và tổng cộng.
 - Doanh thu và lượng bán lấy từ phiếu bán đã chốt; giá và định mức lấy theo danh mục/công thức hiệu lực ngày xem. Định mức tháng là ước tính, không phải giá vốn snapshot lịch sử. Trường thiếu không quy về 0; thiếu mục tiêu hiển thị chưa đặt.
 - Chưa xác minh typecheck hoặc dữ liệu thật trên Supabase; không áp SQL/deploy. Còn cần kiểm tra trên môi trường có quyền sales, products, recipes, materials và cấu hình mục tiêu.
+## 2026-12-01 — Food cost thiếu cost theo món (KH-05/KH-06/KH-08)
+
+- Sửa dashboard đọc thêm cost từ `recipe_catalog` khi `commercial_catalog` chưa trả cost món; chỉ dùng phiên bản công thức đã công bố và quy đổi `cost đầu ra × lượng bán / sản lượng đầu ra`.
+- Trạng thái món thiếu cost phân biệt quyền, liên kết, công bố, quy đổi và cost vật tư/định lượng. Theo số trên ảnh, 1.915.892 / 4.541.800 = 42,2% Food cost; phần còn lại 57,8% là lãi gộp, không phải Food cost.
+- Đã chạy `npm run typecheck`, `npm run lint`, `git diff --check`; chưa có kiểm tra runtime trên dữ liệu Supabase thật. Nếu fallback vẫn cho thiếu, tooltip mỗi món chỉ nguyên nhân trả về từ nguồn công thức.
