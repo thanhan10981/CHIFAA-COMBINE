@@ -1724,3 +1724,9 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Phản hồi owner xác nhận trang Ki-ốt chưa có lối vào sidebar. Thêm `Thu hồi & ki-ốt` dưới nhóm `Kho & tồn kho`, dùng route `/app/kiosk` và quyền `kiosk:view` hiện có; giữ nút nhảy tới bảng tồn ở đầu trang.
 - Cập nhật design contract để menu mới là ngoại lệ được bổ sung ngoài danh sách phân hệ legacy. Không thay đổi nghiệp vụ, dữ liệu hoặc quyền truy cập.
 - Bằng chứng: `design-contract.test.ts` đạt 3/3 khi chạy ngoài sandbox (sandbox ban đầu chặn tiến trình esbuild bằng `spawn EPERM`); `npm run typecheck` và lint file test đạt. Chưa deploy.
+
+## 2026-12-01 - Rà soát bố cục trang Thu hồi & ki-ốt (KH-04/KH-10/KH-12)
+
+- Đưa bảng tồn kho ki-ốt lên ngay sau bộ lọc ngày, trước hàng đợi phiếu; rút gọn tiêu đề bảng, phân cấp nội dung, làm gọn bộ lọc/phân trang và thêm màu trạng thái dễ quét. Bảng giữ cuộn ngang bên trong và giới hạn chiều cao trên màn hình nhỏ.
+- Chỉ chỉnh cách trình bày và thứ tự hiển thị; không đổi phép tính tồn, nghiệp vụ trả hàng/bán, schema hay SQL.
+- Bằng chứng: `npm run typecheck`, `npm run lint`, build và 9 bài test kiosk/design-contract đã qua; `git diff --check` sạch. `npm run test:design` (ngoài sandbox) đã đi qua các kiểm tra kiosk, sau đó dừng ở kiểm tra vật tư do timeout chờ nhãn `Đơn vị tính giá`; chưa xác nhận toàn bộ design suite. Chưa deploy.

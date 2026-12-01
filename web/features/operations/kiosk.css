@@ -1,0 +1,54 @@
+.workspace .kiosk-page {display:grid;gap:16px;min-width:0}
+.workspace .kiosk-heading {align-items:center;margin:0;gap:20px}
+.workspace .kiosk-heading h1 {margin:3px 0 4px}
+.workspace .kiosk-heading p:last-child {margin:0;max-width:680px}
+.workspace .kiosk-filters {margin:0;padding:14px 18px;border-radius:13px;box-shadow:none}
+.workspace .kiosk-filters .form-grid {grid-template-columns:repeat(2,minmax(180px,260px));gap:14px 20px}
+.workspace .kiosk-filters label {gap:5px;font-size:11px}
+.workspace .kiosk-filters input {min-height:40px;height:40px;padding:7px 10px}
+.workspace .kiosk-page .reference-status {margin:0;padding:10px 14px;font-size:11px;line-height:1.6}
+.workspace .kiosk-section {min-width:0;margin:0;padding:0;overflow:hidden}
+.workspace .kiosk-section .card-head {padding:16px 18px 12px}
+.workspace .kiosk-section .card-head h2 {margin:0;font-size:16px}
+.workspace .kiosk-section .card-head p {margin:3px 0 0;font-size:11px}
+.workspace .kiosk-section-kicker {display:block;margin-bottom:4px;color:#9f4418;font-size:9px;font-weight:700;letter-spacing:1.2px}
+.workspace .kiosk-section .table-wrap {min-height:0;max-height: min(52vh, 520px);overscroll-behavior:contain}
+.workspace .kiosk-section table {min-width:860px}
+.workspace .kiosk-section th {padding:10px 12px;font-size:10px}
+.workspace .kiosk-section td {padding:10px 12px;font-size:11px;white-space:nowrap}
+.workspace .kiosk-section td.kiosk-product-cell {max-width:240px;white-space:normal;font-weight:600}
+.workspace .kiosk-balance {color:#176448;font-size:13px;font-variant-numeric:tabular-nums}
+.workspace .kiosk-status {display:inline-flex;white-space:nowrap;border:1px solid transparent}
+.workspace .kiosk-status-pending {color:#8a5410;background:#fff5df;border-color:#f1dcae}
+.workspace .kiosk-status-approved {color:#315f89;background:#edf5fc;border-color:#d5e5f4}
+.workspace .kiosk-status-received,.workspace .kiosk-status-posted {color:#176448;background:#eaf7f0;border-color:#cde9da}
+.workspace .kiosk-status-rejected,.workspace .kiosk-status-reversed {color:#8c3d34;background:#fff0ed;border-color:#f0d4cf}
+.workspace .kiosk-actions {min-width:0;flex-wrap:nowrap;align-items:center}
+.workspace .kiosk-actions .button {min-height:32px;padding:5px 8px;font-size:10px;white-space:nowrap}
+.workspace .kiosk-pagination {justify-content:flex-end;padding:10px 16px;margin:0;border-top:1px solid #edf1f5}
+.workspace .kiosk-pagination .button {min-height:34px;padding:6px 10px}
+.workspace .kiosk-empty {min-height:0;padding:28px 16px;margin:0}
+.workspace .kiosk-valuation {margin:0;padding:16px 18px;border-radius:14px}
+.workspace .kiosk-valuation h3 {margin:0 0 10px;font-size:15px}
+.workspace .kiosk-valuation-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.workspace .kiosk-valuation-grid p {display:grid;gap:3px;margin:0;padding:10px 12px;border:1px solid #e8edf2;border-radius:10px;color:var(--muted);font-size:10px}
+.workspace .kiosk-valuation-grid strong {color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.workspace .kiosk-footnote {margin:9px 0 0;color:var(--muted);font-size:10px}
+@media(max-width:720px) {
+ .workspace .kiosk-page {gap:12px}
+ .workspace .kiosk-heading {align-items:flex-start;gap:10px}
+ .workspace .kiosk-heading>.button {min-height:36px;padding:7px 10px;white-space:nowrap}
+ .workspace .kiosk-filters {padding:12px}
+ .workspace .kiosk-filters .form-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .workspace .kiosk-filters input {font-size:11px;padding:6px}
+ .workspace .kiosk-section .card-head {padding:13px 14px 10px}
+ .workspace .kiosk-section .table-wrap {max-height:58vh}
+ .workspace .kiosk-section table {min-width:780px}
+ .workspace .kiosk-section td {padding:9px 10px}
+ .workspace .kiosk-pagination {padding:8px 10px}
+ .workspace .kiosk-valuation-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:420px) {
+ .workspace .kiosk-filters .form-grid {grid-template-columns:1fr}
+ .workspace .kiosk-heading>.button {font-size:10px}
+}

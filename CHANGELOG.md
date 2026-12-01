@@ -1121,3 +1121,8 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 ## 2026-12-01 — Thêm lối vào Ki-ốt trong sidebar (KH-04/KH-10/KH-12)
 
 - Thêm `Thu hồi & ki-ốt` vào nhóm `Kho & tồn kho` để người dùng mở được trang và tới bảng tồn theo lô.
+
+## 2026-12-01 - Gọn bố cục trang Thu hồi & ki-ốt (KH-04/KH-10/KH-12)
+
+- Đưa tồn kho lên trước hàng đợi, tinh gọn bộ lọc và phân trang, làm nổi bật số dư và phân biệt trạng thái bằng màu; thêm bố cục thích ứng màn hình nhỏ.
+- Không thay đổi xử lý tồn kho, dữ liệu, schema hoặc SQL. Kiểm tra typecheck/lint/build và 9 test kiosk/design-contract đã qua; kiểm tra trình duyệt đã qua các kiểm tra kiosk nhưng suite dừng tại bước vật tư do timeout chờ `Đơn vị tính giá`.
