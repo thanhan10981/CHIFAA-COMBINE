@@ -124,8 +124,9 @@ try {
  const kioskSections=page.locator('.kiosk-section h2');if(await kioskSections.nth(0).textContent()!=='Tồn thực nhận tại ki-ốt'||await kioskSections.nth(1).textContent()!=='Hàng thu hồi từ điểm bán')throw new Error('Kiosk stock and return queues are not in the intended order');
  if(await page.locator('.kiosk-page').count()!==1||await page.locator('.kiosk-filters input').count()!==2)throw new Error('Kiosk page layout or date filters are missing');
  await page.getByRole('button',{name:'Duyệt hàng thu hồi',exact:true}).click();await page.getByRole('dialog').waitFor();await page.getByRole('button',{name:'Đóng thao tác ki-ốt',exact:true}).click();
+ await page.getByRole('button',{name:'Xuất hàng khỏi ki-ốt',exact:true}).click();await page.getByLabel('Số lượng xuất',{exact:true}).waitFor();await page.getByRole('button',{name:'Đóng thao tác ki-ốt',exact:true}).click();
  await page.getByRole('button',{name:'Ghi nhận bán tại ki-ốt',exact:true}).click();await page.getByLabel('Giá bán / phần (đồng)',{exact:true}).waitFor();await page.getByRole('button',{name:'Đóng thao tác ki-ốt',exact:true}).click();
- report.checks.push('real kiosk approval/sale dialogs, no cloud writes');
+ report.checks.push('real kiosk approval/issue/sale dialogs, no cloud writes');
  await page.goto(base+'/app/accounts');await page.getByRole('button',{name:'Thêm mới',exact:true}).click();await page.getByLabel('Tên quỹ / ngân hàng',{exact:true}).waitFor();await page.getByRole('button',{name:'Đóng',exact:true}).click();
  report.checks.push('cash/bank account setup dialog in its contextual tab');
  await page.goto(base+'/app/materials');

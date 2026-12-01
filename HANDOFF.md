@@ -1730,3 +1730,8 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Đưa bảng tồn kho ki-ốt lên ngay sau bộ lọc ngày, trước hàng đợi phiếu; rút gọn tiêu đề bảng, phân cấp nội dung, làm gọn bộ lọc/phân trang và thêm màu trạng thái dễ quét. Bảng giữ cuộn ngang bên trong và giới hạn chiều cao trên màn hình nhỏ.
 - Chỉ chỉnh cách trình bày và thứ tự hiển thị; không đổi phép tính tồn, nghiệp vụ trả hàng/bán, schema hay SQL.
 - Bằng chứng: `npm run typecheck`, `npm run lint`, build và 9 bài test kiosk/design-contract đã qua; `git diff --check` sạch. `npm run test:design` (ngoài sandbox) đã đi qua các kiểm tra kiosk, sau đó dừng ở kiểm tra vật tư do timeout chờ nhãn `Đơn vị tính giá`; chưa xác nhận toàn bộ design suite. Chưa deploy.
+
+## 2026-12-01 - Xuất hàng từ kho ki-ốt (KH-04/KH-10/KH-12)
+
+- Theo xác nhận mới của owner, bổ sung phiếu xuất giảm tồn ki-ốt với lý do bắt buộc, liên kết theo lô thực nhận, lịch sử kiểm soát và hoàn tác quản trị có ngày nghiệp vụ. Xuất kho không tạo doanh thu; số tồn và giá trị tồn theo ngày trừ phiếu xuất còn hiệu lực. Bán hàng cũng kiểm tra số dư sau các lần xuất.
+- Bằng chứng: kiosk workflow/PGlite 5/5, typecheck, lint, production build và `git diff --check` qua. Kiểm tra giao diện đã mở được biểu mẫu xuất; toàn suite dừng sau kiểm tra kiosk tại bước vật tư do timeout nhãn `Đơn vị tính giá`. Chưa áp migration lên cloud, chưa deploy.

@@ -13,7 +13,7 @@
 .workspace .kiosk-section .card-head p {margin:3px 0 0;font-size:11px}
 .workspace .kiosk-section-kicker {display:block;margin-bottom:4px;color:#9f4418;font-size:9px;font-weight:700;letter-spacing:1.2px}
 .workspace .kiosk-section .table-wrap {min-height:0;max-height: min(52vh, 520px);overscroll-behavior:contain}
-.workspace .kiosk-section table {min-width:860px}
+.workspace .kiosk-section table {min-width:1000px}
 .workspace .kiosk-section th {padding:10px 12px;font-size:10px}
 .workspace .kiosk-section td {padding:10px 12px;font-size:11px;white-space:nowrap}
 .workspace .kiosk-section td.kiosk-product-cell {max-width:240px;white-space:normal;font-weight:600}
@@ -43,7 +43,7 @@
  .workspace .kiosk-filters input {font-size:11px;padding:6px}
  .workspace .kiosk-section .card-head {padding:13px 14px 10px}
  .workspace .kiosk-section .table-wrap {max-height:58vh}
- .workspace .kiosk-section table {min-width:780px}
+ .workspace .kiosk-section table {min-width:900px}
  .workspace .kiosk-section td {padding:9px 10px}
  .workspace .kiosk-pagination {padding:8px 10px}
  .workspace .kiosk-valuation-grid {grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -1126,3 +1126,8 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - Đưa tồn kho lên trước hàng đợi, tinh gọn bộ lọc và phân trang, làm nổi bật số dư và phân biệt trạng thái bằng màu; thêm bố cục thích ứng màn hình nhỏ.
 - Không thay đổi xử lý tồn kho, dữ liệu, schema hoặc SQL. Kiểm tra typecheck/lint/build và 9 test kiosk/design-contract đã qua; kiểm tra trình duyệt đã qua các kiểm tra kiosk nhưng suite dừng tại bước vật tư do timeout chờ `Đơn vị tính giá`.
+
+## 2026-12-01 - Bổ sung phiếu xuất cho kho ki-ốt (KH-04/KH-10/KH-12)
+
+- Thêm phiếu xuất riêng theo lô thực nhận; nhập số lượng và lý do, kiểm tra tồn trong database, giữ lịch sử/audit và cho phép quản trị hoàn tác có ngày hiệu lực. Số xuất tách với số bán, không ghi doanh thu; bán hàng bị chặn nếu vượt tồn sau xuất.
+- Migration mới `202612010110_kiosk_stock_issues.sql`; đã kiểm thử bằng PGlite, chưa áp dụng Supabase cloud hoặc production.

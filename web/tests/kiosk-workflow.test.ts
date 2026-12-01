@@ -5,10 +5,11 @@ import type {PGlite} from '@electric-sql/pglite';
 import {database,asUser,identities} from './database-fixture';
 let db:PGlite;
 const ids={store:randomUUID(),destination:randomUUID(),product:randomUUID(),warehouse:randomUUID(),cash:randomUUID(),bank:randomUUID()};
-type Item={id:string;version:number;document_version:number;lot_id:string;lot_version:number;status:string;balance:string};
-type Report={sources:Item[];inventory:Item[];sales:Item[];valuation:null};
+type Item={id:string;version:number;document_version:number;lot_id:string;lot_version:number;status:string;balance:string;issued?:string};
+type Report={sources:Item[];inventory:Item[];sales:Item[];issues?:{status:string}[];valuation:null};
 const rpc=async(name:string,args:unknown[],user=identities.admin)=>(await asUser(db,user,()=>db.query<{result:Record<string,unknown>}>(`select public.${name}(${args.map((_,i)=>'$'+(i+1)).join(',')}) result`,args))).rows[0].result;
 const action=(kind:string,id:string,version:number|null,input:Record<string,unknown>={},key=randomUUID(),user=identities.admin,date='2026-11-18')=>rpc('kiosk_action',[kind,id,version,date,{note:'Physical check confirmed',...input},key],user);
+const issueAction=(kind:string,id:string,version:number,input:Record<string,unknown>,key=randomUUID(),date='2026-11-18')=>rpc('kiosk_stock_issue',[kind,id,version,date,input,key]);
 const report=async()=>(await rpc('kiosk_report',['2026-11-01','2026-11-30',0,0])) as unknown as Report;
 async function source(){const document=randomUUID(),line=randomUUID();await db.query<Record<string,unknown>>("insert into sales_documents(id,store_id,sold_on,status) values($1,$2,'2026-11-17','posted')",[document,ids.store]);await db.query<Record<string,unknown>>('insert into sales_lines(id,document_id,product_id,delivered,sold,returned,store_borne,price_vnd,discount_rate,net_revenue_vnd) values($1,$2,$3,100,80,10,10,30,0.1,2430)',[line,document,ids.product]);return {document,line};}
 async function approved(){const src=await source();const value=await action('approve',src.line,1,{document_version:1});return {src,lot:String(value.lot_id)};}
@@ -33,6 +34,23 @@ test('legacy 100/80/10/10: approval has no stock/revenue, receipt adds 10, sale 
  assert.equal((await db.query<Record<string,unknown>>("select sum(case when direction='in' then amount_vnd else -amount_vnd end)::text amount from cash_ledger")).rows[0].amount,'0');
  assert.equal((await db.query<Record<string,unknown>>('select amount_vnd+(select coalesce(sum(amount_vnd),0) from debt_adjustments where receivable_id=r.id) adjusted from receivables r')).rows[0].adjusted,'0');
  await action('undo_receive',lot,4);await action('undo_approval',lot,5);assert.ok(!(await report()).inventory.some(row=>row.id===lot));
+});
+
+test('kiosk non-sale issues reduce stock with a reason, block overselling, and can be reversed with audit history',async()=>{
+ const {lot}=await approved();await action('receive',lot,1,{warehouse_id:ids.warehouse});
+ const salesBefore=(await report()).sales.length;
+ const issued=await issueAction('issue',lot,2,{quantity:'3',note:'Chuyển hàng dùng nội bộ'});
+ assert.equal((await report()).inventory.find(row=>row.id===lot)?.balance,'7.000000');
+ assert.equal((await report()).inventory.find(row=>row.id===lot)?.issued,'3.000000');
+ assert.equal((await report()).sales.length,salesBefore);
+ await assert.rejects(()=>issueAction('issue',lot,2,{quantity:'8',note:'Xuất vượt tồn kho'}),/KIOSK_INSUFFICIENT_STOCK/);
+ const saleInput={quantity:'8',price_vnd:'25',cash_vnd:'0',bank_vnd:'0',store_id:ids.destination};
+ await assert.rejects(()=>action('sell',lot,2,saleInput),/KIOSK_INSUFFICIENT_STOCK/);
+ await assert.rejects(()=>action('undo_receive',lot,2),/KIOSK_LINKED_ISSUE/);
+ await issueAction('reverse',String(issued.issue_id),1,{note:'Điều chỉnh phiếu xuất sai'},randomUUID(),'2026-11-19');
+ assert.equal((await rpc('kiosk_report',['2026-11-01','2026-11-18',0,0]) as unknown as Report).inventory.find(row=>row.id===lot)?.balance,'7.000000');
+ assert.equal((await report()).inventory.find(row=>row.id===lot)?.balance,'10.000000');
+ assert.equal((await report()).issues?.[0]?.status,'reversed');
 });
 
 test('kiosk rejects stale/null versions, other-source destination, invalid money and over-collection atomically',async()=>{
