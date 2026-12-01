@@ -1221,3 +1221,26 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 - Thêm bảng sản xuất theo món cho ngày tham chiếu và lũy kế tháng; nguồn sản xuất, lỗi, hao hụt, bán điểm bán/ki-ốt, tồn thành phẩm tách biệt và báo cáo theo quyền.
 - Thêm RPC đọc `operations_production_detail` trong migration 117. Tỷ lệ lỗi = lượng lỗi / tổng sản xuất; các tổng phụ được nhóm theo đơn vị để không cộng hộp với phần.
 - Đã chạy typecheck, lint và diff check. Chưa chạy migration cloud hoặc xác nhận trên dữ liệu thật. Cột hủy cần luồng ghi dữ liệu vào `production_waste`.
+
+## 2026-12-01 — Làm rõ KPI sản lượng nhiều đơn vị (KH-07/KH-08)
+
+- Thẻ sản lượng dashboard hiện “Xem theo đơn vị” khi dữ liệu kỳ có nhiều đơn vị món; thẻ năng suất ghi “Không tính chung”. Hướng dẫn trỏ tới bảng chi tiết theo món để không tạo ấn tượng thiếu dữ liệu; giữ nguyên phép tính không cộng khác đơn vị.
+- Kiểm tra typecheck, lint và `git diff --check` đạt. Chưa xác minh dữ liệu live/browser.
+
+## 2026-12-01 — KPI sản xuất đếm tổng sản phẩm
+
+- Theo xác nhận mới nhất, KPI Sản lượng cộng số lượng sản phẩm sản xuất; Năng suất = tổng sản phẩm ÷ giờ sản xuất. Bảng chi tiết vẫn tách theo món và đơn vị gốc.
+- Typecheck/lint và diff check sẽ được cập nhật sau kiểm tra; chưa xác minh Supabase live/browser.
+
+## 2026-12-01 — Dashboard vận hành: tab 03 Kho (KH-01/KH-03/KH-07/KH-08/KH-10)
+
+- Thêm bảng nhóm Nguyên liệu/Bao bì/Thành phẩm/Tổng trong tab Kho với số món, giá trị tồn, tỷ trọng, cảnh báo dưới tối thiểu và ngày kiểm kho gần nhất.
+- Thêm RPC `operations_inventory_overview` trong migration 118. Vật tư được định giá bằng giá danh mục đã xác minh; thành phẩm bằng giá vốn công thức hiệu lực. Báo cáo để trống giá trị/tỷ trọng nếu dữ liệu cần thiết chưa đầy đủ, và lấy snapshot theo ngày đang chọn.
+- Sửa migration 116 để fresh install chưa có cửa hàng không lỗi; vẫn báo lỗi khi đích ki-ốt đã bật mà kho không cấu hình đúng. Cập nhật fixture contract phiên bản giá ki-ốt.
+- Typecheck/lint, DB types, production build và test bootstrap/contract đạt. Full test ban đầu 262/265; targeted tests xác nhận hai lỗi bootstrap/contract đã sửa, còn một test workflow độc lập lệch kỳ vọng 9.000/giá trị thực tế 8.500 như ghi trong HANDOFF. Chưa xác nhận cloud/live/browser.
+
+## 2026-12-01 — Dashboard vận hành: tab 05 Hiệu quả điểm bán (KH-05/KH-06/KH-10)
+
+- Thay placeholder bằng bảng hiệu quả tháng cho toàn bộ điểm bán đang hoạt động; gồm doanh thu thuần hôm nay/tháng, sản lượng bán/hủy, tỷ lệ hủy, giá vốn, giá trị hủy, lợi nhuận gộp, biên lợi nhuận và hạng theo doanh thu thuần.
+- Thêm RPC `operations_store_performance` trong migration 119. Ghép phiếu bán, POS ki-ốt gắn kho đích và điều chỉnh doanh thu; định giá theo phiên bản công thức và giá vật tư đã xác minh tại ngày bán. Chỉ lấy hủy từ chứng từ sự kiện hủy đã ghi nhận, không suy từ phần giao trừ bán.
+- DB types, typecheck/lint, test tích hợp RPC và production build đạt. Full test 265/266; một test workflow độc lập còn lệch kỳ vọng 9.000/8.500 như ghi trong HANDOFF. Chưa áp SQL/deploy hoặc xác nhận dữ liệu production.

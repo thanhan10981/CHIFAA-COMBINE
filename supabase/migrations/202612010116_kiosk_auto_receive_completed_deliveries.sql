@@ -18,11 +18,11 @@ where s.kiosk_stock_destination
 
 do $configure$
 begin
- if not exists(select 1 from public.stores s where s.kiosk_stock_destination) then
-  raise exception 'KIOSK_STOCK_DESTINATION_NOT_CONFIGURED';
- end if;
- if not exists(select 1 from public.stores s join public.warehouses w on w.id=s.kiosk_stock_warehouse_id
-               where s.kiosk_stock_destination and w.kind='kiosk' and w.active) then
+ -- A fresh install may not have store or warehouse rows yet. Configure a
+ -- destination when one exists, and reject only a partially configured row.
+ if exists(select 1 from public.stores s where s.kiosk_stock_destination)
+    and not exists(select 1 from public.stores s join public.warehouses w on w.id=s.kiosk_stock_warehouse_id
+                   where s.kiosk_stock_destination and w.kind='kiosk' and w.active) then
   raise exception 'KIOSK_STOCK_WAREHOUSE_NOT_CONFIGURED';
  end if;
 end $configure$;

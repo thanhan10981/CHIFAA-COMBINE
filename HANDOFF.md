@@ -1840,3 +1840,30 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Migration `202612010117_operations_production_detail_report.sql` tạo RPC chỉ đọc, kiểm tra quyền dashboard và trả riêng nguồn sản xuất, phiếu bán điểm bán, bán ki-ốt, hao hụt sản xuất; tồn cuối ngày dùng `private.finished_goods_balance`. Sản xuất = chính + thêm; lỗi lấy `rejected_quantity`; tỷ lệ = lỗi / sản xuất. “Hủy” dùng bảng `production_waste`, không trộn hủy đơn hoặc hàng thu hồi. Dòng không có chứng từ giữ `—`; tổng phụ chỉ cộng cùng đơn vị món.
 - Kiểm tra: `npm --prefix web run typecheck`, `npm --prefix web run lint`, `git diff --check` đạt. Chưa chạy migration trên PostgreSQL/Supabase, chưa xem giao diện trên trình duyệt hoặc xác nhận dữ liệu live.
 - Còn thiếu: trong code hiện tại không thấy workflow ghi `production_waste`; vì vậy cột hủy sẽ là `—` cho tới khi nguồn này được ghi nhận. Cần quyền `sales` và `kiosk` để cột bán cộng đủ cả hai nguồn. Chưa áp migration/deploy.
+
+## 2026-12-01 — Làm rõ KPI sản lượng nhiều đơn vị (KH-07/KH-08)
+
+- Nguyên nhân KPI “Sản lượng sản xuất” không hiện số: `dashboard_period_summary` vẫn có sản lượng từng ngày, nhưng khi có hơn một `sale_unit` thì đặt `production_unit_consistent=false`; UI chủ động đặt tổng sản lượng kỳ thành `null` để không cộng phần/hộp. Không phải dữ liệu sản xuất bị xóa. Giờ công và chi phí lương lấy nguồn riêng nên vẫn có thể hiển thị.
+- UI đổi giá trị KPI thành “Xem theo đơn vị”, kèm hướng dẫn xem bảng chi tiết tab Sản xuất; KPI năng suất ghi “Không tính chung” khi đơn vị hỗn hợp. Không thay cách tính nghiệp vụ hoặc SQL/RPC.
+- Kiểm tra: `npm --prefix web run typecheck`, `npm --prefix web run lint`, `git diff --check` đạt. Chưa xác minh dữ liệu live hoặc giao diện trên trình duyệt.
+
+## 2026-12-01 — KPI sản xuất đếm tổng sản phẩm (chỉ đạo mới nhất)
+
+- Chủ dự án xác nhận KPI tổng cần đếm các món đã sản xuất như số lượng sản phẩm, kể cả mặt hàng có sale_unit khác nhau; yêu cầu này thay cách hiển thị “Xem theo đơn vị” vừa ghi ở checkpoint trước. UI giờ dùng tổng `produced` của dashboard và tính năng suất theo sản phẩm/giờ. Bảng chi tiết theo món vẫn giữ số lượng/đơn vị nguồn để kiểm tra.
+- Kiểm tra cần chạy cho checkpoint này; chưa xác minh giao diện/dữ liệu trên Supabase live. Ghi chú: đây là tổng số lượng sản phẩm theo dòng sản xuất, không phải quy đổi khối lượng hay quy cách đóng gói.
+
+## 2026-12-01 — Dashboard vận hành: tab 03 Kho (KH-01/KH-03/KH-07/KH-08/KH-10)
+
+- Thay phần tóm tắt tab `03 · Kho` bằng bảng Nguyên liệu, Bao bì, Thành phẩm và Tổng; có số mặt hàng, giá trị, tỷ trọng, mặt hàng dưới tối thiểu và ngày kiểm kho gần nhất. Báo cáo snapshot theo ngày đang chọn, kể cả khi bộ lọc chung đang ở tuần/tháng.
+- Migration `202612010118_operations_inventory_overview.sql` thêm RPC chỉ đọc. Vật tư lấy tồn sổ theo kho nguyên liệu duy nhất và nhân đơn giá danh mục đã xác minh trong đơn vị tồn chuẩn; thành phẩm lấy tồn sản xuất đã trừ giao, bán, hao hụt và điều chỉnh rồi định giá theo công thức/giá vật tư hiệu lực ngày xem. Thiếu tồn, giá, công thức, quyền hoặc kho duy nhất thì không giả thành số 0; tổng và tỷ trọng chỉ hiện khi định giá đầy đủ. Mốc kiểm kho gần nhất lấy từ phiếu kiểm kho đã chốt.
+- Migration 116 được nới guard cho phép cài mới chưa có cửa hàng; vẫn chặn nếu đã bật đích ki-ốt nhưng kho đích không hợp lệ. Test contract ki-ốt cập nhật thêm `kiosk_price_basis_version=1`.
+- Kiểm tra: typecheck/lint, sinh DB types, migration bootstrap và contract tests đạt; production build thành công. Full test trước khi sửa có 262/265 đạt; sau sửa, hai lỗi bootstrap/contract đã qua targeted tests, còn một test workflow độc lập kỳ vọng 9.000 nhưng hiện trả 8.500. Test/build sandbox ban đầu bị `spawn EPERM`; chạy lại test và build ngoài sandbox đã hoàn tất.
+- Chưa áp migration lên Supabase, chưa deploy/kiểm tra dữ liệu thật. Giá trị thành phẩm là giá vốn công thức hiệu lực ngày xem, không phải định giá theo cost-lot sản xuất. Nguồn hao hụt dùng `production_waste`; kiểm kê thành phẩm/ngưỡng tối thiểu thành phẩm chưa có trong thiết kế này.
+
+## 2026-12-01 — Dashboard vận hành: tab 05 Hiệu quả điểm bán (KH-05/KH-06/KH-10)
+
+- Thay placeholder tab `05 · Điểm bán` bằng bảng đầy đủ các điểm bán đang hoạt động: doanh thu thuần hôm nay/tháng lũy kế, lượng bán, lượng/giá trị hủy, tỷ lệ hủy, giá vốn, lợi nhuận gộp, biên gộp và thứ hạng. Ngày/tháng lấy theo ngày tham chiếu; hạng xếp theo doanh thu thuần tháng giảm dần.
+- Migration `202612010119_operations_store_performance_report.sql` thêm RPC chỉ đọc; ghép phiếu bán đã chốt, POS ki-ốt qua kho đích cấu hình và điều chỉnh doanh thu có ngày. Giá vốn tính theo công thức + đơn giá vật tư đã xác minh có hiệu lực từng ngày bán, cho lượng bán và lượng điểm bán chịu. Thiếu quyền hoặc giá/công thức thì giá vốn/lợi nhuận giữ trống.
+- “Hủy” chỉ tính sự kiện hàng hủy tại điểm bán đã ghi nhận và chưa đảo từ chứng từ trả/hủy; tỷ lệ = lượng hủy / (lượng bán + lượng hủy); giá trị hủy là số tiền hỗ trợ lưu trên chứng từ. Không suy ra hủy từ giao trừ bán. Thiếu quyền Hàng trả được cảnh báo vì cả điều chỉnh doanh thu và phần hủy không đầy đủ.
+- Kiểm tra: DB types, typecheck, lint, migration qua PostgreSQL nhúng và test `operations-store-performance.test.ts` đạt; production build thành công. Full test 265/266 đạt; còn một test cũ `workflows.test.ts` kỳ vọng 9.000 nhưng RPC hiện trả 8.500, ngoài thay đổi tab 05.
+- Chưa truy vấn Supabase production, áp migration hoặc deploy; số điểm bán thật sẽ lấy từ các dòng `stores.active` trong DB khi migration 119 và web được phát hành. Cần xác nhận xem cấu hình `kiosk_stock_warehouse_id` của DB09 đã có trong production trước khi kỳ vọng POS ki-ốt xuất hiện trong bảng.
