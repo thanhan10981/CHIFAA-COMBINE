@@ -11,6 +11,7 @@ import {localDate} from '@/features/catalog/material-types';
 import {quantityDiscountRate,type QuantityDiscountRule} from '@/features/orders/quantity-discount';
 import {publicCartLineAmounts} from '@/features/orders/public-cart-amounts';
 import {invoiceAmounts,invoicePaymentForOrder,SalesInvoice,type InvoiceLine,type InvoiceReceivingAccount} from '@/features/orders/sales-invoice';
+import '@/features/orders/sales-invoice.css';
 import './kiosk-orders.css';
 
 type Product={product_id:string;code:string;name:string;sale_unit:string;image_path:string|null;price_vnd:string;discount_eligible:boolean};

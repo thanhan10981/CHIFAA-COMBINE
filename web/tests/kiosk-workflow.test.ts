@@ -30,7 +30,7 @@ test('daily kiosk ledger treats the first received delivery as opening stock and
  try{
  const store=(await summaryDb.query<{id:string}>("select id from stores where code='DB09'")).rows[0].id;
  const warehouse=(await summaryDb.query<{id:string}>("select id from warehouses where kind='kiosk' and active order by created_at limit 1")).rows[0].id;
- const product=randomUUID();await summaryDb.query("insert into products(id,code,name,sale_unit,published) values($1,'DAILY-LEDGER','Daily ledger item','portion',true)",[product]);
+ const product=randomUUID(),boxProduct=randomUUID();await summaryDb.query("insert into products(id,code,name,sale_unit,published) values($1,'DAILY-LEDGER','Daily ledger item','portion',true),($2,'DAILY-BOX','Daily box item','box',true)",[product,boxProduct]);
  const deliveries=[
   {shift:'Ca chiều',quantity:'10',created:'2026-11-18T08:00:00Z'},
   {shift:'Ca sáng',quantity:'3',created:'2026-11-18T09:00:00Z'},
@@ -45,10 +45,12 @@ test('daily kiosk ledger treats the first received delivery as opening stock and
   await summaryDb.query('insert into sales_lines(id,document_id,product_id,delivered,sold,returned,store_borne,price_vnd,discount_rate,net_revenue_vnd) values($1,$2,$3,$4,0,0,0,30,0,0)',[line,document,product,item.quantity]);
   await summaryDb.query("insert into kiosk_return_lots(id,source_line_id,source_line_version,source_document_version,product_id,store_id,quantity,approved_on,received_on,warehouse_id,status,note,origin_kind,delivery_item_id,created_at) values($1,$2,1,1,$3,$4,$5,'2026-11-18','2026-11-18',$6,'received','test receipt','delivery',$7,$8)",[lot,line,product,store,item.quantity,warehouse,deliveryItem,item.created]);
  }
- const summary=await asUser(summaryDb,identities.admin,async()=>(await summaryDb.query<{result:Record<string,unknown>}>('select public.kiosk_daily_product_summary($1::date) result',['2026-11-18'])).rows[0].result) as unknown as {rows:{product_id:string;received:string;received_morning:string;received_afternoon:string;received_unspecified_shift:string}[];totals:{received:string;received_morning:string;received_afternoon:string;received_unspecified_shift:string}};
+ const saleDocument=randomUUID(),saleLine=randomUUID();await summaryDb.query("insert into sales_documents(id,store_id,sold_on,status) values($1,$2,'2026-11-18','posted')",[saleDocument,store]);await summaryDb.query("insert into sales_lines(id,document_id,product_id,delivered,sold,returned,store_borne,price_vnd,discount_rate,net_revenue_vnd) values($1,$2,$3,4,4,0,0,30,0.1,108)",[saleLine,saleDocument,product]);
+ const summary=await asUser(summaryDb,identities.admin,async()=>(await summaryDb.query<{result:Record<string,unknown>}>('select public.kiosk_daily_product_summary($1::date) result',['2026-11-18'])).rows[0].result) as unknown as {rows:{product_id:string;received:string;received_morning:string;received_afternoon:string;received_unspecified_shift:string;sold:string;revenue_vnd:string;unit_price_vnd:string}[];totals:{revenue_vnd:string;received:string|null;received_morning:string|null;received_unspecified_shift:string|null;by_unit:Record<string,{received:string;received_morning:string;received_unspecified_shift:string;sold:string}>}};
  const row=summary.rows.find(item=>item.product_id===product);assert.ok(row);
  assert.equal(row.received,'10.000000');assert.equal(row.received_morning,'3.000000');assert.equal(Number(row.received_afternoon),0);assert.equal(row.received_unspecified_shift,'2.000000');
- assert.equal(summary.totals.received,'10.000000');assert.equal(summary.totals.received_morning,'3.000000');assert.equal(summary.totals.received_unspecified_shift,'2.000000');
+ assert.equal(row.sold,'4.000000');assert.equal(row.unit_price_vnd,'30');assert.equal(row.revenue_vnd,'108');
+ assert.equal(summary.totals.revenue_vnd,'108');assert.equal(summary.totals.received,null,'mixed sale units must not be summed into a misleading number');assert.equal(summary.totals.by_unit.portion.received,'10.000000');assert.equal(summary.totals.by_unit.portion.received_morning,'3.000000');assert.equal(summary.totals.by_unit.portion.received_unspecified_shift,'2.000000');assert.equal(summary.totals.by_unit.portion.sold,'4.000000');assert.equal(Number(summary.totals.by_unit.box.received),0);
  }finally{await summaryDb.close();}
 });
 

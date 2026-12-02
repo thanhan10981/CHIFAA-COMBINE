@@ -1909,3 +1909,10 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - B? c?t Ghi ch? ?? n?i dung ghi ch? d?i kh?ng k?o gi?n chi?u cao d?ng; b?ng chi?m to?n chi?u ngang kh? d?ng v? gi?m min-width xu?ng 1.400 px.
 - S?p x?p theo ?nh: CN-XXPM, CN-XXMY, CN-TERI, CN-GPM, CN-BV, CN-CNM, CC, CCC, CC-NC, CCC-NC; CN-MY v? m?n kh?c v?n hi?n ph?a sau. ?p d?ng ri?ng cho trang ki-?t, kh?ng ??i th? t? c?c m?n h?nh kh?c.
 - Ki?m tra: `product-menu-order.test.ts` 3/3, typecheck, lint, build v? `git diff --check` ??t. Kh?ng s?a schema hay ?p SQL cloud.
+## 2026-12-02 — Bổ sung tổng theo đơn vị, đủ số bán và sửa in bill cũ (KH-04/KH-05/KH-10)
+
+- Bảng tổng hợp ki-ốt trước đó chỉ lấy doanh thu/số bán từ POS ki-ốt; bổ sung phiếu bán đã chốt của điểm bán được cấu hình nhận tồn ki-ốt, tránh đếm trùng phiếu đã gắn với POS. Doanh thu lấy từ `net_revenue_vnd` đã lưu, có fallback theo giá snapshot khi trường đó rỗng.
+- Tổng số lượng hiển thị riêng theo từng đơn vị trong mỗi cột (ví dụ `3 Phần · 7 Hộp`), không cộng các đơn vị khác nhau; tổng tiền bán tiếp tục cộng chung. Migration `202612010123_kiosk_daily_product_summary_sales_totals.sql` là bản thay thế hàm 121; cần chạy sau migration 121 và các migration trước đó.
+- Bill đặt hàng ki-ốt cũ bị trắng vì stylesheet hóa đơn mặc định ẩn `.sales-invoice`, trong khi trang lịch sử không nạp stylesheet và CSS in riêng không bật lại hiển thị. Nạp stylesheet hóa đơn và đặt hiển thị rõ cho bill trong màn hình/in.
+- Kiểm tra: `kiosk-workflow.test.ts` + `kiosk-print.test.ts` 9/9 đạt trên PGlite và kiểm tra CSS; typecheck, lint, production build, `git diff --check` đạt. Full suite 268/269; còn lỗi đã biết ngoài phạm vi ở `workflows.test.ts:139` (kỳ vọng 9000, nhận 8500), thuộc luồng đối soát thu hồi.
+- Chưa áp migration Supabase/cloud hoặc deploy; chưa kiểm tra máy in thật. Cần áp migration 123 cùng frontend trước khi kiểm tra dữ liệu thật trên trang.

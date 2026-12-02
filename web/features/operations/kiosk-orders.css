@@ -48,6 +48,7 @@
 .kiosk-order-confirm-lines .total{border-top:1px solid var(--border,#d8dee8);padding-top:.65rem;margin-top:.35rem;font-weight:700}
 .kiosk-order-confirm footer{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}
 .kiosk-internal-receipt{width:min(860px,calc(100vw - 2rem));max-height:calc(100vh - 2rem);overflow:auto;padding:1rem}
+.kiosk-internal-receipt .sales-invoice{display:block}
 .kiosk-internal-receipt-toolbar h2{margin:0}
 .kiosk-internal-receipt-toolbar p{margin:.25rem 0;color:var(--muted,#667085)}
 .kiosk-order-status-history{display:grid;gap:.45rem;margin-top:1rem;border-top:1px solid var(--border,#d8dee8);padding-top:.8rem}
@@ -56,4 +57,4 @@
 .kiosk-order-status-history small{grid-column:1/-1}
 @media(max-width:850px){.kiosk-order-workspace{grid-template-columns:1fr}.kiosk-order-cart{position:static;max-height:none}.kiosk-order-products{max-height:48vh}}
 @media(max-width:560px){.kiosk-order-dialog{width:100vw;height:100vh;max-height:100vh;border-radius:0;padding:.85rem}.kiosk-order-filters{grid-template-columns:1fr}.kiosk-order-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.kiosk-order-product{padding:.55rem}.kiosk-order-image{height:82px}.kiosk-order-product h3{font-size:.88rem}.kiosk-order-confirm footer{flex-direction:column-reverse}.kiosk-order-confirm footer button{width:100%}}
-@media print{body:has(.kiosk-internal-receipt) *{visibility:hidden!important}.kiosk-internal-receipt,.kiosk-internal-receipt *{visibility:visible!important}.kiosk-internal-receipt{position:fixed!important;inset:0!important;width:100%!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}.kiosk-internal-receipt .print-hide{display:none!important}}
+@media print{body:has(.kiosk-internal-receipt) *{visibility:hidden!important}.kiosk-internal-receipt,.kiosk-internal-receipt *{visibility:visible!important}.kiosk-internal-receipt{position:fixed!important;inset:0!important;width:100%!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}.kiosk-internal-receipt .sales-invoice{display:block!important;width:100%!important;max-width:190mm!important;margin:0 auto!important;padding:0!important;border:0!important;box-shadow:none!important}.kiosk-internal-receipt .print-hide{display:none!important}}

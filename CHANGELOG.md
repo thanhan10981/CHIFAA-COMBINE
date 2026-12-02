@@ -1,3 +1,12 @@
+## 2026-12-02 — Sổ ki-ốt: tổng số lượng theo đơn vị, bổ sung bán điểm bán và sửa in bill
+
+- Nguồn bán của sổ ngày gồm giao dịch POS ki-ốt và phiếu bán đã chốt ở điểm bán nhận tồn ki-ốt; tránh cộng trùng chứng từ POS liên kết. Tiền bán lấy doanh thu thuần snapshot.
+- Footer cộng số lượng riêng theo đơn vị và hiển thị tổng doanh thu.
+- Sửa bill cũ: nạp CSS hóa đơn và bỏ trạng thái ẩn khi xem/in bill lịch sử.
+- Thêm test PGlite nguồn bán/tổng đơn vị và test CSS hiển thị khi in.
+- Test liên quan 9/9 đạt; full suite 268/269, còn lỗi đã biết ngoài phạm vi ở `workflows.test.ts:139` (kỳ vọng 9000, nhận 8500).
+- Chưa áp migration `202612010123_kiosk_daily_product_summary_sales_totals.sql` lên Supabase/cloud hoặc deploy.
+
 ## 2026-12-02 — Sổ tổng hợp hằng ngày Thu hồi & ki-ốt (KH-04/KH-05/KH-10)
 
 - Thêm bảng theo ngày: đơn giao đã thực nhận đầu tiên trong ngày vào cột Nhận; các đơn tiếp theo chia theo ca sáng/chiều đã lưu. Ca không nhận diện được ghi riêng. Thứ tự món theo mẫu ảnh; món khác xếp sau.
