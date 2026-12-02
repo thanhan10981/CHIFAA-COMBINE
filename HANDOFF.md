@@ -1916,3 +1916,10 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Bill đặt hàng ki-ốt cũ bị trắng vì stylesheet hóa đơn mặc định ẩn `.sales-invoice`, trong khi trang lịch sử không nạp stylesheet và CSS in riêng không bật lại hiển thị. Nạp stylesheet hóa đơn và đặt hiển thị rõ cho bill trong màn hình/in.
 - Kiểm tra: `kiosk-workflow.test.ts` + `kiosk-print.test.ts` 9/9 đạt trên PGlite và kiểm tra CSS; typecheck, lint, production build, `git diff --check` đạt. Full suite 268/269; còn lỗi đã biết ngoài phạm vi ở `workflows.test.ts:139` (kỳ vọng 9000, nhận 8500), thuộc luồng đối soát thu hồi.
 - Chưa áp migration Supabase/cloud hoặc deploy; chưa kiểm tra máy in thật. Cần áp migration 123 cùng frontend trước khi kiểm tra dữ liệu thật trên trang.
+
+## 2026-12-02 — Mục tiêu tùy chỉnh (KH-06)
+
+- Thêm lựa chọn “custom” trong Kế hoạch & mục tiêu, nhập tên tự đặt (2–80 ký tự) và giá trị; tên trở thành mã metric ổn định trong kỳ để tiếp tục sửa đúng mục tiêu đã tạo. Bảng hiển thị tên tùy chỉnh. Không gán đơn vị hay ý nghĩa phân tích cho loại mục tiêu này.
+- Migration `supabase/migrations/202612020124_custom_named_targets.sql` mở rộng validate RPC `submit_entry` cho metric `custom:<tên>` và bỏ giới hạn 100 chỉ với mục tiêu tùy chỉnh; metric hiện có vẫn giữ quy tắc cũ. Không áp migration lên cloud.
+- Kiểm tra: `npm run typecheck` đạt. `npm run lint`, `npm test`, `npm run build` đang chạy/chưa có kết quả xác nhận ở thời điểm ghi checkpoint; `git diff --check` cần chạy lại sau dọn định dạng EOF. Chưa kiểm tra migration bằng PostgreSQL/PGlite hoặc UAT.
+- Còn lại: chạy migration trước frontend khi phát hành; xác nhận với owner đơn vị và cách dùng mục tiêu tùy chỉnh trong dashboard/báo cáo nếu cần đưa vào tính toán.
