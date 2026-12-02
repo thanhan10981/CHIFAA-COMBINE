@@ -17,3 +17,4 @@
 .payroll-workspace .entry-data th:nth-child(8),.payroll-workspace .entry-data td:nth-child(8){min-width:82px}
 .payroll-workspace .entry-data th:nth-child(9),.payroll-workspace .entry-data td:nth-child(9){min-width:90px}
 .payroll-workspace .entry-data th:nth-child(10),.payroll-workspace .entry-data td:nth-child(10){min-width:130px}
+.receivable-note-cell{white-space:normal;min-width:220px;max-width:340px;line-height:1.45}

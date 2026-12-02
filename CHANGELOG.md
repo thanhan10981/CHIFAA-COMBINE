@@ -1,3 +1,10 @@
+## 2026-12-02 — Nội dung công nợ và đối chiếu đơn trả hàng (KH-04/KH-05/KH-09)
+
+- Thêm ô nội dung bắt buộc khi lập phải thu hoặc phải trả; nội dung phải dài ít nhất 3 ký tự và được lưu cùng khoản công nợ để xem lại. Danh sách công nợ hiển thị nội dung này.
+- Với khoản phải thu có liên kết chứng từ trả hàng, hiển thị `Trả hàng · Đơn <mã 8 ký tự> · ngày YYYY-MM-DD`; mã đơn dùng cùng quy ước mã trên hóa đơn. Ngày và đơn lấy từ order return đã liên kết với khoản điều chỉnh/áp dụng tín dụng, không suy diễn số tiền.
+- Files: migration `202612020125_receivable_descriptions.sql`, `web/features/entry/entry-workspace.tsx`, generated DB types, `web/tests/connected-entry.test.ts`.
+- Bằng chứng: test PGlite công nợ 11/11, `npm run typecheck`, `npm run lint`, `npm run build`, `git diff --check` đạt. Workflow suite vẫn có lỗi đã biết không thuộc task tại `workflows.test.ts:139` (kỳ vọng 9.000, nhận 8.500); test riêng mới cho công nợ/trả hàng đạt.
+- Chưa áp migration lên Supabase/cloud hoặc deploy. Cần phát hành migration và frontend cùng nhau trong môi trường được phép để dùng nội dung mới.
 ## 2026-12-02 — Sổ ki-ốt: tổng số lượng theo đơn vị, bổ sung bán điểm bán và sửa in bill
 
 - Nguồn bán của sổ ngày gồm giao dịch POS ki-ốt và phiếu bán đã chốt ở điểm bán nhận tồn ki-ốt; tránh cộng trùng chứng từ POS liên kết. Tiền bán lấy doanh thu thuần snapshot.

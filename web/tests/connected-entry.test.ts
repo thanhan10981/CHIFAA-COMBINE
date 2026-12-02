@@ -19,6 +19,24 @@ test('KH-05 sale100/80/10/10 prices on server creates debt; receipt reduces debt
  await submit('sale','2026-11-18',{store_id:store,lines:[{product_id:product,delivered:'100',sold:'80',returned:'10',store_borne:'10'}]},sale.journal_id as string);assert.equal((await workspace('cash')).options.balances[0].balance_vnd,'0');
  assert.equal((await workspace('sales')).rows.length,1);
 });
+test('KH-05 manual receivables retain and display their entered description',async()=>{
+ await assert.rejects(submit('debt','2026-11-18',{store_id:store,amount:'42000',due_on:'',note:'  '}),/INVALID_DEBT_NOTE/);
+ const saved=await submit('debt','2026-11-18',{store_id:store,amount:'42000',due_on:'',note:'Thu tiền hàng giao bổ sung'});
+ const row=(await workspace('receivables')).rows.find(item=>item.id===saved.id);
+ assert.equal(row?.note,'Thu tiền hàng giao bổ sung');
+});
+test('KH-04/05 receivable description identifies linked returned order and return date',async()=>{
+ const debt=await submit('debt','2026-11-18',{store_id:store,amount:'42000',due_on:'',note:'Công nợ kiểm tra trả hàng'});
+ const order=randomUUID(),delivery=randomUUID(),deliveryItem=randomUUID(),support=randomUUID(),supportLine=randomUUID();
+ await db.query("insert into customer_orders(id,store_id,customer_id,delivery_date,shift,status) values($1,$2,$3,'2026-11-18','AM','fulfilled')",[order,store,identities.a]);
+ await db.query("insert into deliveries(id,order_id,store_id,delivery_date,status) values($1,$2,$3,'2026-11-18','posted')",[delivery,order,store]);
+ await db.query('insert into delivery_items(id,delivery_id,product_id,quantity) values($1,$2,$3,1)',[deliveryItem,delivery,product]);
+ await db.query("insert into order_return_supports(id,delivery_id,returned_on,reason,status,disposition) values($1,$2,'2026-11-17','Hàng trả kiểm tra','posted','returned')",[support,delivery]);
+ await db.query('insert into order_return_support_lines(id,support_id,delivery_item_id,quantity,support_unit_price_vnd,support_amount_vnd) values($1,$2,$3,1,12000,12000)',[supportLine,support,deliveryItem]);
+ await db.query('insert into order_return_credit_applications(support_line_id,receivable_id,amount_vnd) values($1,$2,12000)',[supportLine,debt.id]);
+ const row=(await workspace('receivables')).rows.find(item=>item.id===debt.id);
+ assert.match(String(row?.note),new RegExp(`Trả hàng · Đơn ${order.slice(0,8).toUpperCase()} · ngày 2026-11-17`));
+});
 test('KH-02/09 overnight8hours, correction replaces shift; daily/month allowances counted once, payroll posts without paying twice',async()=>{
  const a={employee_id:employee,starts_at:'2026-11-17T23:00:00+07:00',ends_at:'2026-11-18T07:00:00+07:00',break_minutes:'0',daily:'10000',support:'5000',advance:'0',deduction:'0'};
  const original=await submit('attendance','2026-11-17',a);assert.equal(original.hours,'8.0000000000000000');
