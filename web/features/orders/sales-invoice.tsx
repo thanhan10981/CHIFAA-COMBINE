@@ -73,7 +73,7 @@ export function invoiceMoneyWords(value:string){
  return result[0].toUpperCase()+result.slice(1);
 }
 
-export function SalesInvoice({order,lines,payment,oldDeductionVnd='0',documentTitle='HÓA ĐƠN BÁN HÀNG',documentDate,documentNotice}:{order:{id:string;delivery_date:string;store_name:string|null;guest_name:string|null;guest_phone?:string|null;guest_address:string|null;note:string|null};lines:readonly InvoiceLine[];payment?:InvoicePaymentQr|null;oldDeductionVnd?:string;documentTitle?:string;documentDate?:string;documentNotice?:string}){
+export function SalesInvoice({order,lines,payment,oldDeductionVnd='0',storeCreditRequested=false,documentTitle='HÓA ĐƠN BÁN HÀNG',documentDate,documentNotice}:{order:{id:string;delivery_date:string;store_name:string|null;guest_name:string|null;guest_phone?:string|null;guest_address:string|null;note:string|null};lines:readonly InvoiceLine[];payment?:InvoicePaymentQr|null;oldDeductionVnd?:string;storeCreditRequested?:boolean;documentTitle?:string;documentDate?:string;documentNotice?:string}){
  const rows=invoiceRows(lines),mainLines=lines.filter(line=>!isWholeRollCode(codeOf(line))),mainAmounts=invoiceAmounts(mainLines),amounts=invoiceAmounts(lines);
  const payable=invoicePayable(lines,oldDeductionVnd);
  const rates=[...new Set(['0.15','0.17',...amounts.discounts.map(discount=>discount.rate)])];
@@ -94,7 +94,8 @@ export function SalesInvoice({order,lines,payment,oldDeductionVnd='0',documentTi
     {rates.map(rate=>{const discount=amounts.discounts.find(item=>item.rate===rate);return <tr key={rate}><th colSpan={5}>CK thương mại {formatNumber(new Decimal(rate).mul(100).toString())}%</th><td>{discount?formatVnd(discount.amount):''}</td></tr>;})}
     {rows.whole.map(row=>renderRow(row))}
     {BigInt(oldDeductionVnd||'0')>0n&&<tr className="sales-invoice-deduction"><th colSpan={5}>Trừ tiền đơn cũ</th><td>−{formatVnd(oldDeductionVnd)}</td></tr>}
-    <tr className="sales-invoice-total"><th colSpan={5}>Tổng tiền thanh toán</th><td>{formatVnd(payable)}</td></tr>
+    <tr className="sales-invoice-total"><th colSpan={5}>{storeCreditRequested?'Tổng tiền ghi nợ':'Tổng tiền thanh toán'}</th><td>{formatVnd(payable)}</td></tr>
+    {storeCreditRequested&&<tr className="sales-invoice-deduction"><th colSpan={5}>Hình thức thanh toán</th><td>Công nợ điểm bán</td></tr>}
    </tbody>
   </table>
   <div className="sales-invoice-words">(Viết bằng chữ): {invoiceMoneyWords(payable)}.</div>

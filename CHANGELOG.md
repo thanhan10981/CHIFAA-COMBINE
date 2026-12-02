@@ -1,3 +1,11 @@
+## 2026-12-02 — Chọn công nợ điểm bán ngay khi duyệt đơn (KH-05/KH-12)
+
+- Cửa sổ duyệt đơn cho phép chọn ghi nợ cho điểm bán đã gắn với đơn. Lựa chọn được lưu trên đơn qua RPC có quyền, version và idempotency; đơn khách công khai cần gán điểm bán trước khi duyệt.
+- Khi xác nhận giao, máy chủ bắt buộc dùng hình thức công nợ nếu đơn đã chọn ghi nợ. Khoản phải thu vẫn chỉ phát sinh theo doanh thu giao thực tế và được gắn với `store_id` của đơn; đơn chưa giao chưa tạo số dư công nợ.
+- Bill hiển thị “Tổng tiền ghi nợ” và “Công nợ điểm bán”, không tạo QR thanh toán cho đơn ghi nợ. Thêm kiểm thử PGlite cho lựa chọn, retry, liên kết điểm bán và chặn chốt thu tiền.
+- Kiểm tra: sinh DB types, typecheck, lint, build đạt; full suite 272/274. Hai lỗi độc lập đã biết: `entry-compact.test.ts` dùng nội dung công nợ thiếu độ dài sau migration 125; `workflows.test.ts` kỳ vọng 9.000 nhưng nhận 8.500.
+- Chưa áp migration `202612020126_store_order_credit_choice.sql` lên Supabase/cloud hoặc deploy; cần phát hành migration và frontend cùng nhau.
+
 ## 2026-12-02 — Nội dung công nợ và đối chiếu đơn trả hàng (KH-04/KH-05/KH-09)
 
 - Thêm ô nội dung bắt buộc khi lập phải thu hoặc phải trả; nội dung phải dài ít nhất 3 ký tự và được lưu cùng khoản công nợ để xem lại. Danh sách công nợ hiển thị nội dung này.

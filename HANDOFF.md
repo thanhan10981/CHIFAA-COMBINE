@@ -1,3 +1,11 @@
+## 2026-12-02 — Chọn công nợ điểm bán khi duyệt đơn (KH-05/KH-12)
+
+- Cửa sổ xem/duyệt đơn có lựa chọn “Ghi nợ cho điểm bán khi giao”. RPC `review_order_with_credit` lưu lựa chọn có quyền duyệt, khóa version và idempotency; với đơn khách công khai, điểm bán tiếp nhận phải được xác nhận trước.
+- Bill in rõ “Tổng tiền ghi nợ / Công nợ điểm bán”, bỏ QR thu tiền. Khi chốt giao, RPC từ chối hình thức tiền mặt/chuyển khoản nếu đơn đã chọn ghi nợ. Bút toán phải thu chỉ được tạo theo doanh thu thực tế lúc giao; công nợ liên kết với điểm bán `customer_orders.store_id`. Lựa chọn không tạo số dư trước khi giao và không ghi đúp với bước chốt giao.
+- Files: `supabase/migrations/202612020126_store_order_credit_choice.sql`, `web/features/orders/review-orders.tsx`, `web/features/orders/sales-invoice.tsx`, generated DB types, `web/tests/workflows.test.ts`.
+- Bằng chứng: sinh DB types, typecheck, lint, production build đạt; test mới PGlite xác nhận chọn công nợ, retry idempotent, trả đúng điểm bán và chặn chốt thu tiền. Full suite 272/274; hai lỗi không thuộc task: `entry-compact.test.ts` gửi nội dung phải trả thiếu 3 ký tự theo validation migration 125; `workflows.test.ts` kỳ vọng 9.000, nhận 8.500 (đã có từ checkpoint trước).
+- Chưa áp migration lên Supabase/cloud, chưa deploy hoặc UAT tài khoản thật. Cần phát hành migration và frontend cùng nhau để kích hoạt luồng.
+
 ## 2026-12-02 — Nội dung công nợ và đối chiếu đơn trả hàng (KH-04/KH-05/KH-09)
 
 - Thêm ô nội dung bắt buộc khi lập phải thu hoặc phải trả; nội dung phải dài ít nhất 3 ký tự và được lưu cùng khoản công nợ để xem lại. Danh sách công nợ hiển thị nội dung này.

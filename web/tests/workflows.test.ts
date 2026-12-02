@@ -12,6 +12,20 @@ before(async()=>{
  for(const [id,code,user] of [[ids.storeA,'STORE-A',identities.a],[ids.storeB,'STORE-B',identities.b]]){await db.query('insert into stores(id,code,name) values($1,$2,$2)',[id,code]);await db.query('insert into store_users(store_id,user_id) values($1,$2)',[id,user]);await db.query("insert into store_product_prices(store_id,product_id,price_vnd,effective_from) values($1,$2,$3,'2020-01-01')",[id,ids.product,code==='STORE-A'?15000:17000]);}
 });after(async()=>{await db?.close();});
 
+test('approval can mark a store order for credit and server requires receivable settlement',async()=>{
+ const date=(await db.query<{date:string}>("select ((now() at time zone 'Asia/Ho_Chi_Minh')::date+1)::text date")).rows[0].date;
+ const submitted=(await rpc('submit_order',[ids.storeA,date,'AM',[{product_id:ids.product,quantity:1}],'Credit choice fixture',randomUUID()],identities.a)).rows[0].result as {order_id:string};
+ const reviewKey=randomUUID(),review=()=>rpc('review_order_with_credit',[submitted.order_id,1,ids.storeA,true,true,'',reviewKey]);
+ const result=(await review()).rows[0].result as {status:string;store_credit_requested:boolean};
+ assert.equal(result.store_credit_requested,true);assert.deepEqual((await review()).rows[0].result,result);
+ assert.equal((await db.query<{requested:boolean;status:string}>('select store_credit_requested requested,status from customer_orders where id=$1',[submitted.order_id])).rows[0].requested,true);
+ const cash=String((await db.query<{id:string}>("insert into bank_accounts(code,name,kind) values('CREDIT-GUARD','Credit guard fixture','cash') returning id")).rows[0].id);
+ const approvedVersion=Number((await db.query<{version:string}>('select version from customer_orders where id=$1',[submitted.order_id])).rows[0].version);
+ await assert.rejects(()=>rpc('fulfill_order_delivery_settle',[submitted.order_id,approvedVersion,'cash',cash,1,randomUUID()]),/STORE_CREDIT_REQUIRED/);
+ const detail=(await rpc('order_delivery_detail',[submitted.order_id])).rows[0].result as {store_credit_requested:boolean;store_name:string};
+ assert.equal(detail.store_credit_requested,true);assert.equal(detail.store_name,'STORE-A');
+});
+
 test('count worksheet pages with a string version and rejects missing tokens or non-finite counts atomically',async()=>{
  const snapshot=(await rpc('stock_count_snapshot',[ids.warehouse,'2026-11-17','RICE',0])).rows[0].result;
  assert.equal(typeof snapshot.inventory_version,'string');
