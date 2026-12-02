@@ -6,6 +6,7 @@ import type {PGlite} from '@electric-sql/pglite';
 import {database,asUser,identities} from './database-fixture';
 import {extractDraftEntry,buildEntrySourceImport} from '../lib/deploy/draft-entry-source';
 import {buildEntryUpdate} from '../lib/deploy/entry-update';
+import {normalizeNumericInput} from '../lib/number-input';
 let db:PGlite;const employee=randomUUID(),store=randomUUID(),product=randomUUID(),account=randomUUID();
 type R=Record<string,unknown>;const submit=(action:string,date:string,input:R,previous:string|null=null,key=randomUUID(),user=identities.admin)=>asUser(db,user,async()=>(await db.query<{r:R}>('select public.submit_entry($1,$2,$3,$4,$5) r',[action,date,{note:'Synthetic evidence only',...input},previous,key])).rows[0].r);
 const workspace=(module:string,date='2026-11-18',user=identities.admin)=>asUser(db,user,async()=>(await db.query<{r:{rows:R[];options:Record<string,R[]>;payroll_version?:string;history:R[];sources:R[]}}>('select public.entry_workspace($1,$2) r',[module,date])).rows[0].r);
@@ -47,6 +48,12 @@ test('KH-06 custom named target saves values above 100, revisions keep history a
  const revised=await save('Điện nước','275',String(first.journal_id));assert.ok(revised.journal_id);
  assert.equal((await workspace('targets','2026-12-01')).rows.find(row=>row.metric==='custom:Điện nước')?.value,'275.000000');
  const key=randomUUID();const once=await save('Chi phí khác','12.5',null,key);const replay=await save('Chi phí khác','12.5',null,key);assert.deepEqual(replay,once);
+});
+test('Vietnamese numeric input strips thousands separators and preserves decimal values',()=>{
+ assert.equal(normalizeNumericInput('10.000.000'),'10000000');
+ assert.equal(normalizeNumericInput('32,2'),'32.2');
+ assert.equal(normalizeNumericInput('1.234,56'),'1234.56');
+ assert.equal(normalizeNumericInput('1.25'),'1.25');
 });
 test('source literals parsed without executing code; private import replay does not create operational money',async()=>{
  const html=`<script>globalThis.__EXECUTED=true; const materials=[{id:'SYN',stock:null,stockRaw:'#N/A'}];const stores=[];const dishes=[];const employees=[];const v9DefaultPlans={targets:{foodCost:32.2},months:[{month:'2026-11',revenue:null}]};const v9InitialLoans=[{id:'SYN-L',lender:'Synthetic lender',principal:100,date:'2026-11-01'}];const v9LegacyCash=[{date:'01/10/2026',amount:123,group:'?'}];const v9CashCats=[];const V14_NEW_TARGETS={returnRate:null};</script>`;

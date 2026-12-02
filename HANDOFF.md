@@ -1941,3 +1941,9 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Thay migration regex bằng `save_custom_target(...)`; không sửa `submit_entry`. Quyền targets:view/create/approve (và edit khi sửa), kỳ mở, `p_previous`, advisory lock, idempotency, `entry_journal`, `target_periods` và `targets` được xử lý trong một transaction. UI chuyển mục tiêu custom đến RPC này; mục tiêu chuẩn vẫn giữ luồng cũ.
 - Bằng chứng cục bộ: `tests/connected-entry.test.ts` đạt 8/8 với PGlite; case mới xác nhận giá trị 250, sửa thành 275 qua tham chiếu, từ chối sửa không có `p_previous`, replay cùng key trả cùng kết quả. `npm run typecheck` đạt; `npm run lint` hoàn tất không báo lỗi; `npm run build` đạt sau khi chạy ngoài sandbox do worker báo EPERM; `git diff --check` đạt.
 - Chưa áp migration lên Supabase/cloud hoặc deploy. Chưa UAT bằng tài khoản thật. Database trong ảnh trước đó có nhãn Production; không chạy SQL tại đó.
+
+## 2026-12-02 — Sửa lỗi nhập mục tiêu tùy chỉnh (KH-06)
+
+- Ảnh form cho thấy giá trị nhập `10.000.000`. Chuẩn hóa số trước khi gửi: dấu chấm nhóm hàng nghìn được bỏ, dấu phẩy thập phân đổi thành dấu chấm; `10.000.000` → `10000000`, `32,2` → `32.2`. Thông báo lỗi mục tiêu nay nêu định dạng/ quyền/ kỳ; lỗi PostgREST `PGRST202` báo rõ RPC chưa có trên database.
+- Bằng chứng: typecheck và lint đạt; `connected-entry.test.ts` 9/9 (PGlite), có kiểm tra số nhóm hàng nghìn, dấu phẩy thập phân, thập phân dùng dấu chấm; build đang chạy ở thời điểm ghi. Chưa UAT trên Supabase.
+- Do migration trước đó không chạy thành công, nhiều khả năng database chưa có `save_custom_target`; cần áp migration 124 bản RPC riêng lên project DEV rồi phát hành frontend tương ứng. Không chạy trên môi trường Production từ ảnh trước.
