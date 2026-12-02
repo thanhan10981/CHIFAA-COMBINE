@@ -39,6 +39,15 @@ test('KH-06/09 target revisions require prior ID; live permissions and closed pe
  await assert.rejects(workspace('payroll','2026-11-18',identities.a),/FORBIDDEN/);await assert.rejects(submit('cash','2026-11-18',{account_id:account,category:'capital',amount:'100'},null,randomUUID(),identities.a),/FORBIDDEN/);
  await db.exec("insert into accounting_periods(starts_on,ends_on,status) values('2027-01-01','2027-01-31','closed')");await assert.rejects(submit('expense','2027-01-05',{account_id:account,category:'fixed',amount:'100'}),/PERIOD_CLOSED/);
 });
+test('KH-06 custom named target saves values above 100, revisions keep history and replay is idempotent',async()=>{
+ const save=(p_name:string,p_value:string,p_previous:string|null=null,p_key=randomUUID())=>asUser(db,identities.admin,async()=>(await db.query<{r:R}>("select public.save_custom_target('2026-12-01',$1,$2,'Synthetic custom target',$3,$4) r",[p_name,p_value,p_previous,p_key])).rows[0].r);
+ const first=await save('Điện nước','250');assert.ok(first.journal_id);
+ const rows=await workspace('targets','2026-12-01');assert.ok(rows.rows.some(row=>row.metric==='custom:Điện nước'&&row.value==='250.000000'));
+ await assert.rejects(save('Điện nước','275'),/VERSION_CONFLICT/);
+ const revised=await save('Điện nước','275',String(first.journal_id));assert.ok(revised.journal_id);
+ assert.equal((await workspace('targets','2026-12-01')).rows.find(row=>row.metric==='custom:Điện nước')?.value,'275.000000');
+ const key=randomUUID();const once=await save('Chi phí khác','12.5',null,key);const replay=await save('Chi phí khác','12.5',null,key);assert.deepEqual(replay,once);
+});
 test('source literals parsed without executing code; private import replay does not create operational money',async()=>{
  const html=`<script>globalThis.__EXECUTED=true; const materials=[{id:'SYN',stock:null,stockRaw:'#N/A'}];const stores=[];const dishes=[];const employees=[];const v9DefaultPlans={targets:{foodCost:32.2},months:[{month:'2026-11',revenue:null}]};const v9InitialLoans=[{id:'SYN-L',lender:'Synthetic lender',principal:100,date:'2026-11-01'}];const v9LegacyCash=[{date:'01/10/2026',amount:123,group:'?'}];const v9CashCats=[];const V14_NEW_TARGETS={returnRate:null};</script>`;
  const source=extractDraftEntry(html),archive=buildEntrySourceImport(source);assert.equal((globalThis as R).__EXECUTED,undefined);const count=(await db.query('select count(*) n from cash_ledger')).rows;await db.exec(archive.sql);await db.exec(archive.sql);assert.deepEqual((await db.query('select count(*) n from cash_ledger')).rows,count);assert.deepEqual((await workspace('cash')).sources,[]);assert.deepEqual((await workspace('payroll')).sources,[]);assert.equal((await db.query<{n:number}>('select count(*) n from private.entry_source_rows')).rows[0].n,archive.rows.length);

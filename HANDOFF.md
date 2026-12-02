@@ -1923,3 +1923,21 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Migration `supabase/migrations/202612020124_custom_named_targets.sql` mở rộng validate RPC `submit_entry` cho metric `custom:<tên>` và bỏ giới hạn 100 chỉ với mục tiêu tùy chỉnh; metric hiện có vẫn giữ quy tắc cũ. Không áp migration lên cloud.
 - Kiểm tra: `npm run typecheck` đạt. `npm run lint`, `npm test`, `npm run build` đang chạy/chưa có kết quả xác nhận ở thời điểm ghi checkpoint; `git diff --check` cần chạy lại sau dọn định dạng EOF. Chưa kiểm tra migration bằng PostgreSQL/PGlite hoặc UAT.
 - Còn lại: chạy migration trước frontend khi phát hành; xác nhận với owner đơn vị và cách dùng mục tiêu tùy chỉnh trong dashboard/báo cáo nếu cần đưa vào tính toán.
+
+## 2026-12-02 — Sửa migration mục tiêu tùy chỉnh sau lỗi source match (KH-06)
+
+- Ảnh SQL Editor cho thấy migration `202612020124_custom_named_targets.sql` dừng tại `TARGET_FUNCTION_SOURCE_MISMATCH`: phép dò chuỗi đầy đủ phụ thuộc khoảng trắng/định dạng thân hàm `submit_entry`. Đã thay bằng tìm điều kiện có regex, báo riêng nếu không tìm thấy từng điều kiện, và không dựa trên whitespace cố định.
+- Chưa chạy SQL trên database trong ảnh (đang gắn nhãn `main / PRODUCTION`). Migration cập nhật file vẫn cần được chạy/kiểm chứng bởi owner theo quy trình cloud; chưa xác nhận có phiên bản hàm `submit_entry` tương thích trên DB.
+- Bằng chứng hiện có: diff xem xét; test suite đã khởi chạy nhưng chưa thu được kết quả trong checkpoint này. Chưa xác minh SQL bằng PGlite. Nếu database báo `TARGET_METRIC_CHECK_NOT_FOUND` hoặc `TARGET_VALUE_LIMIT_CHECK_NOT_FOUND`, cần lấy định nghĩa hiện tại của `submit_entry` để soạn migration khớp phiên bản đã deploy.
+
+## Cập nhật 2026-12-02 — Thay cách lưu mục tiêu tùy chỉnh sau lỗi dò hàm lần hai (KH-06)
+
+- Ảnh lỗi tiếp theo xác nhận regex không tìm thấy điều kiện trong định nghĩa `submit_entry` của DB. Đã bỏ hoàn toàn việc đọc/viết lại thân hàm đó. Migration 124 hiện tạo RPC riêng `save_custom_target`, dùng xác thực quyền, khóa kỳ, kiểm tra lịch sử `p_previous`, advisory lock, idempotency key, audit qua `entry_journal`, cùng lưu vào `target_periods`/`targets` trong một transaction.
+- Frontend chỉ gọi RPC mới với mục tiêu tùy chỉnh; mục tiêu chuẩn tiếp tục dùng `submit_entry`. Hỗ trợ mở sửa mục tiêu tùy chỉnh đã lưu. Thêm test cho mục tiêu >100, sửa có tham chiếu, chống gửi trùng.
+- Bằng chứng: `npm run typecheck` đạt. Test mục tiêu riêng chưa chạy được trong sandbox do Node/esbuild báo `spawn EPERM`; lint đang chạy, chưa có kết quả xác nhận. Chưa kiểm thử SQL/PGlite, chưa áp migration cloud. Không chạy trên `main / PRODUCTION`.
+
+## Xác nhận 2026-12-02 — RPC mục tiêu tùy chỉnh độc lập (KH-06)
+
+- Thay migration regex bằng `save_custom_target(...)`; không sửa `submit_entry`. Quyền targets:view/create/approve (và edit khi sửa), kỳ mở, `p_previous`, advisory lock, idempotency, `entry_journal`, `target_periods` và `targets` được xử lý trong một transaction. UI chuyển mục tiêu custom đến RPC này; mục tiêu chuẩn vẫn giữ luồng cũ.
+- Bằng chứng cục bộ: `tests/connected-entry.test.ts` đạt 8/8 với PGlite; case mới xác nhận giá trị 250, sửa thành 275 qua tham chiếu, từ chối sửa không có `p_previous`, replay cùng key trả cùng kết quả. `npm run typecheck` đạt; `npm run lint` hoàn tất không báo lỗi; `npm run build` đạt sau khi chạy ngoài sandbox do worker báo EPERM; `git diff --check` đạt.
+- Chưa áp migration lên Supabase/cloud hoặc deploy. Chưa UAT bằng tài khoản thật. Database trong ảnh trước đó có nhãn Production; không chạy SQL tại đó.
