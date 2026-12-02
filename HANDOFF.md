@@ -1882,3 +1882,16 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Migration `202612010121_kiosk_daily_product_summary.sql`; RPC chỉ đọc và kiểm tra quyền Ki-ốt, Món bán, Điểm bán, Hàng trả.
 - Kiểm tra: sinh DB types (105 bảng/125 RPC), typecheck, lint, production build và test `kiosk-workflow.test.ts` 8/8 đạt, gồm đơn đầu tiên + ca sáng/chiều/chưa rõ ca trên PostgreSQL nhúng; `git diff --check` đạt.
 - Chưa áp migration lên Supabase/cloud, chưa kiểm chứng dữ liệu live hoặc deploy. Cần áp migration 121 cùng frontend trước khi nghiệm thu trên dự án thật.
+
+## 2026-12-02 — Sửa lỗi trang Thu hồi & ki-ốt khi phiếu nguồn đổi phiên bản (KH-04/KH-05/KH-10)
+
+- Nguyên nhân: `kiosk_report` kiểm tra snapshot dòng bán trên mọi lô. Lô tự nhận từ giao hàng cũng giữ tham chiếu dòng bán, nên chỉnh sửa dòng nguồn hợp lệ khiến toàn báo cáo ném `KIOSK_SOURCE_CHANGED`; guard thao tác xuất/bán cũng áp nhầm kiểm tra đó.
+- Migration tiến `202612010122_kiosk_delivery_lot_source_guard.sql` chỉ giữ kiểm tra snapshot cho lô thu hồi; lô `delivery` được bảo vệ qua trạng thái/quan hệ phiếu giao và đơn hoàn tất. Áp dụng cùng phạm vi cho báo cáo, bán/điều chỉnh lô và xuất kho; không cập nhật/xóa chứng từ hoặc tồn live.
+- Kiểm tra: `kiosk-workflow.test.ts` 8/8 (gồm lô giao vẫn hiển thị và cho xuất/bán sau khi dòng bán đổi phiên bản; lô thu hồi cũ vẫn chặn xung đột), typecheck, lint và production build đạt.
+- Chưa áp migration Supabase/cloud hoặc deploy; cần phát hành migration 122 cùng phiên bản frontend hiện hành để sửa trang live.
+
+## 2026-12-02 — Gỡ thẻ Tồn thực nhận tại ki-ốt theo yêu cầu giao diện (KH-04/KH-10)
+
+- Gỡ thẻ/bảng tồn thực nhận khỏi trang Thu hồi & ki-ốt theo ảnh người dùng gửi; giữ bộ lọc ngày, sổ tổng hợp bán hàng hằng ngày, danh sách đơn giao và xử lý phiếu thu hồi. Bỏ phân trang riêng của thẻ đã gỡ; RPC vẫn nhận offset tồn bằng 0.
+- Kiểm tra mục tiêu: typecheck, lint, kiosk workflow PGlite và production build; chưa phát hành/deploy.
+- Lưu ý chức năng: các nút xuất/bán/hoàn tác nhận vốn nằm trong thẻ tồn không còn hiển thị trên trang này sau khi gỡ thẻ.

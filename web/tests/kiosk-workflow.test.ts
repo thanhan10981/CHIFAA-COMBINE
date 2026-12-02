@@ -107,6 +107,11 @@ test('a completed order delivery to the configured kiosk is automatically counte
  assert.equal(reportAfter.inventory.find(row=>row.id===lot)?.balance,'94.000000');
  assert.equal(reportAfter.delivery_sources?.length,0);
  await assert.rejects(()=>receiveDelivery(delivery,ids.warehouse,[{delivery_item_id:deliveryItem,quantity:'7'}]),/KIOSK_DELIVERY_ALREADY_RECEIVED/);
+ await db.query('update sales_lines set price_vnd=31 where id=$1',[line]);
+ assert.equal((await report()).inventory.find(row=>row.id===lot)?.balance,'94.000000');
+ const issue=await issueAction('issue',lot,1,{quantity:'1',note:'Điều chuyển thử nghiệm'});
+ assert.equal((await report()).inventory.find(row=>row.id===lot)?.issued,'1.000000');
+ await issueAction('reverse',String(issue.issue_id),1,{note:'Hoàn tác điều chuyển thử nghiệm'},randomUUID(),'2026-11-19');
  const policy=randomUUID();await db.query("insert into store_discount_policies(id,store_id,effective_from,common_rate,enabled,note,evidence) values($1,$2,'2026-11-19',0.15,true,'Kiosk test discount','Verified kiosk test discount')",[policy,ids.destination]);await db.query('insert into store_discount_policy_items(policy_id,product_id,eligible) values($1,$2,true)',[policy,ids.product]);
  const sold=await action('sell',lot,1,{quantity:'2',cash_vnd:'0',bank_vnd:'0',store_id:ids.destination},randomUUID(),identities.admin,'2026-11-19');
  assert.equal(sold.revenue_vnd,'43');assert.equal(sold.discount_rate,'0.150000');

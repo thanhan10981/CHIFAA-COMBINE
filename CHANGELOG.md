@@ -1255,3 +1255,14 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - Thẻ trước đây ghi “Tiền mặt + ngân hàng cuối kỳ” nay cộng các khoản tiền mặt/chuyển khoản đã thu, được phân bổ vào chứng từ bán hàng đã chốt trong tháng đến ngày xem. Số dư thực tế trên sổ quỹ vẫn là chỉ tiêu riêng.
 - Thêm `order_cash_bank_vnd` vào RPC `dashboard_summary`; yêu cầu quyền đọc thanh toán, công nợ, bán hàng và kiosk để tránh trả tổng một phần. Chưa áp SQL cloud hoặc deploy.
+
+## 2026-12-02 — Kiosk report source guard for completed delivery lots (KH-04/KH-05/KH-10)
+
+- Fixed `KIOSK_SOURCE_CHANGED` on the kiosk page when an auto-received delivery lot references a sales line whose version later changes. Return-origin lots keep the existing snapshot conflict guard; delivery-origin lots rely on their posted delivery/order linkage.
+- Added migration `202612010122_kiosk_delivery_lot_source_guard.sql` to update report, kiosk sale/receipt actions, and stock issue guards. No cloud SQL or live business data was changed.
+- Verified kiosk workflow tests 8/8, typecheck, lint, and production build. Migration remains unapplied to Supabase/cloud and the site has not been deployed.
+
+## 2026-12-02 — Remove the kiosk received-stock card (KH-04/KH-10)
+
+- Removed the “Tồn thực nhận tại ki-ốt” card shown in the user screenshot. Daily product summary, delivery receipt actions, and return processing remain on the page. Removed the card's separate pagination state.
+- The issue/sell/undo-receipt buttons that were inside that card are no longer shown on this page. No database or live data changes.
