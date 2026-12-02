@@ -1,3 +1,7 @@
+## 2026-12-02 — Tổng lượng hàng thu hồi tại Ki-ốt (KH-04/KH-05/KH-10)
+
+- Hiển thị tổng đã thực nhận theo khoảng ngày, lấy toàn kỳ từ PostgreSQL và nhóm riêng theo đơn vị tính; loại phiếu đã hoàn tác.
+- Chưa áp migration cloud hoặc deploy.
 ## 2026-12-02 — Gộp công nợ cũ vào bill giao đơn kế tiếp (KH-05/KH-12)
 
 - Bill đơn kế tiếp hiển thị công nợ còn mở thành dòng riêng và cộng vào tổng thanh toán/QR.

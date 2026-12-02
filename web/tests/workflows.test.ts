@@ -153,6 +153,7 @@ test('KH-12 delivery settlement, next-order return credit, kiosk receipt and des
  assert.equal(kioskLot.status,'received');assert.ok(kioskLot.order_return_support_line_id);
  const returnHistoryReport=(await rpc('kiosk_report',[today,today,0,0])).rows[0].result as {return_history:{support_id:string;quantity:string;status:string;warehouse:string}[]};
  assert.ok(returnHistoryReport.return_history.some(row=>row.support_id===returned.support_id&&row.quantity==='1.000000'&&row.status==='received'&&row.warehouse==='Order return kiosk'));
+ const returnTotals=(await rpc('kiosk_return_quantity_totals',[today,today])).rows as {result:{unit:string;quantity:string}}[];assert.ok(returnTotals.some(row=>row.result.unit==='portion'&&row.result.quantity==='1.000000'));
  const kioskSale=(await rpc('kiosk_action',['sell',kioskLot.id,1,today,{note:'Bán lại hàng nhận hoàn',quantity:'0.5',price_vnd:'18000',cash_vnd:'0',bank_vnd:'0',store_id:ids.storeB},randomUUID()])).rows[0].result as {revenue_vnd:string;unpaid_vnd:string};
  assert.equal(kioskSale.revenue_vnd,'8500');assert.equal(kioskSale.unpaid_vnd,'8500');
  const kioskReport=(await rpc('kiosk_report',[today,today,0,0])).rows[0].result as {valuation:{sold_revenue_vnd:string;sold_cost_vnd:string|null;gross_profit_vnd:string|null;sold_cost_complete:boolean};inventory:{unit_cost_vnd:string|null;balance_cost_vnd:string|null}[];sales:{cost_vnd:string|null;gross_profit_vnd:string|null}[];return_history:{support_id:string;quantity:string;status:string;warehouse:string}[]};

@@ -1,3 +1,8 @@
+## 2026-12-02 — Tổng số lượng hàng thu hồi trên trang Ki-ốt (KH-04/KH-05/KH-10)
+
+- Thêm tổng lượng hàng đã thực nhận theo khoảng ngày đang lọc tại mục “Hàng thu hồi từ điểm bán”; truy vấn tổng bao gồm phiếu ki-ốt cũ và phiếu hỗ trợ thu hồi, tính trên toàn kỳ không phụ thuộc phân trang.
+- Tổng được nhóm theo đơn vị bán của món; chỉ tính phiếu đã thực nhận/còn hiệu lực, loại phiếu hoàn tác để không cộng nhầm đơn vị hoặc số lượng.
+- Kiểm tra: typecheck, lint và diff check đạt. Test suite tổng có lỗi sẵn ở luồng trả khoản vay/phải trả (`INVALID_DEBT_NOTE`); chạy riêng `workflows.test.ts` bị môi trường chặn `esbuild` (`spawn EPERM`). Build cũng bị `spawn EPERM`. Chưa áp migration cloud, deploy hoặc UAT.
 ## 2026-12-02 — Gộp công nợ cũ vào bill giao đơn kế tiếp (KH-05/KH-12)
 
 - Chi tiết đơn đọc số dư phải thu còn mở của cùng điểm bán từ ledger, xét điều chỉnh và phân bổ thu tiền tới ngày giao. Số nợ chỉ hiển thị với quyền xem công nợ. Bill in dòng riêng “Nợ còn từ đơn trước”; tổng bill và QR gồm nợ cũ cộng khoản phải thu của đơn hiện tại sau hỗ trợ hàng trả.
