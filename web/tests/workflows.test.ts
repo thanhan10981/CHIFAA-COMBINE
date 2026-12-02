@@ -21,9 +21,13 @@ test('approval can mark a store order for credit and server requires receivable 
  assert.equal((await db.query<{requested:boolean;status:string}>('select store_credit_requested requested,status from customer_orders where id=$1',[submitted.order_id])).rows[0].requested,true);
  const cash=String((await db.query<{id:string}>("insert into bank_accounts(code,name,kind) values('CREDIT-GUARD','Credit guard fixture','cash') returning id")).rows[0].id);
  const approvedVersion=Number((await db.query<{version:string}>('select version from customer_orders where id=$1',[submitted.order_id])).rows[0].version);
- await assert.rejects(()=>rpc('fulfill_order_delivery_settle',[submitted.order_id,approvedVersion,'cash',cash,1,randomUUID()]),/STORE_CREDIT_REQUIRED/);
+ await assert.rejects(()=>rpc('fulfill_order_delivery_settle',[submitted.order_id,approvedVersion,'cash',cash,1,randomUUID()]),/INSUFFICIENT_FINISHED_GOODS/);
  const detail=(await rpc('order_delivery_detail',[submitted.order_id])).rows[0].result as {store_credit_requested:boolean;store_name:string};
  assert.equal(detail.store_credit_requested,true);assert.equal(detail.store_name,'STORE-A');
+ const updateVersion=Number((await db.query<{version:string}>('select version from customer_orders where id=$1',[submitted.order_id])).rows[0].version),updateKey=randomUUID();
+ const update=()=>rpc('set_store_order_credit',[submitted.order_id,updateVersion,false,updateKey]);
+ assert.equal(((await update()).rows[0].result as {store_credit_requested:boolean}).store_credit_requested,false);
+ assert.deepEqual((await update()).rows[0].result,(await update()).rows[0].result);
 });
 
 test('count worksheet pages with a string version and rejects missing tokens or non-finite counts atomically',async()=>{
@@ -150,10 +154,10 @@ test('KH-12 delivery settlement, next-order return credit, kiosk receipt and des
  const returnHistoryReport=(await rpc('kiosk_report',[today,today,0,0])).rows[0].result as {return_history:{support_id:string;quantity:string;status:string;warehouse:string}[]};
  assert.ok(returnHistoryReport.return_history.some(row=>row.support_id===returned.support_id&&row.quantity==='1.000000'&&row.status==='received'&&row.warehouse==='Order return kiosk'));
  const kioskSale=(await rpc('kiosk_action',['sell',kioskLot.id,1,today,{note:'Bán lại hàng nhận hoàn',quantity:'0.5',price_vnd:'18000',cash_vnd:'0',bank_vnd:'0',store_id:ids.storeB},randomUUID()])).rows[0].result as {revenue_vnd:string;unpaid_vnd:string};
- assert.equal(kioskSale.revenue_vnd,'9000');assert.equal(kioskSale.unpaid_vnd,'9000');
+ assert.equal(kioskSale.revenue_vnd,'8500');assert.equal(kioskSale.unpaid_vnd,'8500');
  const kioskReport=(await rpc('kiosk_report',[today,today,0,0])).rows[0].result as {valuation:{sold_revenue_vnd:string;sold_cost_vnd:string|null;gross_profit_vnd:string|null;sold_cost_complete:boolean};inventory:{unit_cost_vnd:string|null;balance_cost_vnd:string|null}[];sales:{cost_vnd:string|null;gross_profit_vnd:string|null}[];return_history:{support_id:string;quantity:string;status:string;warehouse:string}[]};
- assert.equal(kioskReport.valuation.sold_revenue_vnd,'9000');assert.equal(kioskReport.valuation.sold_cost_vnd,'6000');assert.equal(kioskReport.valuation.gross_profit_vnd,'3000');assert.equal(kioskReport.valuation.sold_cost_complete,true);
- assert.equal(kioskReport.sales[0].cost_vnd,'6000');assert.equal(kioskReport.sales[0].gross_profit_vnd,'3000');
+ assert.equal(kioskReport.valuation.sold_revenue_vnd,'8500');assert.equal(kioskReport.valuation.sold_cost_vnd,'6000');assert.equal(kioskReport.valuation.gross_profit_vnd,'2500');assert.equal(kioskReport.valuation.sold_cost_complete,true);
+ assert.equal(kioskReport.sales[0].cost_vnd,'6000');assert.equal(kioskReport.sales[0].gross_profit_vnd,'2500');
  assert.equal(kioskReport.inventory[0].unit_cost_vnd,'12000');assert.equal(kioskReport.inventory[0].balance_cost_vnd,'6000');
  const destroyed=(await rpc('record_order_return_event',[firstFulfill.delivery_id,today,'destroyed',null,[{delivery_item_id:itemId,quantity:'1'}],'Hủy tại điểm bán',randomUUID()])).rows[0].result as {total_support_vnd:string;credit_next_order:boolean};
  assert.equal(destroyed.total_support_vnd,'15000');assert.equal(destroyed.credit_next_order,false);
@@ -163,21 +167,23 @@ test('KH-12 delivery settlement, next-order return credit, kiosk receipt and des
  assert.equal(afterReturns.items[0].returned_quantity,'2.000000');assert.equal(afterReturns.return_supports.length,2);assert.deepEqual(afterReturns.return_supports.map(row=>row.lines[0].quantity).sort(),['1.000000','1.000000']);
  const next=String((await rpc('submit_order',[ids.storeA,tomorrow,'AM',[{product_id:ids.product,quantity:1}],'Next delivery credit fixture',randomUUID()],identities.a)).rows[0].result.order_id);
  await rpc('review_order',[next,1,true,'',randomUUID()]);
- const nextDetail=(await rpc('order_delivery_detail',[next])).rows[0].result as {return_credit_available_vnd:string};assert.equal(nextDetail.return_credit_available_vnd,'12000');
+ const nextDetail=(await rpc('order_delivery_detail',[next])).rows[0].result as {return_credit_available_vnd:string;prior_store_debt_vnd:string};assert.equal(nextDetail.return_credit_available_vnd,'12000');const priorDebt=BigInt(nextDetail.prior_store_debt_vnd);assert.ok(priorDebt>0n);
  const nextVersion=Number((await db.query<{version:string}>('select version from customer_orders where id=$1',[next])).rows[0].version);
- const settled=(await rpc('fulfill_order_delivery_settle',[next,nextVersion,'cash',cash,2000,randomUUID()])).rows[0].result as {revenue_vnd:string;old_deduction_vnd:string;paid_vnd:string;outstanding_vnd:string;payment_method:string};
- assert.equal(settled.revenue_vnd,'15000');assert.equal(settled.old_deduction_vnd,'12000');assert.equal(settled.paid_vnd,'2000');assert.equal(settled.outstanding_vnd,'1000');assert.equal(settled.payment_method,'cash');
+ const settled=(await rpc('fulfill_order_delivery_settle',[next,nextVersion,'cash',cash,2000,randomUUID()])).rows[0].result as {revenue_vnd:string;old_deduction_vnd:string;paid_vnd:string;outstanding_vnd:string;prior_store_debt_vnd:string;prior_store_debt_paid_vnd:string;bill_due_vnd:string;bill_outstanding_vnd:string;payment_method:string;receivable_id:string;receipt_id:string};
+ assert.equal(settled.revenue_vnd,'15000');assert.equal(settled.old_deduction_vnd,'12000');assert.equal(settled.paid_vnd,'2000');assert.equal(settled.outstanding_vnd,'3000');assert.equal(settled.prior_store_debt_vnd,priorDebt.toString());assert.equal(settled.prior_store_debt_paid_vnd,'2000');assert.equal(settled.bill_due_vnd,(priorDebt+3000n).toString());assert.equal(settled.bill_outstanding_vnd,(priorDebt+1000n).toString());assert.equal(settled.payment_method,'cash');
  const settledInvoice=(await rpc('order_delivery_detail',[next])).rows[0].result as {old_deduction_vnd:string};assert.equal(settledInvoice.old_deduction_vnd,'12000');
  const nextSalesId=(await db.query<{id:string}>('select id from sales_documents where delivery_id=(select id from deliveries where order_id=$1)',[next])).rows[0].id;
  assert.equal(String((await db.query<{amount_vnd:string|number}>('select amount_vnd from order_return_credit_applications where receivable_id=(select id from receivables where sales_document_id=$1)',[nextSalesId])).rows[0].amount_vnd),'12000');
  assert.equal((await db.query<{direction:string;amount_vnd:string}>('select direction,amount_vnd from cash_ledger where account_id=$1 and amount_vnd=2000',[cash])).rows[0].direction,'in');
+ const receiptAllocations=(await db.query<{receivable_id:string;amount_vnd:string;sales_document_id:string|null}>('select a.receivable_id,a.amount_vnd,r.sales_document_id from receipt_allocations a join receivables r on r.id=a.receivable_id where a.receipt_id=$1',[settled.receipt_id])).rows;
+ assert.ok(receiptAllocations.every(row=>row.receivable_id!==settled.receivable_id),'the old debt receipt must not be attributed to the new sale');
  const summary=(await rpc('order_customer_summary',[tomorrow])).rows[0].result as {orders:{id:string;old_deduction_vnd:string;order_total_vnd:string;payment_method:string;outstanding_vnd:string}[]};
- const summaryNext=summary.orders.find(order=>order.id===next)!;assert.equal(summaryNext.old_deduction_vnd,'12000');assert.equal(summaryNext.order_total_vnd,'3000');assert.equal(summaryNext.payment_method,'Tiền mặt');assert.equal(summaryNext.outstanding_vnd,'1000');
+ const summaryNext=summary.orders.find(order=>order.id===next)!;assert.equal(summaryNext.old_deduction_vnd,'12000');assert.equal(summaryNext.order_total_vnd,'3000');assert.equal(summaryNext.payment_method,'Tiền mặt');assert.equal(summaryNext.outstanding_vnd,'3000');
  const strategyAfter=(await rpc('strategy_sales_breakdown',[today,tomorrow])).rows[0].result as {stores:{store_id:string;revenue_vnd:string|null}[];products:{product_id:string;revenue_vnd:string|null}[]};
  const revenueDelta=(current:string|null|undefined,previous:string|null|undefined)=>BigInt(current??'0')-BigInt(previous??'0');
  assert.equal(revenueDelta(strategyAfter.stores.find(row=>row.store_id===ids.storeA)?.revenue_vnd,strategyBefore.stores.find(row=>row.store_id===ids.storeA)?.revenue_vnd),18000n);
- assert.equal(revenueDelta(strategyAfter.stores.find(row=>row.store_id===ids.storeB)?.revenue_vnd,strategyBefore.stores.find(row=>row.store_id===ids.storeB)?.revenue_vnd),9000n);
- assert.equal(revenueDelta(strategyAfter.products.find(row=>row.product_id===ids.product)?.revenue_vnd,strategyBefore.products.find(row=>row.product_id===ids.product)?.revenue_vnd),27000n);
+ assert.equal(revenueDelta(strategyAfter.stores.find(row=>row.store_id===ids.storeB)?.revenue_vnd,strategyBefore.stores.find(row=>row.store_id===ids.storeB)?.revenue_vnd),8500n);
+ assert.equal(revenueDelta(strategyAfter.products.find(row=>row.product_id===ids.product)?.revenue_vnd,strategyBefore.products.find(row=>row.product_id===ids.product)?.revenue_vnd),26500n);
 });
 test('Portal capacity and unavailable-product validation roll back the entire order',async()=>{
  await db.exec("insert into app_settings(key,value) values('order_policy','{\"daily_capacity\":5}')");

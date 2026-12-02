@@ -1,3 +1,14 @@
+## 2026-12-02 — Gộp công nợ cũ vào bill giao đơn kế tiếp (KH-05/KH-12)
+
+- Bill đơn kế tiếp hiển thị công nợ còn mở thành dòng riêng và cộng vào tổng thanh toán/QR.
+- Thu tiền phân bổ vào khoản cũ trước, sau đó mới tới đơn hiện tại; trả nợ cũ không ghi thành doanh thu mới.
+- Nợ cũ yêu cầu quyền xem công nợ. Migration cloud/deploy chưa thực hiện.
+## 2026-12-02 — Đổi được lựa chọn công nợ trên đơn đã duyệt trước khi giao (KH-05/KH-12)
+
+- Bổ sung checkbox và nút lưu ở đầu chi tiết đơn đã duyệt/đã lên kế hoạch nếu chưa có chứng từ giao. Có thể đổi lựa chọn ghi nợ cho điểm bán sau bước duyệt.
+- RPC có kiểm tra quyền, version và trạng thái; dùng idempotency, audit qua trigger. Giao dịch đã chọn nợ vẫn bị chặn nếu chọn thu tiền khi chốt giao.
+- Test PGlite tập trung 1/1, DB types, typecheck, lint, build và `git diff --check` đạt. Chưa áp migration `202612020127_store_order_credit_before_delivery.sql` lên Supabase/cloud hoặc deploy.
+
 ## 2026-12-02 — Chọn công nợ điểm bán ngay khi duyệt đơn (KH-05/KH-12)
 
 - Cửa sổ duyệt đơn cho phép chọn ghi nợ cho điểm bán đã gắn với đơn. Lựa chọn được lưu trên đơn qua RPC có quyền, version và idempotency; đơn khách công khai cần gán điểm bán trước khi duyệt.

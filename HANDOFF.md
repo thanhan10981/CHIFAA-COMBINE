@@ -1,3 +1,18 @@
+## 2026-12-02 — Gộp công nợ cũ vào bill giao đơn kế tiếp (KH-05/KH-12)
+
+- Chi tiết đơn đọc số dư phải thu còn mở của cùng điểm bán từ ledger, xét điều chỉnh và phân bổ thu tiền tới ngày giao. Số nợ chỉ hiển thị với quyền xem công nợ. Bill in dòng riêng “Nợ còn từ đơn trước”; tổng bill và QR gồm nợ cũ cộng khoản phải thu của đơn hiện tại sau hỗ trợ hàng trả.
+- Tiền thu được phân bổ vào công nợ cũ theo ngày ghi trước, rồi mới tới khoản phải thu hiện tại. Nếu đơn hiện tại được chọn ghi nợ, tiền thu (nếu có) chỉ trả nợ cũ; doanh thu đơn mới vẫn ở công nợ.
+- Files: migration `202612020128_carry_store_receivables_to_next_order.sql`, `web/features/orders/review-orders.tsx`, `web/features/orders/sales-invoice.tsx`, generated DB types, workflow and invoice tests.
+- Kiểm tra: migration PGlite/db:types đạt; workflow và invoice tests 24/24; typecheck, lint, build và diff check đạt. Full suite trước đó có hai lỗi độc lập ở `entry-compact.test.ts` (`INVALID_DEBT_NOTE`) và kỳ vọng doanh thu kiosk cũ 9.000/8.500; fixture kiosk được cập nhật nhưng chưa chạy lại full suite.
+- Chưa áp migration cloud, deploy hoặc UAT tài khoản thật.
+## 2026-12-02 — Cho phép đổi lựa chọn công nợ trước khi giao đơn đã duyệt (KH-05/KH-12)
+
+- Vì đơn trong ảnh đã ở trạng thái “Đã lên kế hoạch”, checkbox chỉ ở bước duyệt không còn xuất hiện. Bổ sung mục **Ghi nợ cho điểm bán khi giao** ngay đầu chi tiết đơn đã duyệt/đã lên kế hoạch, trước bảng món; lưu được khi chưa có chứng từ giao. Người dùng có thể bật hoặc bỏ ghi nợ ngay tại đơn đó.
+- RPC `set_store_order_credit` kiểm tra quyền duyệt, version, trạng thái đơn, điểm bán và chưa có giao hàng; ghi thay đổi qua transaction/idempotency và trigger audit. Chốt giao tiếp tục ràng buộc đơn ghi nợ phải dùng công nợ.
+- Files: migration `202612020127_store_order_credit_before_delivery.sql`, `web/features/orders/review-orders.tsx`, generated DB types, `web/tests/workflows.test.ts`.
+- Bằng chứng: DB types, typecheck, lint, build đạt; test PGlite tập trung 1/1 xác nhận chọn khi duyệt, đổi trước giao, retry và chặn thu tiền. Chưa rerun full suite trong checkpoint này.
+- Chưa áp migration 126/127 lên Supabase/cloud, chưa deploy hoặc UAT tài khoản thật. Cần phát hành các migration/frontend đồng thời để thấy lựa chọn trên đơn.
+
 ## 2026-12-02 — Chọn công nợ điểm bán khi duyệt đơn (KH-05/KH-12)
 
 - Cửa sổ xem/duyệt đơn có lựa chọn “Ghi nợ cho điểm bán khi giao”. RPC `review_order_with_credit` lưu lựa chọn có quyền duyệt, khóa version và idempotency; với đơn khách công khai, điểm bán tiếp nhận phải được xác nhận trước.

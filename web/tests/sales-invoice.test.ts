@@ -47,6 +47,7 @@ test('every printed invoice uses a saved VietQR account and the full invoice pay
  assert.deepEqual(invoicePaymentForOrder([{...bankA,id:'cash',kind:'cash'},bankA,bankB],null,lines,'a1b2c3d4-0000'),{bank_bin:'970415',account_number:'113366668888',account_holder:'CHIFAA COMPANY',amount:'49800',order_code:'A1B2C3D4'});
  assert.equal(invoicePaymentForOrder([bankA,bankB],'bank-b',lines,'a1b2c3d4-0000')?.bank_bin,'970416','settlement account is preferred when available');
  assert.equal(invoicePaymentForOrder([bankA,bankB],'bank-b',lines,'a1b2c3d4-0000','12345')?.amount,'12345','entered transfer amount is retained while settling');
+ assert.equal(invoicePaymentForOrder([bankA,bankB],null,lines,'a1b2c3d4-0000',null,'0','10000')?.amount,'59800','the bill includes old debt as a separate carry-forward amount');
  assert.equal(invoicePaymentForOrder([bankA,bankB],'bank-b',lines,'a1b2c3d4-0000','0')?.amount,'49800','invalid/zero override falls back to the full invoice total');
  assert.equal(invoicePaymentForOrder([{...bankA,id:'bank-a',account_number:null},bankB],'bank-a',lines,'a1b2c3d4-0000'),null,'an incomplete selected bank is never silently replaced by a different account');
  assert.equal(invoicePaymentForOrder([{...bankA,account_number:null}],null,lines,'a1b2c3d4-0000'),null,'incomplete saved accounts cannot create QR codes');
