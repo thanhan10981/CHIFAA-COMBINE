@@ -1,3 +1,9 @@
+## 2026-12-02 — Sửa phạm vi tính tổng thu hồi Ki-ốt (KH-04/KH-05/KH-10)
+
+- Owner xác nhận cần tổng số thu hồi đúng theo lượng trên các dòng bảng, không phải lượng đã thực nhận. Sửa RPC lấy lượng `sales_lines.returned` theo ngày nguồn và lượng dòng hỗ trợ thu hồi theo ngày trả, nhóm theo đơn vị tính.
+- Đổi nhãn thành “Tổng số thu hồi”; tổng không phụ thuộc phân trang, không lấy số theo ngày nhận tồn ki-ốt. Nút tải lại và các thao tác thu hồi làm mới tổng.
+- Migration bổ sung: `202612020130_kiosk_returned_quantities_total.sql`; migration 129 được giữ nguyên lịch sử.
+- Kiểm tra: typecheck, lint, diff check đạt. PGlite smoke với 10 lượng dòng nguồn chưa nhận + 3 lượng phiếu hỗ trợ đã hoàn tác trả tổng 13 theo đúng đơn vị. Test tổng: 257 đạt, 2 lỗi ngoài phạm vi (`INVALID_DEBT_NOTE`, `workflows.test.ts` bị `spawn EPERM`); build cũng bị `spawn EPERM`. Test hồi quy Ki-ốt mới đã thêm nhưng chưa chạy được riêng do giới hạn tiến trình. Chưa áp cloud/deploy/UAT.
 ## 2026-12-02 — Tổng số lượng hàng thu hồi trên trang Ki-ốt (KH-04/KH-05/KH-10)
 
 - Thêm tổng lượng hàng đã thực nhận theo khoảng ngày đang lọc tại mục “Hàng thu hồi từ điểm bán”; truy vấn tổng bao gồm phiếu ki-ốt cũ và phiếu hỗ trợ thu hồi, tính trên toàn kỳ không phụ thuộc phân trang.

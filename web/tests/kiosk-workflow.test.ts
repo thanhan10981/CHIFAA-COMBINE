@@ -56,6 +56,7 @@ test('daily kiosk ledger treats the first received delivery as opening stock and
 
 test('legacy 100/80/10/10: approval has no stock/revenue, receipt adds 10, sale consumes once and posts exact finance',async()=>{
  const {src,lot}=await approved();assert.equal((await report()).inventory.length,0);assert.equal((await db.query<Record<string,unknown>>('select id from kiosk_sales')).rows.length,0);
+ const totals=(await db.query<{result:{unit:string;quantity:string}}>('select public.kiosk_return_quantity_totals($1,$2) result',['2026-11-17','2026-11-17'])).rows[0].result;assert.deepEqual(totals,{unit:'portion',quantity:'10.000000'},'sum listed return quantity before the kiosk receives the goods');
  const key=randomUUID();assert.deepEqual(await action('receive',lot,1,{warehouse_id:ids.warehouse},key),await action('receive',lot,1,{warehouse_id:ids.warehouse},key));
  await assert.rejects(()=>action('receive',lot,2,{warehouse_id:ids.warehouse}),/KIOSK_INVALID_STATUS/);
  assert.equal((await report()).inventory.find(row=>row.id===lot)?.balance,'10.000000');

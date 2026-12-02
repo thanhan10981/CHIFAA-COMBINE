@@ -1,3 +1,7 @@
+## 2026-12-02 — Sửa tổng số thu hồi hiển thị tại Ki-ốt (KH-04/KH-05/KH-10)
+
+- Điều chỉnh tổng theo đúng lượng thu hồi được liệt kê: dòng nguồn theo ngày bán và phiếu hỗ trợ theo ngày trả; không chỉ cộng hàng đã nhận vào tồn.
+- Nhóm riêng theo đơn vị tính. Migration 130 cập nhật RPC, nhãn trên trang đổi thành “Tổng số thu hồi”.
 ## 2026-12-02 — Tổng lượng hàng thu hồi tại Ki-ốt (KH-04/KH-05/KH-10)
 
 - Hiển thị tổng đã thực nhận theo khoảng ngày, lấy toàn kỳ từ PostgreSQL và nhóm riêng theo đơn vị tính; loại phiếu đã hoàn tác.
