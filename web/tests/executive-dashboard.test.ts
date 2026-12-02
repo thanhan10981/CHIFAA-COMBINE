@@ -11,6 +11,7 @@ test('executive dashboard reads posted sales and active targets from source modu
   const receivable=(await db.query<{id:string}>("insert into receivables(store_id,sales_document_id,incurred_on,amount_vnd) values($1,$2,'2026-11-19',30000) returning id",[store,document])).rows[0].id;
   const cashAccount=(await db.query<{id:string}>("insert into bank_accounts(code,name,kind) values('DASH-CASH','Dashboard cash','cash') returning id")).rows[0].id;
   const bankAccount=(await db.query<{id:string}>("insert into bank_accounts(code,name,kind) values('DASH-BANK','Dashboard bank','bank') returning id")).rows[0].id;
+  await db.query("insert into cash_ledger(account_id,occurred_on,direction,amount_vnd,note) values($1,'2026-11-19','in',5000,'fixture cash in'),($2,'2026-11-19','out',2000,'fixture cash out')",[cashAccount,bankAccount]);
   const cashReceipt=(await db.query<{id:string}>("insert into payment_receipts(store_id,account_id,received_on,amount_vnd,status) values($1,$2,'2026-11-19',10000,'posted') returning id",[store,cashAccount])).rows[0].id;
   const bankReceipt=(await db.query<{id:string}>("insert into payment_receipts(store_id,account_id,received_on,amount_vnd,status) values($1,$2,'2026-11-19',20000,'posted') returning id",[store,bankAccount])).rows[0].id;
   await db.query("insert into receipt_allocations(receipt_id,receivable_id,amount_vnd) values($1,$3,10000),($2,$3,20000)",[cashReceipt,bankReceipt,receivable]);
@@ -25,6 +26,9 @@ test('executive dashboard reads posted sales and active targets from source modu
   assert.equal((result.targets as Record<string,string>).foodCost,'32.200000');
   assert.equal(result.revenue_yesterday_vnd,null);
   assert.equal(result.cash_balance_vnd,null);
+  const activity=(await asUser(db,identities.admin,()=>db.query<{activity:Record<string,string|null>}>('select dashboard_cash_activity($1) activity',['2026-11-19']))).rows[0].activity;
+  assert.equal(activity.cash_in_vnd,'5000');
+  assert.equal(activity.cash_out_vnd,'2000');
   assert.equal(result.order_cash_bank_vnd,'30000');
   assert.equal(result.costs_complete,true);
   assert.equal(result.cost_total_vnd,'13500');

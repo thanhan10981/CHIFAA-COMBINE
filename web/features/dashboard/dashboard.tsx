@@ -17,6 +17,7 @@ type Snapshot={
  cost_total_vnd:string|null;revenue_after_costs_vnd:string|null;costs_complete:boolean;
  targets:Record<string,string>;inventory_low_count:number|null;inventory_unknown_count:number|null;updated_at:string;completeness:string;
 };
+type CashActivity={cash_in_vnd:string|null;cash_out_vnd:string|null};
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
 const money=(value:string|null|undefined)=>value==null?null:`${formatVndCurrency(value)} đ`;
 const percent=(amount:string|null|undefined,base:string|null|undefined)=>{
@@ -32,6 +33,11 @@ export function Dashboard({userId}:{userId:string}) {
   if(error)throw new Error('Không thể tải tổng quan. Kiểm tra quyền truy cập hoặc trạng thái database.');
   return data as Snapshot;
  }});
+ const cashActivity=useQuery({queryKey:[userId,'dashboard-cash-activity',date],enabled:!!date,queryFn:async({signal})=>{
+  const {data,error}=await browserSupabase().rpc('dashboard_cash_activity',{p_date:date}).abortSignal(signal);
+  if(error)throw new Error('Không thể tải số liệu thu chi từ Sổ quỹ.');
+  return data as CashActivity;
+ }});
  const foodQuery=useQuery({queryKey:[userId,'food-cost-report',date,date],enabled:!!date,queryFn:({signal})=>loadFoodCostReport(date,date,signal),staleTime:30_000});
  const shift=(days:number)=>{const value=new Date(`${date}T00:00:00Z`);if(!Number.isNaN(value.getTime())){value.setUTCDate(value.getUTCDate()+days);setDate(value.toISOString().slice(0,10));}};
  const data=query.data;
@@ -45,6 +51,8 @@ export function Dashboard({userId}:{userId:string}) {
  const metrics=[
   {label:'Doanh thu sau tất cả chi phí',value:money(afterCostRevenue),note:`Doanh thu bán hàng sau giảm trừ ${money(data?.net_revenue_vnd)??'chưa đủ dữ liệu'} trừ chi phí đã ghi nhận ${money(data?.cost_total_vnd)??'chưa đủ dữ liệu'}.`,href:'/app/reports'},
   {label:'Số dư tiền mặt + ngân hàng',value:money(data?.cash_balance_vnd),note:'Sổ quỹ đến hết ngày xem; cần số dư đầu kỳ đã xác nhận',href:'/app/cash'},
+  {label:'Tiền vào quỹ trong ngày',value:money(cashActivity.data?.cash_in_vnd),note:'Tổng bút toán thu vào tất cả quỹ/ngân hàng trong Sổ quỹ; không phải doanh thu.',href:'/app/cash'},
+  {label:'Tiền ra quỹ trong ngày',value:money(cashActivity.data?.cash_out_vnd),note:'Tổng bút toán chi khỏi tất cả quỹ/ngân hàng trong Sổ quỹ.',href:'/app/cash'},
   {label:'Food cost theo định mức / doanh thu',value:foodQuery.isError?'Chưa tải được':showPercent(foodRatio),note:`Theo công thức và giá vật tư hiệu lực ngày bán · Mục tiêu tối đa: ${targetPercent(data?.targets,'foodCost')==null?'Chưa cài':showPercent(targetPercent(data?.targets,'foodCost'))}`,href:'/app/recipes'},
   {label:'Nhân sự SX / doanh thu',value:showPercent(laborRatio),note:`Ước tính từ ca SX và mức lương đã lưu · trần ${targetPercent(data?.targets,'productionLabor')==null?'chưa cài':showPercent(targetPercent(data?.targets,'productionLabor'))}`,href:'/app/attendance'},
   {label:'Dư địa thưởng nhân sự SX',value:null,note:'Chưa đủ kế hoạch sản lượng và phê duyệt để tính; không tự tạo khoản thưởng.',href:'/app/production'},
@@ -74,7 +82,7 @@ export function Dashboard({userId}:{userId:string}) {
  ];
  return <section className="v16-shell">
   <div className="v16-hero"><div><div className="v16-eyebrow">CHIFAA COMBINE / BÁO CÁO ĐIỀU HÀNH</div><h2>Tổng quan điều hành</h2><p>Dữ liệu thực tế từ chứng từ đã ghi nhận · Thiếu nguồn sẽ hiện chưa đủ dữ liệu</p></div><Link className="v16-btn" href="/app/entry"><Icon name="plus" size={15}/> Nhập liệu</Link></div>
-  <div className="v16-filter"><label>Ngày xem <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><div className="v16-filtergroup"><button className="v16-btn" onClick={()=>shift(-1)}>‹ Ngày trước</button><button className="v16-btn" onClick={()=>setDate(today())}>Hôm nay</button><button className="v16-btn" onClick={()=>shift(1)}>Ngày sau ›</button><button className="v16-btn" disabled={query.isFetching||!date} onClick={()=>void query.refetch()}>{query.isFetching?'Đang tải…':'Làm mới dữ liệu'}</button></div><span>Ngày xem: <b>{date.split('-').reverse().join('/')}</b></span></div>
+  <div className="v16-filter"><label>Ngày xem <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><div className="v16-filtergroup"><button className="v16-btn" onClick={()=>shift(-1)}>‹ Ngày trước</button><button className="v16-btn" onClick={()=>setDate(today())}>Hôm nay</button><button className="v16-btn" onClick={()=>shift(1)}>Ngày sau ›</button><button className="v16-btn" disabled={query.isFetching||cashActivity.isFetching||!date} onClick={()=>void Promise.all([query.refetch(),cashActivity.refetch()])}>{query.isFetching||cashActivity.isFetching?'Đang tải…':'Làm mới dữ liệu'}</button></div><span>Ngày xem: <b>{date.split('-').reverse().join('/')}</b></span></div>
   {query.isError?<ToastNotice message={query.error.message} tone="error"/>:<div className="v16-banner"><b>DỮ LIỆU TRỰC TIẾP TỪ CÁC PHÂN HỆ</b><br/>{query.isFetching?'Đang đối chiếu chứng từ…':data?.completeness??'Chưa xác nhận dữ liệu'} · Cập nhật {data?.updated_at?new Date(data.updated_at).toLocaleTimeString('vi-VN'):'—'}</div>}
   <div className="v16-section"><div><h3>Các chỉ số điều hành trọng yếu</h3><p>Chỉ tính từ dữ liệu đã ghi nhận; số dư và tỷ lệ không có đủ nguồn sẽ để trống.</p></div><Link className="v16-btn" href="/app/targets"><Icon name="settings" size={15}/> Cài ngưỡng</Link></div>
   <div className="v16-kpis">{metrics.map(metric=><article className={'v16-kpi'+(metric.value==null?' unknown':'')} key={metric.label}><small>{metric.label}</small><strong>{query.isPending?<span className="skeleton-value"/>:metric.value??'Chưa đủ dữ liệu'}</strong><p>{metric.note}</p><Link href={metric.href}>Xem chi tiết →</Link></article>)}</div>

@@ -53,6 +53,17 @@ test('KH-05 loan and payable settlements link cash, prevent principal/debt overp
  await submit('loan_payment','2026-11-18',{loan_id:loan.id,account_id:account,principal:'200000',interest:'1234'});assert.equal((await workspace('loans')).rows[0].balance_vnd,'800000');await assert.rejects(submit('loan_payment','2026-11-18',{loan_id:loan.id,account_id:account,principal:'900000',interest:'0'}),/OVERPAYMENT/);
  const payable=await submit('payable','2026-11-18',{code:'Synthetic-payable',partner:'Synthetic supplier',amount:'100000',due_on:'2026-11-20'});await submit('payable_payment','2026-11-18',{payable_id:payable.id,account_id:account,amount:'30000'});assert.equal((await workspace('receivables')).rows.find(r=>r.id===payable.id)?.balance_vnd,'70000');await assert.rejects(submit('payable_payment','2026-11-18',{payable_id:payable.id,account_id:account,amount:'80000'}),/OVERPAYMENT/);
 });
+test('cash workspace links manual cash entries for audited edit and delete',async()=>{
+ const date='2026-11-22';
+ const first=await submit('cash',date,{account_id:account,category:'capital',amount:'5000'});
+ let rows=await workspace('cash',date);let row=rows.rows.find(item=>item.id===first.id);
+ assert.equal(row?.journal_id,first.journal_id);
+ const revised=await submit('cash',date,{account_id:account,category:'capital',amount:'7000'},String(first.journal_id));
+ rows=await workspace('cash',date);row=rows.rows.find(item=>item.id===revised.id);
+ assert.equal(row?.amount_vnd,'7000');assert.equal(row?.journal_id,revised.journal_id);assert.equal(rows.rows.some(item=>item.id===first.id),false);
+ await asUser(db,identities.admin,()=>db.query('select public.delete_entry($1,$2)',[revised.journal_id,randomUUID()]));
+ rows=await workspace('cash',date);assert.equal(rows.rows.some(item=>item.id===revised.id),false);
+});
 test('KH-06/09 target revisions require prior ID; live permissions and closed periods protect linked writes',async()=>{
  const initial=await submit('target','2026-12-01',{metric:'foodCost',value:'32.2'});await assert.rejects(submit('target','2026-12-01',{metric:'foodCost',value:'30'}),/VERSION_CONFLICT/);await submit('target','2026-12-01',{metric:'foodCost',value:'30'},initial.journal_id as string);assert.equal((await workspace('targets','2026-12-01')).rows[0].denominator,'net_revenue');
  await assert.rejects(workspace('payroll','2026-11-18',identities.a),/FORBIDDEN/);await assert.rejects(submit('cash','2026-11-18',{account_id:account,category:'capital',amount:'100'},null,randomUUID(),identities.a),/FORBIDDEN/);
