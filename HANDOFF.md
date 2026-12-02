@@ -1895,3 +1895,10 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Gỡ thẻ/bảng tồn thực nhận khỏi trang Thu hồi & ki-ốt theo ảnh người dùng gửi; giữ bộ lọc ngày, sổ tổng hợp bán hàng hằng ngày, danh sách đơn giao và xử lý phiếu thu hồi. Bỏ phân trang riêng của thẻ đã gỡ; RPC vẫn nhận offset tồn bằng 0.
 - Kiểm tra mục tiêu: typecheck, lint, kiosk workflow PGlite và production build; chưa phát hành/deploy.
 - Lưu ý chức năng: các nút xuất/bán/hoàn tác nhận vốn nằm trong thẻ tồn không còn hiển thị trên trang này sau khi gỡ thẻ.
+
+## 2026-12-02 ? ??i t?n v? t?ch m?c ?i?m b?n ki-?t (KH-04/KH-10)
+
+- ??i ti?u ?? trang v? nh?n ?i?u h??ng th?nh ??i?m b?n ki-?t?; chuy?n m?c t? nh?m ?Kho & t?n kho? l?n nh?m ?i?u h??ng ch?nh. Route `/app/kiosk` v? ki?m tra quy?n `kiosk:view` gi? nguy?n.
+- ??i chi?u: `workspace-nav.json`, `routes.ts`, `app-shell.tsx`, trang kiosk v? `design-contract.test.ts`.
+- Ch?a ?p SQL cloud ho?c deploy. Ki?m tra t? ??ng ?ang ch?y ? checkpoint n?y.
+- K?t qu? checkpoint: `design-contract.test.ts` 3/3, `npm run typecheck`, `npm run lint`, `npm run build` v? `git diff --check` ??u ??t.

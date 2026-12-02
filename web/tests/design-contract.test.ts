@@ -20,7 +20,8 @@ test('workspace menu preserves the actual legacy groups, order and names without
  const links=[...workspaceNavigation.top,...workspaceNavigation.groups.flatMap(group=>group.items)];assert.equal(links.length,38);assert.equal(new Set(links.map(item=>item.id)).size,38);
  assert.ok(referenceRoutes.toppings&&modules.some(([slug,,module])=>slug===referenceRoutes.toppings.slug&&module===referenceRoutes.toppings.module));
  assert.ok(workspaceNavigation.groups.flatMap(group=>group.items).some(item=>item.id==='bank-settings'));
- assert.ok(workspaceNavigation.groups.find(group=>group.id==='legacy-warehouse')?.items.some(item=>item.id==='kiosk'));
+ assert.ok(workspaceNavigation.top.some(item=>item.id==='kiosk'&&item.label==='Điểm bán ki-ốt'));
+ assert.ok(!workspaceNavigation.groups.flatMap(group=>group.items).some(item=>item.id==='kiosk'));
  assert.ok(modules.some(([slug,,module])=>slug===referenceRoutes.kiosk.slug&&module===referenceRoutes.kiosk.module));
  assert.ok(workspaceNavigation.groups.find(group=>group.id==='legacy-customers')?.items.some(item=>item.id==='orders'));
  for(const [slug,parent] of Object.entries(navigationParents)){assert.ok(modules.some(([path])=>path===slug));assert.ok(links.some(item=>referenceRoutes[item.id].slug===parent));}

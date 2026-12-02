@@ -1266,3 +1266,8 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - Removed the “Tồn thực nhận tại ki-ốt” card shown in the user screenshot. Daily product summary, delivery receipt actions, and return processing remain on the page. Removed the card's separate pagination state.
 - The issue/sell/undo-receipt buttons that were inside that card are no longer shown on this page. No database or live data changes.
+
+## 2026-12-02 ? T?ch m?c ?i?m b?n ki-?t kh?i Kho & t?n kho (KH-04/KH-10)
+
+- ??i t?n m?c sidebar v? ti?u ?? trang th?nh ??i?m b?n ki-?t?, ??a l?n ?i?u h??ng ch?nh. Gi? nguy?n route v? quy?n truy c?p hi?n h?nh.
+- Ki?m th? menu x?c nh?n kiosk ch? n?m ? khu v?c ?i?u h??ng ch?nh, kh?ng c?n trong nh?m kho.
