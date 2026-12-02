@@ -14,7 +14,7 @@
 .workspace .kiosk-daily-summary .card-head {display:flex;align-items:center;justify-content:space-between;gap:16px}
 .workspace .kiosk-summary-date {display:grid;gap:5px;min-width:160px;font-size:11px;color:var(--muted)}
 .workspace .kiosk-summary-date input {min-height:36px;padding:6px 9px;border:1px solid #d8e2ec;border-radius:8px;color:var(--ink);background:#fff}
-.workspace .kiosk-daily-summary table {min-width:1500px}
+.workspace .kiosk-daily-summary table {width:100%;min-width:1400px}
 .workspace .kiosk-daily-summary tfoot th,.workspace .kiosk-daily-summary tfoot td {background:#fff8ef;font-weight:700;border-top:2px solid #e8d6c4}
 .workspace .kiosk-daily-summary .kiosk-footnote {padding:0 16px 14px}
 .workspace .kiosk-section-kicker {display:block;margin-bottom:4px;color:#9f4418;font-size:9px;font-weight:700;letter-spacing:1.2px}

@@ -1902,3 +1902,10 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - ??i chi?u: `workspace-nav.json`, `routes.ts`, `app-shell.tsx`, trang kiosk v? `design-contract.test.ts`.
 - Ch?a ?p SQL cloud ho?c deploy. Ki?m tra t? ??ng ?ang ch?y ? checkpoint n?y.
 - K?t qu? checkpoint: `design-contract.test.ts` 3/3, `npm run typecheck`, `npm run lint`, `npm run build` v? `git diff --check` ??u ??t.
+
+
+## 2026-12-02 ? B?ng t?ng h?p ng?y ki-?t: b? ghi ch?, n?i b?ng, s?p m?n (KH-04/KH-10)
+
+- B? c?t Ghi ch? ?? n?i dung ghi ch? d?i kh?ng k?o gi?n chi?u cao d?ng; b?ng chi?m to?n chi?u ngang kh? d?ng v? gi?m min-width xu?ng 1.400 px.
+- S?p x?p theo ?nh: CN-XXPM, CN-XXMY, CN-TERI, CN-GPM, CN-BV, CN-CNM, CC, CCC, CC-NC, CCC-NC; CN-MY v? m?n kh?c v?n hi?n ph?a sau. ?p d?ng ri?ng cho trang ki-?t, kh?ng ??i th? t? c?c m?n h?nh kh?c.
+- Ki?m tra: `product-menu-order.test.ts` 3/3, typecheck, lint, build v? `git diff --check` ??t. Kh?ng s?a schema hay ?p SQL cloud.

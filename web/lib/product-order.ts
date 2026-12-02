@@ -13,6 +13,17 @@ export const productMenu=[
 const productOrder=new Map(productMenu.map(([code],index)=>[code,index]));
 export const isWholeRollCode=(code:string)=>['CC-NC','CCC-NC'].includes(code.trim().toUpperCase());
 
+const kioskSummaryMenuOrder=['CN-XXPM','CN-XXMY','CN-TERI','CN-GPM','CN-BV','CN-CNM','CC','CCC','CC-NC','CCC-NC','CN-MY'];
+const kioskSummaryProductOrder=new Map(kioskSummaryMenuOrder.map((code,index)=>[code,index]));
+export function sortKioskSummaryProducts<T extends {code:string;name?:string}>(products:readonly T[]):T[]{
+ return [...products].sort((left,right)=>{
+  const leftCode=left.code.trim().toUpperCase(),rightCode=right.code.trim().toUpperCase();
+  const leftRank=kioskSummaryProductOrder.get(leftCode)??kioskSummaryMenuOrder.length;
+  const rightRank=kioskSummaryProductOrder.get(rightCode)??kioskSummaryMenuOrder.length;
+  return leftRank-rightRank||leftCode.localeCompare(rightCode)||(left.name??'').localeCompare(right.name??'');
+ });
+}
+
 export function sortProductsByMenuOrder<T extends {code:string}>(products:readonly T[]):T[];
 export function sortProductsByMenuOrder<T>(products:readonly T[],codeOf:(product:T)=>string|null|undefined):T[];
 export function sortProductsByMenuOrder<T>(products:readonly T[],codeOf:(product:T)=>string|null|undefined=product=>(product as {code:string}).code):T[]{

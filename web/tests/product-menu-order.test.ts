@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadMenuPages,sortProductsByMenuOrder} from '../lib/product-order';
+import {loadMenuPages,sortKioskSummaryProducts,sortProductsByMenuOrder} from '../lib/product-order';
+
+test('kiosk daily summary follows the reference row order and keeps other products',()=>{
+ const products=['CCC-NC','CN-MY','CN-XXPM','CC-NC','CC','CN-CNM','CN-XXMY','CCC','CN-BV','CN-GPM','CN-TERI','OTHER'].map(code=>({code,name:code}));
+ assert.deepEqual(sortKioskSummaryProducts(products).map(product=>product.code),['CN-XXPM','CN-XXMY','CN-TERI','CN-GPM','CN-BV','CN-CNM','CC','CCC','CC-NC','CCC-NC','CN-MY','OTHER']);
+});
 
 test('menu items follow the reference, keep unknown products and put whole rolls last',()=>{
  const expected=['CN-XXPM','CN-XXMY','CN-TERI','CN-GPM','CN-BV','CN-CNM','CC','CCC','CN-MY'];
