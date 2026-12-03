@@ -1,3 +1,9 @@
+## 2026-12-03 — Thao tác xóa điểm bán an toàn (KH-04/KH-05/KH-10/KH-12)
+
+- Thêm nút Xóa và hộp thoại xác nhận cho điểm bán đang hoạt động. Thao tác ngừng hoạt động bằng RPC danh mục có version check, idempotency và audit; giữ chứng từ/lịch sử, cho phép bật lại qua Sửa.
+- Không phát hành migration và không xóa dữ liệu DB cứng.
+- Typecheck, lint và diff check đạt. Đã thêm test giữ lịch sử; chưa chạy được test/build sau thay đổi do Windows báo `spawn EPERM` khi esbuild/webpack khởi chạy.
+
 ## 2026-12-02 — Sửa tổng số thu hồi hiển thị tại Ki-ốt (KH-04/KH-05/KH-10)
 
 - Điều chỉnh tổng theo đúng lượng thu hồi được liệt kê: dòng nguồn theo ngày bán và phiếu hỗ trợ theo ngày trả; không chỉ cộng hàng đã nhận vào tồn.

@@ -1,3 +1,10 @@
+## 2026-12-03 — Xóa điểm bán khỏi danh mục hoạt động (KH-04/KH-05/KH-10/KH-12)
+
+- Thêm nút **Xóa** trên danh mục điểm bán đang hoạt động. Hộp thoại nêu rõ điểm bán sẽ ngừng nhận đơn mới; đơn hàng, doanh thu, công nợ, giá và lịch sử ki-ốt vẫn được giữ. Có thể bật lại qua Sửa.
+- Ghi bằng RPC `save_commercial_catalog` hiện có với version check, idempotency và audit; không xóa cứng bản ghi hay lịch sử. Yêu cầu quyền `stores:edit`.
+- Kiểm tra: `npm run typecheck`, `npm run lint` và `git diff --check` đạt. Đã thêm test PGlite xác nhận ngừng hoạt động giữ đơn và idempotency; chạy test/build bị Windows chặn khởi tạo tiến trình esbuild/webpack (`spawn EPERM`). Bộ commercial test chạy trước khi thêm test mới đạt 7/7; chưa xác minh case mới bằng runtime.
+- Chưa triển khai SQL/cloud hoặc deploy. Phạm vi chỉ là ngừng hoạt động điểm bán trên giao diện nội bộ.
+
 ## 2026-12-02 — Sửa phạm vi tính tổng thu hồi Ki-ốt (KH-04/KH-05/KH-10)
 
 - Owner xác nhận cần tổng số thu hồi đúng theo lượng trên các dòng bảng, không phải lượng đã thực nhận. Sửa RPC lấy lượng `sales_lines.returned` theo ngày nguồn và lượng dòng hỗ trợ thu hồi theo ngày trả, nhóm theo đơn vị tính.
