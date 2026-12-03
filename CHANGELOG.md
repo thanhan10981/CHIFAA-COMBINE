@@ -1326,3 +1326,8 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 ## 2026-12-03
 - Fix truy vấn Dashboard loại các mục tiêu đã xóa (inactive) khỏi ngưỡng đang hiệu lực, đồng thời giữ lịch sử. Migration 132 và test hồi quy; xem `HANDOFF.md`. Chưa áp migration lên cloud.
+# 2026-12-03 — Đối chiếu tự động mục tiêu Dashboard vận hành (KH-05/KH-06/KH-07/KH-08)
+
+- Dashboard tính giá trị thực tế và trạng thái theo nguồn đã lưu: tỷ lệ Food cost/lương/chi phí, doanh thu và lợi nhuận lũy kế, số dư, lượng giao/thu hồi/hủy, lỗi sản xuất và tồn dưới mức tối thiểu. Tỷ lệ nhóm theo đơn vị tương thích; thiếu quyền, dữ liệu hoặc mẫu số thì giải thích lý do thay vì giả định 0.
+- Thêm RPC `operations_target_actuals` cho lượng giao/thu hồi/hủy theo đơn vị, migration đưa lương VP vào dashboard, và SQL chẩn đoán chỉ xuất tổng hợp. Sửa tổng ca trong diagnostic, thêm lượng theo từng đơn vị; mục tùy chỉnh chưa có công thức không tự so sánh.
+- Kiểm tra: DB types/migration parse, typecheck, lint, diff check đạt. Test PGlite mới bị chặn trước khi chạy do `spawn EPERM` của esbuild trên Windows. Người dùng gửi aggregate kỳ 1–3/12/2026; xem chi tiết và rủi ro nguồn tại `HANDOFF.md`. Chưa áp migration cloud, deploy hoặc UAT.

@@ -8,7 +8,7 @@ import {formatNumber,formatVndCurrency} from '@/lib/format';
 import {ToastNotice} from '@/components/feedback';
 import {loadFoodCostReport,type FoodCostProduct} from './food-cost-report';
 
-type Day={date:string;net_revenue_vnd:string|null;revenue_yesterday_vnd:string|null;received_vnd:string|null;produced:string|null;production_hours:string|null;cash_balance_vnd:string|null;order_cash_bank_vnd:string|null;food_cost_vnd:string|null;production_labor_estimate_vnd:string|null;staff_cost_estimate_vnd:string|null;interest_paid_vnd:string|null;office_expense_vnd:string|null;fixed_expense_vnd:string|null;marketing_expense_vnd:string|null;recovery_expense_vnd:string|null;other_expense_vnd:string|null;depreciation_vnd:string|null;revenue_target_daily_vnd:string|null;targets:Record<string,string>;inventory_low_count:number|null;inventory_unknown_count:number|null;completeness:string};
+type Day={date:string;net_revenue_vnd:string|null;revenue_yesterday_vnd:string|null;received_vnd:string|null;produced:string|null;production_hours:string|null;cash_balance_vnd:string|null;order_cash_bank_vnd:string|null;food_cost_vnd:string|null;production_labor_estimate_vnd:string|null;management_labor_estimate_vnd:string|null;staff_cost_estimate_vnd:string|null;interest_paid_vnd:string|null;office_expense_vnd:string|null;fixed_expense_vnd:string|null;marketing_expense_vnd:string|null;recovery_expense_vnd:string|null;other_expense_vnd:string|null;depreciation_vnd:string|null;revenue_target_daily_vnd:string|null;targets:Record<string,string>;inventory_low_count:number|null;inventory_unknown_count:number|null;completeness:string};
 type Range={start:string;end:string;days:Day[];updated_at:string;production_unit_consistent:boolean;production_unit:string|null;sales_revenue_vnd:string|null;costs_complete:boolean;cost_total_vnd:string|null;revenue_after_costs_vnd:string|null;costs:Record<string,string|null>};
 type ProductionRow={product_id:string;code:string;name:string;unit:string;produced_today:string|null;defects_today:string|null;defect_rate_today:string|null;sold_today:string|null;cancelled_today:string|null;finished_goods_end_day:string|null;produced_month:string|null;defects_month:string|null;defect_rate_month:string|null;sold_month:string|null};
 type ProductionReport={date:string;month_start:string;available:{products:boolean;production:boolean;sales:boolean;waste:boolean};rows:ProductionRow[]};
@@ -16,6 +16,8 @@ type InventoryGroup={key:'materials'|'packaging'|'finished_goods';label:string;i
 type InventoryOverview={date:string;available:{materials:boolean;inventory:boolean;counts:boolean;production:boolean;products:boolean;recipes:boolean;valuation:boolean;ingredient_warehouse:boolean};warehouse_issue:string|null;groups:InventoryGroup[];totals:{item_count:number|null;inventory_value_vnd:string|null;share_percent:string|null;below_minimum_count:number|null;valuation_complete:boolean};method:{materials:string;finished_goods:string;missing_value:string}};
 type StorePerformanceRow={store_id:string;code:string;name:string;net_revenue_today_vnd:string|null;net_revenue_month_vnd:string|null;sold_quantity_month:string|null;cancelled_quantity_month:string|null;cancellation_rate_percent:string|null;cost_of_goods_sold_vnd:string|null;cancelled_value_vnd:string|null;gross_profit_vnd:string|null;gross_margin_percent:string|null;rank:number|null};
 type StorePerformance={date:string;month_start:string;available:{sales:boolean;stores:boolean;products:boolean;recipes:boolean;materials:boolean;kiosk:boolean;returns:boolean;all_sales_sources:boolean;costs:boolean};rows:StorePerformanceRow[];totals:{net_revenue_today_vnd:string|null;net_revenue_month_vnd:string|null;sold_quantity_month:string|null;cancelled_quantity_month:string|null;cancellation_rate_percent:string|null;cost_of_goods_sold_vnd:string|null;cancelled_value_vnd:string|null;gross_profit_vnd:string|null;gross_margin_percent:string|null};method:{net_revenue:string;cost:string;cancellation:string;ranking:string;missing:string}};
+type TargetActualUnit={unit:string;delivered_quantity:string;returned_quantity:string;destroyed_quantity:string;return_rate_percent:string|null;cancellation_rate_percent:string|null};
+type TargetActuals={date:string;month_start:string;available:{deliveries:boolean;returns:boolean;products:boolean};delivered_quantity:string|null;returned_quantity:string|null;destroyed_quantity:string|null;unit:string|null;unit_count:number|null;unknown_unit_quantity:string|null;by_unit:TargetActualUnit[];return_rate_percent:string|null;cancellation_rate_percent:string|null;method:{return:string;cancel:string}};
 type Mode='day'|'week'|'month'|'quarter'|'year';
 const dateText=(d:Date)=>d.toISOString().slice(0,10);
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
@@ -35,7 +37,7 @@ export function OperationsDashboard({userId}:{userId:string}){
  const query=useQuery({queryKey:[userId,'dashboard-period',range.start,range.end,previous.start,monthStart,date],queryFn:async({signal})=>{const selectedWeek=period(date,'week'),selectedWeekPrev={start:shift(selectedWeek.start,-7),end:shift(selectedWeek.end,-7)};const [current,prior,weekData,weekPrevious,monthToDate]=await Promise.all([loadRange(range.start,range.end,signal),loadRange(previous.start,previous.end,signal),loadRange(selectedWeek.start,selectedWeek.end,signal),loadRange(selectedWeekPrev.start,selectedWeekPrev.end,signal),loadRange(monthStart,date,signal)]);return {current,prior,weekData,weekPrevious,monthToDate};},enabled:!!date,staleTime:30_000});
  const current=query.data?.current.days??[],currentTotal=query.data?.current.sales_revenue_vnd??null,priorTotal=query.data?.prior.sales_revenue_vnd??null,afterCosts=query.data?.current.revenue_after_costs_vnd??null,received=sum(current,'received_vnd'),produced=sum(current,'produced'),hours=sum(current,'production_hours'),food=sum(current,'food_cost_vnd'),labor=sum(current,'production_labor_estimate_vnd'),target=sum(current,'revenue_target_daily_vnd');
  const costDisplay=(value:string|null)=>query.data?.current.costs_complete?money(value):'Chưa đủ dữ liệu';
- const completeDays=current.filter(d=>d.net_revenue_vnd!=null).length,laborRate=currentTotal&&labor&&new Decimal(currentTotal).gt(0)?new Decimal(labor).div(currentTotal).mul(100).toNumber():null;
+ const completeDays=current.filter(d=>d.net_revenue_vnd!=null).length,laborRate=currentTotal&&labor&&new Decimal(currentTotal).gt(0)?new Decimal(labor).div(currentTotal).mul(100).toNumber():null,managementLabor=sum(current,'management_labor_estimate_vnd'),managementLaborRate=currentTotal&&managementLabor&&new Decimal(currentTotal).gt(0)?new Decimal(managementLabor).div(currentTotal).mul(100).toNumber():null;
  const periodOutput=produced,productionOutputLabel=fmtNumber(periodOutput,' sản phẩm'),activeTargets=[...current].reverse().find(d=>Object.keys(d.targets??{}).length>0)?.targets??{};
  const targetLabels:Record<string,string>={revenue:'Doanh thu tháng',foodCost:'Food cost',productionLabor:'Nhân sự sản xuất',managementLabor:'Văn phòng / quản lý',fixedRate:'Chi phí cố định',depreciationRate:'Khấu hao',marketingRate:'Marketing',defect:'Lỗi / tổng sản xuất',cancel:'Hủy tại điểm / lượng giao',returnRate:'Thu hồi / lượng giao',minCash:'Số dư tiền tối thiểu',fixedBudget:'Ngân sách cố định tháng',profit:'Lợi nhuận mục tiêu tháng'};
  const targetValues:Record<string,string[]>={};for(const day of current)for(const [metric,value] of Object.entries(day.targets??{})){const values=targetValues[metric]??=[];if(!values.includes(value))values.push(value);}
@@ -45,9 +47,10 @@ export function OperationsDashboard({userId}:{userId:string}){
  const cash=[...current].reverse().find(d=>d.cash_balance_vnd!=null)?.cash_balance_vnd??null,low=[...current].reverse().find(d=>d.inventory_low_count!=null)?.inventory_low_count??null;
  const maxBar=Math.max(1,...weekDays.map(d=>Number(d.net_revenue_vnd??0)),...weekPrior.map(d=>Number(d.net_revenue_vnd??0)));
  const foodQuery=useQuery({queryKey:[userId,'dashboard-food-cost-detail',range.start,range.end],staleTime:30_000,queryFn:({signal})=>loadFoodCostReport(range.start,range.end,signal)});
- const productionDetailQuery=useQuery({queryKey:[userId,'operations-production-detail',date],enabled:tab===1&&!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('operations_production_detail',{p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được báo cáo sản xuất chi tiết. Kiểm tra quyền Dashboard và migration báo cáo sản xuất.');return data as ProductionReport;}});
+ const productionDetailQuery=useQuery({queryKey:[userId,'operations-production-detail',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('operations_production_detail',{p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được báo cáo sản xuất chi tiết. Kiểm tra quyền Dashboard và migration báo cáo sản xuất.');return data as ProductionReport;}});
  const inventoryOverviewQuery=useQuery({queryKey:[userId,'operations-inventory-overview',date],enabled:tab===2&&!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('operations_inventory_overview',{p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được tổng hợp tồn kho. Kiểm tra quyền Dashboard và migration báo cáo kho.');return data as InventoryOverview;}});
- const storePerformanceQuery=useQuery({queryKey:[userId,'operations-store-performance',date],enabled:tab===4&&!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('operations_store_performance',{p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được hiệu quả điểm bán. Kiểm tra quyền Dashboard và migration báo cáo điểm bán.');return data as StorePerformance;}});
+ const storePerformanceQuery=useQuery({queryKey:[userId,'operations-store-performance',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('operations_store_performance',{p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được hiệu quả điểm bán. Kiểm tra quyền Dashboard và migration báo cáo điểm bán.');return data as StorePerformance;}});
+ const targetActualsQuery=useQuery({queryKey:[userId,'operations-target-actuals',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('operations_target_actuals',{p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được số lượng giao/thu hồi/hủy để đối chiếu mục tiêu. Kiểm tra migration báo cáo mục tiêu.');return data as TargetActuals;}});
  const foodTarget=activeTargets.foodCost==null?null:new Decimal(activeTargets.foodCost);
  const foodRows:FoodCostProduct[]=[...(foodQuery.data?.rows??[])].sort((a,b)=>(a.code??'').localeCompare(b.code??'','vi'));
  const reportTotals=foodQuery.data?.totals;
@@ -56,11 +59,21 @@ export function OperationsDashboard({userId}:{userId:string}){
  const totalSold=foodRows.every(r=>r.sold_quantity!=null)?foodRows.reduce((v,r)=>v.plus(r.sold_quantity),new Decimal(0)).toString():null;
  const totalCostQuantity=foodRows.every(r=>r.cost_quantity!=null)?foodRows.reduce((v,r)=>v.plus(r.cost_quantity),new Decimal(0)).toString():null;
  const foodRate=reportTotals?.complete&&reportTotals.food_cost_rate!=null?new Decimal(reportTotals.food_cost_rate).mul(100).toNumber():null;
+ const monthData=query.data?.monthToDate,monthRevenue=monthData?.sales_revenue_vnd??null;
+ const monthCost=(key:string)=>monthData?.costs_complete?monthData.costs[key]??null:null;
+ const rateOfMonthCost=(key:string)=>{const amount=monthCost(key);return amount==null||monthRevenue==null||new Decimal(monthRevenue).lte(0)?null:new Decimal(amount).div(monthRevenue).mul(100).toString();};
+ const defectRows=(productionDetailQuery.data?.rows??[]).filter(row=>row.produced_month!=null&&row.defects_month!=null);
+ const defectUnits=new Set(defectRows.map(row=>row.unit));
+ const defectUnit=defectUnits.size===1?[...defectUnits][0]:null;
+ const defectProduced=defectRows.length?defectRows.reduce((total,row)=>total.plus(row.produced_month!),new Decimal(0)):null;
+ const defectQuantity=defectRows.length?defectRows.reduce((total,row)=>total.plus(row.defects_month!),new Decimal(0)):null;
+ const defectRate=productionDetailQuery.data?.available.production&&defectProduced&&defectQuantity&&defectUnits.size===1&&defectProduced.gt(0)?defectQuantity.div(defectProduced).mul(100).toString():null;
+ const targetActuals=targetActualsQuery.data;
  const trend=weekDays.map((d,i)=>({day:d,prev:weekPrior[i]}));
  const labels=['T2','T3','T4','T5','T6','T7','CN'];
  return <section className="v15-bar ops-dashboard">
   <div className="v15-topline"><div><span className="v15-kicker">Báo cáo vận hành · dữ liệu PostgreSQL</span><h2>Dashboard vận hành</h2><p>Đối chiếu chứng từ đã lưu theo ngày nghiệp vụ. Tuần tính từ thứ Hai đến Chủ Nhật; P&amp;L tháng lũy kế tới ngày xem.</p></div><Link className="v15-ghost" href="/app/entry">＋ Nhập liệu</Link></div>
-  <div className="v15-controls"><div className="v15-selects">{(['day','week','month','quarter','year'] as Mode[]).map((m,i)=><button key={m} className={`v15-chipbtn${mode===m?' active':''}`} onClick={()=>setMode(m)}>{['Ngày','Tuần','Tháng','Quý','Năm'][i]}</button>)}</div><label className="v15-field">Ngày tham chiếu<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><button className="v15-ghost" onClick={()=>setDate(today())}>Hôm nay</button><Link className="v15-ghost" href="/app/targets">⚙ Kế hoạch &amp; mục tiêu</Link><button className="v15-ghost" disabled={query.isFetching||productionDetailQuery.isFetching} onClick={()=>void Promise.all([query.refetch(),productionDetailQuery.refetch()])}>{query.isFetching||productionDetailQuery.isFetching?'Đang tải…':'Làm mới'}</button></div>
+  <div className="v15-controls"><div className="v15-selects">{(['day','week','month','quarter','year'] as Mode[]).map((m,i)=><button key={m} className={`v15-chipbtn${mode===m?' active':''}`} onClick={()=>setMode(m)}>{['Ngày','Tuần','Tháng','Quý','Năm'][i]}</button>)}</div><label className="v15-field">Ngày tham chiếu<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><button className="v15-ghost" onClick={()=>setDate(today())}>Hôm nay</button><Link className="v15-ghost" href="/app/targets">⚙ Kế hoạch &amp; mục tiêu</Link><button className="v15-ghost" disabled={query.isFetching||productionDetailQuery.isFetching||targetActualsQuery.isFetching} onClick={()=>void Promise.all([query.refetch(),productionDetailQuery.refetch(),targetActualsQuery.refetch()])}>{query.isFetching||productionDetailQuery.isFetching||targetActualsQuery.isFetching?'Đang tải…':'Làm mới'}</button></div>
   <div className="v15-pager"><button className="v15-ghost" onClick={()=>setDate(shift(date,-length))}>‹ Kỳ trước</button><span className="v15-range">Đang xem: {fmtDate(range.start)} — {fmtDate(range.end)} · {mode==='week'?'Tuần T2–CN · ':''}{completeDays}/{current.length} ngày có phiếu doanh thu</span><button className="v15-ghost" onClick={()=>setDate(shift(date,length))}>Kỳ sau ›</button></div>
   {query.isError?<ToastNotice message={query.error.message} tone="error"/>:<div className="v15-note"><b>BÁO CÁO THEO PHIẾU ĐÃ LƯU</b> · Doanh thu sau chiết khấu tách khỏi tiền thực thu và thu nợ cũ. Tổng kỳ cộng các ngày đã có chứng từ; số ngày thiếu được ghi rõ, không mặc định bằng 0. · Cập nhật {query.data?.current.updated_at?new Date(query.data.current.updated_at).toLocaleTimeString('vi-VN'):'đang tải'}</div>}
   <div className="v15-hero">{[
@@ -155,15 +168,64 @@ export function OperationsDashboard({userId}:{userId:string}){
   </>}
   <section className="v14-box v14-dashpanel"><div className="v14-section-head"><div className="v14-dash-heading"><h3>Ngưỡng vận hành · đối chiếu kỳ đang xem</h3><small>Ngưỡng lấy từ Kế hoạch &amp; mục tiêu; hiển thị toàn bộ mục tiêu hiệu lực trong kỳ.</small></div><Link className="v14-dash-action" href="/app/targets"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M4 6h12M4 14h12"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/></svg><span>Cài ngưỡng mục tiêu</span><svg className="v14-dash-action-arrow" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m-4-4 4 4-4 4"/></svg></Link></div><div className="v14-overflow"><table className="v14-table"><thead><tr><th>Chỉ tiêu</th><th>Thực tế kỳ</th><th>Giới hạn / mục tiêu</th><th>Trạng thái</th></tr></thead><tbody>{[
    ...targetRows.map(({metric,label,values})=>{
-    const actual=metric==='foodCost'?(foodRate==null?null:`${formatNumber(String(foodRate),1)}%`):metric==='productionLabor'?(laborRate==null?null:`${formatNumber(String(laborRate),1)}%`):metric==='minCash'?(cash==null?null:money(cash)):null;
-    // Goal values are stored as user-entered percentage points (e.g. 32.2 means 32.2%),
-    // while money values remain exact decimal strings from PostgreSQL.
-    const displayLimit=(target:string)=>['foodCost','productionLabor','managementLabor','fixedRate','depreciationRate','marketingRate'].includes(metric)?`≤ ${formatNumber(target,1)}%`:metric==='minCash'?`≥ ${money(target)}`:metric.endsWith('Rate')||['defect','cancel','returnRate'].includes(metric)?`${formatNumber(target,1)}%`:['revenue','fixedBudget','profit'].includes(metric)?money(target):formatNumber(target);
+    const target=values.at(-1)??null;
+    const unitRates=['cancel','returnRate'].includes(metric)?(targetActuals?.by_unit??[]).filter(row=>(metric==='cancel'?row.cancellation_rate_percent:row.return_rate_percent)!=null):[];
+    const rateRows=metric==='defect'?[...new Set(defectRows.map(row=>row.unit))].map(unitName=>{const rows=defectRows.filter(row=>row.unit===unitName);const numerator=rows.reduce((total,row)=>total.plus(row.defects_month!),new Decimal(0));const denominator=rows.reduce((total,row)=>total.plus(row.produced_month!),new Decimal(0));return denominator.gt(0)?{unit:unitName,rate:numerator.div(denominator).mul(100).toString(),numerator:numerator.toString(),denominator:denominator.toString()}:null;}).filter((row):row is NonNullable<typeof row>=>row!=null):unitRates.map(row=>({unit:row.unit,rate:metric==='cancel'?row.cancellation_rate_percent!:row.return_rate_percent!,numerator:metric==='cancel'?row.destroyed_quantity:row.returned_quantity,denominator:row.delivered_quantity}));
+    let actual:string|null=null,missing='Chưa có nguồn đối chiếu';
+    let unit:'percent'|'money'='percent';
+    if(metric==='foodCost')actual=foodRate==null?null:String(foodRate);
+    else if(metric==='productionLabor')actual=laborRate==null?null:String(laborRate);
+    else if(metric==='managementLabor'){
+     actual=managementLaborRate==null?null:String(managementLaborRate);
+     missing='Chưa đủ ca Văn phòng có snapshot lương và doanh thu trong kỳ';
+    }
+    else if(metric==='cancel'){
+     actual=targetActuals?.cancellation_rate_percent??null;
+     missing=targetActualsQuery.isError?'Không tải được số giao/hủy':!targetActuals?.available.deliveries?'Thiếu quyền xem giao hàng':!targetActuals?.available.returns?'Thiếu quyền xem thu hồi':!targetActuals?.available.products?'Thiếu quyền xem đơn vị sản phẩm':Number(targetActuals?.unknown_unit_quantity??0)>0?'Có lượng giao chưa khai báo đơn vị':'Chưa có mẫu số giao cùng đơn vị';
+    }else if(metric==='returnRate'){
+     actual=targetActuals?.return_rate_percent??null;
+     missing=targetActualsQuery.isError?'Không tải được số giao/thu hồi':!targetActuals?.available.deliveries?'Thiếu quyền xem giao hàng':!targetActuals?.available.returns?'Thiếu quyền xem thu hồi':!targetActuals?.available.products?'Thiếu quyền xem đơn vị sản phẩm':Number(targetActuals?.unknown_unit_quantity??0)>0?'Có lượng giao chưa khai báo đơn vị':'Chưa có mẫu số giao cùng đơn vị';
+    }else if(metric==='defect'){
+     actual=defectRate;
+     missing=productionDetailQuery.isError?'Không tải được báo cáo sản xuất':!productionDetailQuery.data?.available.production?'Thiếu quyền xem sản xuất':defectRows.length===0?'Chưa có phiếu sản xuất trong tháng':'Chưa có sản lượng tốt cùng đơn vị để tính';
+    }else if(metric==='minCash'){
+     actual=cash;unit='money';missing='Chưa xác nhận đủ số dư đầu kỳ/tài khoản';
+    }else if(metric==='revenue'){
+     actual=monthRevenue;unit='money';missing='Chưa có doanh thu đầy đủ lũy kế tháng';
+    }else if(metric==='fixedBudget'){
+     actual=monthCost('fixed_vnd');unit='money';missing='Chưa đủ dữ liệu chi phí cố định lũy kế tháng';
+    }else if(metric==='profit'){
+     actual=monthData?.revenue_after_costs_vnd??null;unit='money';missing='Chưa đủ doanh thu hoặc chi phí để tính lợi nhuận tháng';
+    }else if(metric==='fixedRate')actual=rateOfMonthCost('fixed_vnd');
+    else if(metric==='marketingRate')actual=rateOfMonthCost('marketing_vnd');
+    else if(metric==='depreciationRate')actual=rateOfMonthCost('depreciation_vnd');
+    else if(metric==='custom'||metric.startsWith('custom:'))missing='Mục tiêu tùy chỉnh chưa có công thức/mẫu số';
+    else if(metric==='fixedRate'||metric==='marketingRate'||metric==='depreciationRate')missing='Chưa đủ dữ liệu chi phí và doanh thu lũy kế tháng';
+    if(metric==='revenue'||metric==='fixedBudget'||metric==='profit')unit='money';
+    const percentageMetrics=['foodCost','productionLabor','managementLabor','fixedRate','depreciationRate','marketingRate','defect','cancel','returnRate'];
+    const maximumMetric=['foodCost','productionLabor','managementLabor','fixedRate','depreciationRate','marketingRate','defect','cancel','returnRate','fixedBudget'];
+    const displayLimit=(value:string)=>percentageMetrics.includes(metric)?`${maximumMetric.includes(metric)?'≤ ':''}${formatNumber(value,1)}%`:metric==='minCash'?`≥ ${money(value)}`:['revenue','fixedBudget','profit'].includes(metric)?money(value):formatNumber(value);
     const limit=values.map(displayLimit).join(' → ');
-    return {name:label,value:actual??'Chưa có đối chiếu tự động',limit,status:actual==null?'Chưa có đối chiếu tự động':'Đối chiếu nguồn'};
+    const monthMetrics=['revenue','fixedBudget','profit','fixedRate','marketingRate','depreciationRate','defect','cancel','returnRate'];
+    const quantityDetails=['cancel','returnRate'].includes(metric)&&targetActuals?.unit&&targetActuals.delivered_quantity!=null?` · ${metric==='cancel'?targetActuals.destroyed_quantity:targetActuals.returned_quantity}/${targetActuals.delivered_quantity} ${targetActuals.unit}`:'';
+    const byUnitValue=rateRows.map(row=>`${row.unit}: ${formatNumber(row.rate,1)}% (${formatNumber(row.numerator)}/${formatNumber(row.denominator)})`).join(' · ');
+    const defectDetails=metric==='defect'&&defectProduced&&defectQuantity&&defectUnit?` · ${formatNumber(defectQuantity.toString())}/${formatNumber(defectProduced.toString())} ${defectUnit}`:'';
+    const value=actual==null?(byUnitValue||`Chưa có dữ liệu · ${missing}`):unit==='money'?`${money(actual)}${['revenue','fixedBudget','profit'].includes(metric)?' · lũy kế tháng':''}`:`${formatNumber(actual,1)}%${monthMetrics.includes(metric)?' · lũy kế tháng':''}${quantityDetails}${defectDetails}`;
+    let status=actual==null?`Thiếu dữ liệu · ${missing}`:target==null?'Chưa đặt ngưỡng':'Chưa có quy tắc đối chiếu';
+    if(actual!=null&&target!=null){
+     const a=new Decimal(actual),t=new Decimal(target);
+     if(maximumMetric.includes(metric))status=a.lte(t)?'Đạt ngưỡng':'Vượt ngưỡng';
+     else if(['minCash','revenue','profit'].includes(metric))status=a.gte(t)?'Đạt mục tiêu':'Chưa đạt mục tiêu';
+     if(metric==='fixedBudget')status=a.lte(t)?'Trong ngân sách':'Vượt ngân sách';
+    }
+    if(actual==null&&target!=null&&rateRows.length){
+     const results=rateRows.map(row=>{const ok=new Decimal(row.rate).lte(target);return `${row.unit}: ${ok?'Đạt':'Vượt'}`;});
+     status=Number(targetActuals?.unknown_unit_quantity??0)>0?'Chưa đủ dữ liệu do lượng giao thiếu đơn vị · '+results.join(' · '):results.every(result=>result.endsWith('Đạt'))?'Đạt ngưỡng · '+results.join(' · '):'Vượt ngưỡng · '+results.join(' · ');
+    }
+    return {name:label,value,limit,status};
    }),
-   {name:'Vật tư dưới tối thiểu',value:low==null?'Chưa đủ dữ liệu':String(low),limit:'0 mặt hàng',status:low==null?'Thiếu dữ liệu':'Đối chiếu nguồn'}
+   {name:'Vật tư dưới tối thiểu',value:low==null?'Chưa đủ dữ liệu':formatNumber(low),limit:'0 mặt hàng',status:low==null?'Thiếu dữ liệu':low===0?'Đạt':'Có vật tư dưới tối thiểu'}
   ].map(({name,value,limit,status})=><tr key={name}><td><b>{name}</b></td><td>{value}</td><td>{limit}</td><td>{status}</td></tr>)}</tbody></table>{targetRows.length===0&&<p className="v15-mini">Chưa có mục tiêu hiệu lực trong kỳ đang xem.</p>}</div></section>
-  <div className="v15-note">Dữ liệu lấy từ chứng từ đã lưu trong PostgreSQL. Tỷ lệ Food cost dùng giá vốn theo công thức hiệu lực ngày bán trên doanh thu thuần món sau chiết khấu; số nguyên liệu xuất sản xuất thực tế được trình bày riêng. Báo cáo theo từng điểm bán, tỷ lệ hủy/trả, lỗi sản xuất theo mục tiêu, ngân sách thưởng và P&amp;L đầy đủ cần các nguồn chi tiết tương ứng, chưa suy diễn ở màn này.</div>
+  <div className="v15-note">Đối chiếu dùng dữ liệu PostgreSQL đã ghi: Food cost định mức ÷ doanh thu thuần sau chiết khấu; chi phí SX/VP, cố định, marketing, khấu hao ÷ doanh thu thuần; lỗi SX ÷ sản lượng; hủy/thu hồi ÷ lượng giao đã chốt (cùng đơn vị). Các mục tiêu tiền tháng so với số lũy kế tháng; số dư tối thiểu so với số dư cuối ngày đã xác nhận. Trạng thái tỷ lệ và ngân sách là “Đạt” khi không vượt trần; doanh thu/lợi nhuận là “Đạt mục tiêu” khi bằng hoặc vượt mức cài. Thiếu mẫu số, quyền hoặc nguồn thì hiện lý do thay vì 0. Mục tiêu tùy chỉnh chưa có công thức/mẫu số nên cần định nghĩa trước khi tự đối chiếu.</div>
  </section>;
 }
