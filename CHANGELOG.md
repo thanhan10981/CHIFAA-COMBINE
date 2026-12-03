@@ -1331,3 +1331,6 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 - Dashboard tính giá trị thực tế và trạng thái theo nguồn đã lưu: tỷ lệ Food cost/lương/chi phí, doanh thu và lợi nhuận lũy kế, số dư, lượng giao/thu hồi/hủy, lỗi sản xuất và tồn dưới mức tối thiểu. Tỷ lệ nhóm theo đơn vị tương thích; thiếu quyền, dữ liệu hoặc mẫu số thì giải thích lý do thay vì giả định 0.
 - Thêm RPC `operations_target_actuals` cho lượng giao/thu hồi/hủy theo đơn vị, migration đưa lương VP vào dashboard, và SQL chẩn đoán chỉ xuất tổng hợp. Sửa tổng ca trong diagnostic, thêm lượng theo từng đơn vị; mục tùy chỉnh chưa có công thức không tự so sánh.
 - Kiểm tra: DB types/migration parse, typecheck, lint, diff check đạt. Test PGlite mới bị chặn trước khi chạy do `spawn EPERM` của esbuild trên Windows. Người dùng gửi aggregate kỳ 1–3/12/2026; xem chi tiết và rủi ro nguồn tại `HANDOFF.md`. Chưa áp migration cloud, deploy hoặc UAT.
+## 2026-12-03
+
+- Sổ quỹ: thêm diễn giải chi tiết bắt buộc cho phiếu chi, hướng dẫn ngắn cho phiếu thu/chi và khả năng tạo nhóm chi phí có phân dòng báo cáo. Nhóm tùy chỉnh lưu trong PostgreSQL, có kiểm quyền, chống tên trùng, audit và được tính vào dashboard theo bucket đã chọn. (KH-05/KH-08; migration `202612030135_cash_expense_categories.sql`)

@@ -2022,3 +2022,10 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Trạng thái: triển khai local chưa áp migration cloud/chưa deploy. Cần phát hành migrations 132–134 cùng frontend trước khi gọi RPC mới; diagnostic SQL chỉ đọc và trả aggregate, cần chủ dự án chạy trên Supabase SQL Editor rồi gửi JSON để kiểm tra dữ liệu/mẫu số thực tế.
 - Cập nhật từ lần chạy diagnostic tiếp theo: tổng ca đã khớp 15; lượng theo Cây/Hộp/Phần đã tách được. Tỷ lệ hủy theo từng đơn vị đều dưới ngưỡng 2%; tỷ lệ thu hồi có số liệu theo đơn vị nhưng không có target `returnRate` đang hiệu lực để kết luận đạt/vượt. Số lượng legacy returned trong kết quả là 0, nên không thấy chồng lặp legacy với phiếu hỗ trợ thu hồi trong kỳ này. Không lưu số liệu kinh doanh chi tiết vào Git.
 - Còn lại: migrations 132–134 và frontend chưa phát hành cloud; sau phát hành cần xác minh cùng kỳ trên Dashboard, đặc biệt quyền truy cập và đủ các nhóm đơn vị. Không đánh dấu UAT hoàn thành.
+## 2026-12-03 — Bổ sung diễn giải và nhóm chi phí tùy chỉnh cho Sổ quỹ (KH-05/KH-08)
+
+- Form phiếu chi hiển thị diễn giải chi tiết bắt buộc; phiếu thu/chi khác cũng có hướng dẫn ngắn. Giao diện tạo nhóm chi phí mới có tên và chọn dòng báo cáo nhận số liệu.
+- Thêm bảng `expense_categories`, giữ 5 nhóm hiện có làm dữ liệu chuẩn, nhóm mới do RPC có quyền `expenses:manage` tạo và được audit. Không cho sửa/xóa nhóm để giữ nguyên ý nghĩa lịch sử của chứng từ; tên trùng không phân biệt hoa thường bị chặn.
+- Dashboard gom chi phí nhóm mới theo dòng báo cáo đã chọn. Danh sách nhóm lấy trực tiếp từ PostgreSQL qua RLS; ghi phiếu vẫn đi qua `submit_entry`/`post_expense` và giữ diễn giải ở chi phí lẫn sổ quỹ.
+- Migration: `supabase/migrations/202612030135_cash_expense_categories.sql`. Giao diện: `web/features/entry/entry-workspace.tsx` và CSS. Test hồi quy: `web/tests/cash-expense-categories.test.ts`.
+- Bằng chứng: `npm run db:types` đạt (đã áp toàn bộ migration vào PostgreSQL nhúng); `npm run typecheck` và `npm run lint` đạt. Test hồi quy riêng không khởi chạy vì Windows trả `spawn EPERM` từ esbuild. Chưa áp migration lên Supabase/cloud, chưa deploy hoặc UAT dữ liệu thật.
