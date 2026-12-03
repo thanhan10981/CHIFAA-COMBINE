@@ -1342,3 +1342,7 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - Thêm thao tác tạo cửa hàng con từ danh mục điểm bán; mỗi cửa hàng có kho ki-ốt riêng, mục sidebar và trang ki-ốt cùng các luồng báo cáo/đơn hàng/nhập kho/POS đã có. Dashboard tổng hợp theo điểm bán. Ngừng hoạt động giữ nguyên lịch sử.
 - Migration `202612030137_store_kiosk_instances.sql`. Chưa áp dụng cloud/deploy.
+## 2026-12-03 — Cửa hàng con: dữ liệu riêng và nhận hàng trả (KH-04/KH-05/KH-10)
+
+- Ẩn món chưa phát sinh khỏi bảng tổng hợp của cửa hàng con; hiển thị lịch sử theo kho nhận. Khi ghi nhận hàng trả từ đơn đã giao, chọn cửa hàng và nhập số lượng thực nhận theo món; database ghi vào kho riêng của cửa hàng đã chọn.
+- Migration cập nhật `202612030137_store_kiosk_instances.sql`; chưa áp dụng cloud/deploy.

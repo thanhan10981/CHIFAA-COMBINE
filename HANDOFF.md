@@ -2045,3 +2045,9 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Migration `202612030137_store_kiosk_instances.sql`; không áp dụng lên Supabase/cloud, không deploy.
 - Bằng chứng cục bộ: `npm run db:types` (106 bảng/136 RPC), `npm run typecheck`, `npm run lint`, `npm run test:db` (13/13), `git diff --check` đạt. Test kiosk workflow riêng chưa chạy được do Windows chặn esbuild `spawn EPERM`. Chưa UAT với tài khoản thật hoặc xác nhận dữ liệu Supabase.
 - Còn lại trước phát hành: apply migration theo thứ tự trên môi trường DEV; kiểm thử tạo cửa hàng, nhận đơn giao tự động, hàng trả, xuất/bán, dashboard và ngừng hoạt động; xác nhận quyền người dùng cần có `stores:create`, `inventory:create`, `kiosk:view`.
+## 2026-12-03 — Tách hiển thị cửa hàng và chọn nơi nhận hàng trả (KH-04/KH-05/KH-10)
+
+- Sửa phản hồi sau UAT: bảng tổng hợp ngày ở trang cửa hàng con chỉ liệt kê món có biến động trong kho riêng, không đổ danh sách món công bố của ki-ốt chung. Lịch sử trả hàng hiển thị cửa hàng nhận theo kho đích.
+- Trong duyệt đơn, luồng ghi nhận hàng trả yêu cầu chọn cửa hàng đang hoạt động có kho ki-ốt riêng và nhập số lượng thực nhận theo từng món. RPC phân giải cửa hàng thành kho đích và xác thực liên kết trước khi ghi sổ; nguồn đơn và khoản cấn trừ vẫn giữ nguyên liên kết.
+- Cập nhật kiểm thử workflow để tạo điểm bán con, ghi hàng trả vào kho đã chọn và xác nhận báo cáo phạm vi điểm bán. Test workflow chưa chạy được do Windows chặn esbuild `spawn EPERM`; `npm run db:types`, typecheck, lint, `test:db` (13/13) và `git diff --check` đạt.
+- Chưa áp migration lên cloud, deploy hoặc UAT lại trên trình duyệt/Supabase. Migration `202612030137_store_kiosk_instances.sql` cần chạy trên DEV cùng frontend trước khi kiểm tra.

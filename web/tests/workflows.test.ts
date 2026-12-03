@@ -135,7 +135,7 @@ test('order delivery consumes finished goods once and return support never resto
 test('KH-12 delivery settlement, next-order return credit, kiosk receipt and destroyed loss stay linked',async()=>{
  const today=(await db.query<{date:string}>("select (now() at time zone 'Asia/Ho_Chi_Minh')::date::text date")).rows[0].date;
  const tomorrow=(await db.query<{date:string}>("select ((now() at time zone 'Asia/Ho_Chi_Minh')::date+1)::text date")).rows[0].date;
- const kiosk=String((await db.query<{id:string}>("insert into warehouses(code,name,kind) values('ORDER-KIOSK','Order return kiosk','kiosk') returning id")).rows[0].id);
+ const receivingStore=(await rpc('create_child_store_kiosk',[ids.storeA,'STORE-A-CHILD','Store A Child',null,null,randomUUID()])).rows[0].result as {store_id:string;warehouse_id:string};
  const cash=String((await db.query<{id:string}>("insert into bank_accounts(code,name,kind) values('ORDER-CASH','Order collection cash','cash') returning id")).rows[0].id);
  const batches=[{date:today,quantity:2},{date:tomorrow,quantity:1}];
  for(const batchSpec of batches){const batch=String((await db.query<{id:string}>("insert into production_batches(warehouse_id,produced_on,delivery_date,status) values($1,$2,$2,'posted') returning id",[ids.warehouse,batchSpec.date])).rows[0].id);await db.query('insert into production_batch_lines(batch_id,product_id,recipe_version_id,main_quantity,extra_quantity,rejected_quantity) values($1,$2,$3,$4,0,0)',[batch,ids.product,productVersion,batchSpec.quantity]);}
@@ -147,12 +147,13 @@ test('KH-12 delivery settlement, next-order return credit, kiosk receipt and des
  assert.equal(firstFulfill.revenue_vnd,'30000');assert.equal(firstFulfill.outstanding_vnd,'30000');
  const firstDetail=(await rpc('order_delivery_detail',[first])).rows[0].result as {delivery:{id:string};items:{delivery_item_id:string}[]};
  const itemId=firstDetail.items[0].delivery_item_id;
- const returned=(await rpc('record_order_return_event',[firstFulfill.delivery_id,today,'returned',kiosk,[{delivery_item_id:itemId,quantity:'1',pricing_mode:'unit_price',unit_price_vnd:'12000'}],'Nhận hoàn hàng thực tế',randomUUID()])).rows[0].result as {support_id:string;total_support_vnd:string;credit_next_order:boolean};
+ const returned=(await rpc('record_order_return_event_for_store',[firstFulfill.delivery_id,today,'returned',receivingStore.store_id,[{delivery_item_id:itemId,quantity:'1',pricing_mode:'unit_price',unit_price_vnd:'12000'}],'Nhận hoàn hàng thực tế',randomUUID()])).rows[0].result as {support_id:string;total_support_vnd:string;credit_next_order:boolean};
  assert.equal(returned.total_support_vnd,'12000');assert.equal(returned.credit_next_order,true);
- const kioskLot=(await db.query<{id:string;status:string;order_return_support_line_id:string}>('select id,status,order_return_support_line_id from kiosk_return_lots where order_return_support_line_id in(select id from order_return_support_lines where support_id=$1)',[returned.support_id])).rows[0];
- assert.equal(kioskLot.status,'received');assert.ok(kioskLot.order_return_support_line_id);
+ const kioskLot=(await db.query<{id:string;status:string;warehouse_id:string;order_return_support_line_id:string}>('select id,status,warehouse_id,order_return_support_line_id from kiosk_return_lots where order_return_support_line_id in(select id from order_return_support_lines where support_id=$1)',[returned.support_id])).rows[0];
+ assert.equal(kioskLot.status,'received');assert.equal(kioskLot.warehouse_id,receivingStore.warehouse_id);assert.ok(kioskLot.order_return_support_line_id);
  const returnHistoryReport=(await rpc('kiosk_report',[today,today,0,0])).rows[0].result as {return_history:{support_id:string;quantity:string;status:string;warehouse:string}[]};
- assert.ok(returnHistoryReport.return_history.some(row=>row.support_id===returned.support_id&&row.quantity==='1.000000'&&row.status==='received'&&row.warehouse==='Order return kiosk'));
+ assert.ok(returnHistoryReport.return_history.some(row=>row.support_id===returned.support_id&&row.quantity==='1.000000'&&row.status==='received'&&row.warehouse==='Ki-ốt · Store A Child'));
+ const scopedReturnReport=(await rpc('kiosk_store_report',[receivingStore.store_id,today,today,0,0])).rows[0].result as {return_history:{support_id:string;warehouse:string}[]};assert.ok(scopedReturnReport.return_history.some(row=>row.support_id===returned.support_id));
  const returnTotals=(await rpc('kiosk_return_quantity_totals',[today,today])).rows as {result:{unit:string;quantity:string}}[];assert.ok(returnTotals.some(row=>row.result.unit==='phần'&&row.result.quantity==='1.000000'));
  const kioskSale=(await rpc('kiosk_action',['sell',kioskLot.id,1,today,{note:'Bán lại hàng nhận hoàn',quantity:'0.5',price_vnd:'18000',cash_vnd:'0',bank_vnd:'0',store_id:ids.storeB},randomUUID()])).rows[0].result as {revenue_vnd:string;unpaid_vnd:string};
  assert.equal(kioskSale.revenue_vnd,'8500');assert.equal(kioskSale.unpaid_vnd,'8500');

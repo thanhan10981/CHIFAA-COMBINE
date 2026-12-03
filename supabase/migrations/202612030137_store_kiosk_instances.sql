@@ -51,7 +51,7 @@ begin
   'delivery_sources',coalesce((select jsonb_agg(x.value) from jsonb_array_elements(coalesce(base->'delivery_sources','[]'::jsonb)) x(value)
    join public.deliveries d on d.id=(x.value->>'delivery_id')::uuid where d.store_id=p_store),'[]'::jsonb),
   'return_history',coalesce((select jsonb_agg(x.value) from jsonb_array_elements(coalesce(base->'return_history','[]'::jsonb)) x(value)
-   join public.order_return_supports s on s.id=(x.value->>'support_id')::uuid join public.deliveries d on d.id=s.delivery_id where d.store_id=p_store),'[]'::jsonb)
+   join public.order_return_supports s on s.id=(x.value->>'support_id')::uuid join public.deliveries d on d.id=s.delivery_id where s.warehouse_id=v_warehouse_id),'[]'::jsonb)
  );
  return result;
 end $$;
@@ -87,6 +87,9 @@ begin
  -- association may be absent for legacy supports, so use the source delivery.
  new_fragment=old_fragment||' and exists(select 1 from public.deliveries kd where kd.id=s.delivery_id and kd.store_id=p_store)';
  if strpos(definition,new_fragment)=0 then if strpos(definition,old_fragment)=0 then raise exception 'STORE_KIOSK_DESTROYED_SOURCE_MISMATCH';end if;definition=replace(definition,old_fragment,new_fragment);end if;
+ old_fragment='where p.published and not p.archived';
+ new_fragment=old_fragment||' and (coalesce(d.first_received,0)<>0 or coalesce(d.additional_morning,0)<>0 or coalesce(d.additional_afternoon,0)<>0 or coalesce(d.additional_unknown,0)<>0 or coalesce(ret.quantity,0)<>0 or coalesce(issue.quantity,0)<>0 or coalesce(dest.quantity,0)<>0 or coalesce(s.quantity,0)<>0 or s.revenue is not null)';
+ if strpos(definition,new_fragment)=0 then if strpos(definition,old_fragment)=0 then raise exception 'STORE_KIOSK_PRODUCT_ROWS_MISMATCH';end if;definition=replace(definition,old_fragment,new_fragment);end if;
  execute definition;
 end $patch$;
 revoke all on function public.kiosk_store_daily_product_summary(uuid,date) from public,anon;
@@ -102,6 +105,23 @@ begin
 end $$;
 revoke all on function public.kiosk_store_return_quantity_totals(uuid,date,date) from public,anon;
 grant execute on function public.kiosk_store_return_quantity_totals(uuid,date,date) to authenticated;
+
+-- In order review, select the receiving store; PostgreSQL resolves its
+-- dedicated kiosk warehouse and records the entered actual quantity there.
+create function public.record_order_return_event_for_store(p_delivery uuid,p_event_on date,p_disposition text,p_store uuid,p_lines jsonb,p_reason text,p_key uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare destination_warehouse uuid;
+begin
+ if p_disposition='returned' then
+  select s.kiosk_stock_warehouse_id into destination_warehouse from public.stores s
+   join public.warehouses w on w.id=s.kiosk_stock_warehouse_id and w.active and w.kind='kiosk'
+   where s.id=p_store and s.active and s.kiosk_stock_destination;
+  if destination_warehouse is null then raise exception 'STORE_KIOSK_REQUIRED';end if;
+ elsif p_store is not null then raise exception 'INVALID_ORDER_RETURN';end if;
+ return public.record_order_return_event(p_delivery,p_event_on,p_disposition,destination_warehouse,p_lines,p_reason,p_key);
+end $$;
+revoke all on function public.record_order_return_event_for_store(uuid,date,text,uuid,jsonb,text,uuid) from public,anon;
+grant execute on function public.record_order_return_event_for_store(uuid,date,text,uuid,jsonb,text,uuid) to authenticated;
 
 notify pgrst,'reload schema';
 commit;
