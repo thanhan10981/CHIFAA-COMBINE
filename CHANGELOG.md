@@ -1323,3 +1323,6 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 ## 2026-12-03
 - Dashboard vận hành: định dạng mục tiêu cùng quy ước số VND và phần trăm; giữ actual KPI theo nguồn PostgreSQL sẵn có, để N/A khi thiếu phép đối chiếu. Xem chi tiết và trạng thái kiểm tra tại `HANDOFF.md`.
+
+## 2026-12-03
+- Fix truy vấn Dashboard loại các mục tiêu đã xóa (inactive) khỏi ngưỡng đang hiệu lực, đồng thời giữ lịch sử. Migration 132 và test hồi quy; xem `HANDOFF.md`. Chưa áp migration lên cloud.

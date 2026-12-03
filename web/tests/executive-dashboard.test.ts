@@ -19,11 +19,13 @@ test('executive dashboard reads posted sales and active targets from source modu
   const loan=(await db.query<{id:string}>("insert into loans(name,lender,borrowed_on,principal_vnd) values('Fixture loan','Fixture lender','2026-01-01',1000000) returning id")).rows[0].id;
   await db.query("insert into loan_payments(loan_id,paid_on,principal_vnd,interest_vnd) values($1,'2026-11-19',0,1000)",[loan]);
   const period=(await db.query<{id:string}>("insert into target_periods(starts_on,ends_on,name) values('2026-11-01','2026-11-30','November') returning id")).rows[0].id;
-  await db.query("insert into targets(period_id,metric,value) values($1,'revenue',300000),($1,'foodCost',32.2),($1,'minCash',15000)",[period]);
+  await db.query("insert into targets(period_id,metric,value) values($1,'revenue',300000),($1,'foodCost',32.2),($1,'minCash',15000),($1,'custom:tesst',100000)",[period]);
+  await db.query("update targets set active=false where period_id=$1 and metric='custom:tesst'",[period]);
   const result=(await asUser(db,identities.admin,()=>db.query<{summary:Record<string,unknown>}>('select dashboard_summary($1) summary',['2026-11-19']))).rows[0].summary;
   assert.equal(result.net_revenue_vnd,'30000');
   assert.equal(Number(result.revenue_target_daily_vnd),10000);
   assert.equal((result.targets as Record<string,string>).foodCost,'32.200000');
+  assert.equal((result.targets as Record<string,string>)['custom:tesst'],undefined,'deleted targets stay in history but do not reappear on the dashboard');
   assert.equal(result.revenue_yesterday_vnd,null);
   assert.equal(result.cash_balance_vnd,null);
   const activity=(await asUser(db,identities.admin,()=>db.query<{activity:Record<string,string|null>}>('select dashboard_cash_activity($1) activity',['2026-11-19']))).rows[0].activity;

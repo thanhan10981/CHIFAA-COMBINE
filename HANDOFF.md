@@ -2006,3 +2006,9 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Thực tế chỉ lấy những phép đối chiếu đã có nguồn trên Dashboard: Food cost định mức, chi phí nhân sự SX và số dư tiền. Các KPI khác tiếp tục hiển thị chưa có đối chiếu; không thay bằng dữ liệu mẫu/0. Chưa có nguồn/mẫu số đã xác nhận cho một số ngưỡng như hủy/trả/lỗi và chi phí văn phòng/marketing trong bảng này.
 - Files: `web/features/dashboard/operations-dashboard.tsx`.
 - Kiểm tra: typecheck và lint đạt; test tổng 236 đạt/5 lỗi (3 file test và build helper bị `spawn EPERM`; 1 lỗi nghiệp vụ sẵn `INVALID_DEBT_NOTE` trong entry compact); production build bị `spawn EPERM`; chưa xác minh cloud/UAT.
+
+## 2026-12-03 — Dashboard không đưa mục tiêu đã xóa vào đối chiếu (KH-06/KH-07)
+
+- Xác định nguyên nhân: xóa mục tiêu được lưu lịch sử bằng `targets.active=false`; `dashboard_summary(date)` vẫn đọc mọi dòng hiệu lực theo ngày mà thiếu điều kiện `active`, nên mục tiêu tùy chỉnh đã xóa vẫn hiện.
+- Thêm migration `202612030132_dashboard_excludes_inactive_targets.sql` để RPC chỉ chọn mục tiêu `active=true`, vẫn giữ lịch sử/audit. Test `executive-dashboard.test.ts` thêm mục tiêu tùy chỉnh inactive và khẳng định nó không xuất hiện trong JSON Dashboard.
+- Kiểm tra: typecheck, lint, diff check đạt. Test tập trung không khởi chạy được do `esbuild spawn EPERM`; chưa xác minh migration với PGlite hoặc cloud. Cần áp migration 132 và phát hành bản web/database tương ứng để sửa trang đang chạy; chưa tự áp cloud/deploy.
