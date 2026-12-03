@@ -1320,3 +1320,6 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - B? c?t ghi ch? d?i, b?ng d?ng chi?u ngang kh? d?ng; s?p m?n theo th? t? ?nh, gi? c?c m?n kh?c ? sau danh s?ch chu?n.
 - Test th? t? s?n ph?m, typecheck, lint v? build ??t.
+
+## 2026-12-03
+- Dashboard vận hành: định dạng mục tiêu cùng quy ước số VND và phần trăm; giữ actual KPI theo nguồn PostgreSQL sẵn có, để N/A khi thiếu phép đối chiếu. Xem chi tiết và trạng thái kiểm tra tại `HANDOFF.md`.

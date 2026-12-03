@@ -1999,3 +1999,10 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Dashboard Tổng quan đọc RPC `dashboard_cash_activity` để tổng hợp tiền vào/ra từ `cash_ledger` theo ngày và quyền `cash:view`. Số dư tổng vẫn để chưa đủ dữ liệu nếu còn tài khoản chưa có số dư đầu kỳ xác minh; tổng vào/ra không thay thế số dư hay doanh thu.
 - Đã thêm test cho sửa/xóa phiếu quỹ có audit và tổng vào/ra khi số dư tổng chưa xác minh. Migration ban đầu gặp lỗi ghép định nghĩa dashboard; đã chuyển phần tổng hợp vào RPC riêng `dashboard_cash_activity`, giữ `dashboard_summary` và số dư tổng nguyên trạng. Đang chạy lại typecheck/lint/test/build; không áp migration cloud/deploy.
 - Bằng chứng kiểm tra cuối checkpoint: typecheck và lint đạt; test tổng 236/241, trong đó 4 suite không khởi chạy vì spawn EPERM, 1 fixture payable cũ thất bại với INVALID_DEBT_NOTE. Test riêng Dashboard và build cũng bị spawn EPERM; chưa xác nhận thực thi migration trên PGlite/cloud hoặc UAT. Không áp migration cloud/deploy.
+
+## 2026-12-03 — Chuẩn hóa số mục tiêu trên Dashboard vận hành (KH-06/KH-07/KH-08)
+
+- Bảng “Ngưỡng vận hành” tiếp tục dùng mục tiêu hiệu lực từ snapshot `dashboard_period_summary` của PostgreSQL. Chuẩn hóa hiển thị: VND có phân nhóm hàng nghìn, phần trăm dùng một chữ số thập phân tối đa và không còn lộ scale 6 số (`32.200000%` → `32,2%`). Bao gồm tỷ lệ tùy chỉnh/nhân sự văn phòng và các giới hạn tiền.
+- Thực tế chỉ lấy những phép đối chiếu đã có nguồn trên Dashboard: Food cost định mức, chi phí nhân sự SX và số dư tiền. Các KPI khác tiếp tục hiển thị chưa có đối chiếu; không thay bằng dữ liệu mẫu/0. Chưa có nguồn/mẫu số đã xác nhận cho một số ngưỡng như hủy/trả/lỗi và chi phí văn phòng/marketing trong bảng này.
+- Files: `web/features/dashboard/operations-dashboard.tsx`.
+- Kiểm tra: typecheck và lint đạt; test tổng 236 đạt/5 lỗi (3 file test và build helper bị `spawn EPERM`; 1 lỗi nghiệp vụ sẵn `INVALID_DEBT_NOTE` trong entry compact); production build bị `spawn EPERM`; chưa xác minh cloud/UAT.
