@@ -2029,3 +2029,11 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Dashboard gom chi phí nhóm mới theo dòng báo cáo đã chọn. Danh sách nhóm lấy trực tiếp từ PostgreSQL qua RLS; ghi phiếu vẫn đi qua `submit_entry`/`post_expense` và giữ diễn giải ở chi phí lẫn sổ quỹ.
 - Migration: `supabase/migrations/202612030135_cash_expense_categories.sql`. Giao diện: `web/features/entry/entry-workspace.tsx` và CSS. Test hồi quy: `web/tests/cash-expense-categories.test.ts`.
 - Bằng chứng: `npm run db:types` đạt (đã áp toàn bộ migration vào PostgreSQL nhúng); `npm run typecheck` và `npm run lint` đạt. Test hồi quy riêng không khởi chạy vì Windows trả `spawn EPERM` từ esbuild. Chưa áp migration lên Supabase/cloud, chưa deploy hoặc UAT dữ liệu thật.
+
+## 2026-12-03 — Đối chiếu số lượng bán tại Điểm bán ki-ốt (KH-04/KH-05)
+
+- Báo cáo ngày tính số bán theo từng món: nhận lần đầu + nhận thêm sáng/chiều/chưa rõ ca + cơm thu hồi đã nhận thực tế − xuất khỏi ki-ốt − hủy tại điểm bán. Các phép cộng tổng tiếp tục tách theo đơn vị.
+- Giữ `recorded_sold` riêng để đối chiếu POS/chứng từ. Giá và thành tiền vẫn lấy từ chứng từ bán đã chốt; phép tính vật lý không tự tạo doanh thu hoặc chứng từ bán.
+- Files: migration `202612030136_kiosk_sales_quantity_reconciliation.sql`, `web/features/operations/kiosk.tsx`, `web/tests/kiosk-workflow.test.ts`.
+- Kiểm tra: `npm run db:types`, typecheck, lint và `git diff --check` đạt. Test kiosk và production build chưa chạy được do Windows trả `spawn EPERM` khi esbuild/Next cần tạo tiến trình con. Chưa áp SQL cloud, deploy hoặc UAT.
+- Còn lại: sau khi phát hành migration cùng frontend, đối chiếu vài ngày thật tại ki-ốt, nhất là phiếu xuất (hiện nguồn ghi nhận là phiếu xuất kho có lý do) và hủy theo phiếu hỗ trợ; so số bán vật lý với POS và xác nhận nghiệp vụ nếu lệch.

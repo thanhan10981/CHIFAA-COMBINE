@@ -1334,3 +1334,6 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 ## 2026-12-03
 
 - Sổ quỹ: thêm diễn giải chi tiết bắt buộc cho phiếu chi, hướng dẫn ngắn cho phiếu thu/chi và khả năng tạo nhóm chi phí có phân dòng báo cáo. Nhóm tùy chỉnh lưu trong PostgreSQL, có kiểm quyền, chống tên trùng, audit và được tính vào dashboard theo bucket đã chọn. (KH-05/KH-08; migration `202612030135_cash_expense_categories.sql`)
+
+## 2026-12-03
+- Điểm bán ki-ốt: số lượng bán đối chiếu theo từng món từ nhận + nhận thêm theo ca + cơm thu hồi thực nhận − xuất ki-ốt − hủy tại điểm bán; giữ riêng số POS/chứng từ và không thay doanh thu đã ghi nhận. (KH-04/KH-05; migration `202612030136_kiosk_sales_quantity_reconciliation.sql`)
