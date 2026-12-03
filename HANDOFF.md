@@ -2037,3 +2037,11 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Files: migration `202612030136_kiosk_sales_quantity_reconciliation.sql`, `web/features/operations/kiosk.tsx`, `web/tests/kiosk-workflow.test.ts`.
 - Kiểm tra: `npm run db:types`, typecheck, lint và `git diff --check` đạt. Test kiosk và production build chưa chạy được do Windows trả `spawn EPERM` khi esbuild/Next cần tạo tiến trình con. Chưa áp SQL cloud, deploy hoặc UAT.
 - Còn lại: sau khi phát hành migration cùng frontend, đối chiếu vài ngày thật tại ki-ốt, nhất là phiếu xuất (hiện nguồn ghi nhận là phiếu xuất kho có lý do) và hủy theo phiếu hỗ trợ; so số bán vật lý với POS và xác nhận nghiệp vụ nếu lệch.
+
+## 2026-12-03 — Tạo điểm bán ki-ốt mới từ Danh mục (KH-04/KH-05/KH-10)
+
+- Danh mục điểm bán có thao tác tạo cửa hàng con: tạo bản ghi điểm bán riêng, kho ki-ốt riêng và liên kết điểm cha. Điểm mới xuất hiện trên sidebar với trang ki-ốt riêng; báo cáo ngày, nhập nhận hàng, hàng trả, POS và luồng đơn giao dùng dữ liệu PostgreSQL hiện hữu theo cửa hàng/kho. Dashboard hiệu quả điểm bán đã tổng hợp theo store và kho đích đang hoạt động.
+- Ngừng hoạt động dùng trạng thái active hiện có để ẩn khỏi sidebar/dashboard; không xóa vật lý chứng từ hoặc lịch sử.
+- Migration `202612030137_store_kiosk_instances.sql`; không áp dụng lên Supabase/cloud, không deploy.
+- Bằng chứng cục bộ: `npm run db:types` (106 bảng/136 RPC), `npm run typecheck`, `npm run lint`, `npm run test:db` (13/13), `git diff --check` đạt. Test kiosk workflow riêng chưa chạy được do Windows chặn esbuild `spawn EPERM`. Chưa UAT với tài khoản thật hoặc xác nhận dữ liệu Supabase.
+- Còn lại trước phát hành: apply migration theo thứ tự trên môi trường DEV; kiểm thử tạo cửa hàng, nhận đơn giao tự động, hàng trả, xuất/bán, dashboard và ngừng hoạt động; xác nhận quyền người dùng cần có `stores:create`, `inventory:create`, `kiosk:view`.

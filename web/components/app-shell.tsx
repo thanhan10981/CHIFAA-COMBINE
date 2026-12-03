@@ -39,14 +39,16 @@ export function AppShell({children,access,userLabel='Nội bộ'}:{children:Reac
  const roles=useQuery({queryKey:[access?.user_id,'account-roles'],enabled:!!access?.enabled,queryFn:async()=>{const {data,error}=await browserSupabase().from('user_roles').select('role_id').eq('user_id',access!.user_id);if(error)throw new Error('Chưa tải được vai trò tài khoản.');return (data as {role_id:string}[]).map(row=>row.role_id);}});
  const roleLabel=!access?'Nội bộ':roles.data?accountRoleLabel(roles.data):roles.isError?'Chưa tải vai trò':'Đang tải vai trò…';
  const materialCount=useQuery({queryKey:[access?.user_id,'catalog','materials','count'],enabled:canView('materials'),queryFn:async()=>{const {count,error}=await browserSupabase().from('materials').select('id',{head:true,count:'exact'}).eq('archived',false);if(error)throw new Error('Chưa tải được số mã vật tư.');return count;}});
+ const storeKiosks=useQuery<{id:string;code:string;name:string;parent_store_id:string|null}[]>({queryKey:[access?.user_id,'store-kiosks'],enabled:canView('kiosk')&&canView('stores'),queryFn:async()=>{const {data,error}=await browserSupabase().from('stores').select('id,code,name,parent_store_id').eq('active',true).eq('kiosk_stock_destination',true).not('parent_store_id','is',null).order('name');if(error)throw new Error('Chưa tải được danh sách cửa hàng ki-ốt.');return (data??[]) as {id:string;code:string;name:string;parent_store_id:string|null}[];}});
  const all=[...workspaceNavigation.top,...workspaceNavigation.groups.flatMap(g=>g.items)];
  const current=all.find(item=>pathname===('/app'+(referenceRoutes[item.id].slug?'/'+referenceRoutes[item.id].slug:'')));
  const slug=pathname.split('/')[2]??'',activeSlug=navigationParents[slug]??slug;
  const context=(contextNavigation.find(group=>group.includes(slug))??[]).flatMap(path=>{const definition=modules.find(([key])=>key===path);return definition&&canView(definition[2])?[definition]:[];});
- const label=current?.label??modules.find(([slug])=>pathname==='/app/'+slug)?.[1]??'Không gian làm việc';
+ const selectedStore=pathname.match(/^\/app\/kiosk\/([^/]+)$/)?.[1],selectedStoreRow=storeKiosks.data?.find(store=>store.id===selectedStore);
+ const label=selectedStoreRow?`Điểm bán · ${selectedStoreRow.name}`:current?.label??modules.find(([slug])=>pathname==='/app/'+slug)?.[1]??'Không gian làm việc';
  const itemLink=(item:{id:string;label:string;icon:string})=>{
   const route=referenceRoutes[item.id];if(item.id==='production'||!route||!canView(route.module))return null;
-  const href='/app'+(route.slug?'/'+route.slug:''),active=activeSlug===route.slug;
+  const href='/app'+(route.slug?'/'+route.slug:''),active=item.id==='kiosk'?pathname==='/app/kiosk':activeSlug===route.slug;
   return <Link href={href} key={item.id} className={'navitem'+(active?' active':'')} aria-current={active?'page':undefined} onClick={()=>setMobile(false)}><span className="nav-icon"><Icon name={navigationIcon(item.id)}/></span><span className="nav-label">{item.label}</span>{item.id==='catalog'&&materialCount.data!=null&&<small>{materialCount.data}</small>}</Link>;
  };
  return <div className={'workspace'+(sidebarHidden?' sidebar-hidden':'')}>
@@ -54,7 +56,7 @@ export function AppShell({children,access,userLabel='Nội bộ'}:{children:Reac
   {mobile&&<button className="reference-backdrop" aria-label="Đóng thanh điều hướng" onClick={()=>setMobile(false)}/>}
   <aside ref={sidebar} className={'sidebar'+(mobile?' open':'')} id="workspace-sidebar" aria-label="Thanh điều hướng CHIFAA">
    <Link href="/app" className="logo" onClick={()=>setMobile(false)}><Image className="brand-photo" src="/logo-chifaa.png" width={54} height={54} alt="Logo CHIFAA chính thức" priority/><div><h1>CHIFAA <span>COMBINE</span></h1><small>QUẢN LÝ VẬN HÀNH F&amp;B</small></div></Link>
-   <nav aria-label="Phân hệ" className="reference-navigation"><div className="menu-title">KHÔNG GIAN LÀM VIỆC</div>{workspaceNavigation.top.map(itemLink)}<div className="menu-title">PHÂN HỆ CHIFAA</div>
+   <nav aria-label="Phân hệ" className="reference-navigation"><div className="menu-title">KHÔNG GIAN LÀM VIỆC</div>{workspaceNavigation.top.map(itemLink)}{canView('kiosk')&&storeKiosks.data?.map(store=><Link href={'/app/kiosk/'+store.id} key={store.id} className={'navitem store-kiosk-link'+(selectedStore===store.id?' active':'')} aria-current={selectedStore===store.id?'page':undefined} onClick={()=>setMobile(false)}><span className="nav-icon"><Icon name="store"/></span><span className="nav-label">{store.name}</span></Link>)}<div className="menu-title">PHÂN HỆ CHIFAA</div>
     {workspaceNavigation.groups.map(group=>{
      if(!group.items.some(item=>canView(referenceRoutes[item.id].module)))return null;
      const active=group.items.some(item=>referenceRoutes[item.id].slug===activeSlug),manual=closed[group.id];
