@@ -2114,3 +2114,11 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Updated the recipe-to-dashboard integration assertion to use the selected-date RPC. Local migration type generation now includes the new RPC.
 - Evidence: `npm --prefix web run db:types` passed (106 tables / 140 RPCs), `npm --prefix web run typecheck`, `npm run lint`, `npm --prefix web run test:db` (13/13), and `git diff --check` passed. Focused `recipe-formula-flow.test.ts` remains unable to start because Windows blocks esbuild with `spawn EPERM`; this means the direct new per-portion comparison is not yet runtime-verified. No browser UAT or cloud SQL/deploy.
 - Remaining: verify the per-sellable-unit value against a real formula and selected date after the migration and web build are released together; for non-portion products the displayed value is per that product's sale unit.
+
+## 2026-12-04 - Create primary expense groups (KH-05/KH-06/KH-08/KH-10)
+
+- Removed the report-bucket picker from cash entry group creation. The user can create a primary named expense group and it is selected directly on the current expense voucher.
+- Added `create_expense_group` with scoped `expenses:manage` permission, name validation, duplicate protection, idempotency, and audit through the existing expense-category trigger. It retains the group name on cash records and contributes to the existing general-expense total, preserving current dashboard totals.
+- Added a regression assertion that a primary group can be created and used on an expense, and that its amount reaches the current general-expense summary.
+- Evidence: `npm --prefix web run db:types` passed (106 tables / 141 RPCs); typecheck and lint passed; `npm --prefix web run test:db` passed (13/13); `git diff --check` passed. Focused `cash-expense-categories.test.ts` cannot start because Windows blocks esbuild with `spawn EPERM`; the migration was parsed by local type generation but direct RPC behavior needs that focused test. No cloud SQL/deploy or browser UAT.
+- Remaining: run the focused expense-category test and visual review where Windows allows esbuild process creation; apply migration 142 only to the approved environment.
