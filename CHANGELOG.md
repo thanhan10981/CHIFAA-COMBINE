@@ -1370,3 +1370,9 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 ## 2026-12-04
 - Cash opening balances can be dated before later account activity; earlier activity still requires reconciliation. Added migration `202612040143_cash_opening_balance_date_guard.sql` and a database regression case. See `HANDOFF.md` for verification and pending runtime test / approved-environment rollout. (KH-05/KH-08/KH-10)
+
+## 2026-12-04
+- A verified cash opening amount now anchors the balance at its date, so earlier ledger movements remain in history without being counted again after the opening. Same-day and later cash movements continue to count in the cash workspace and Operations Dashboard. Migration `202612040144_cash_opening_balance_anchor.sql`; see `HANDOFF.md` for test evidence and rollout status. (KH-05/KH-08/KH-10)
+
+## 2026-12-04
+- Fixed custom target revision matching, enabled changing a custom target's name, and restored a soft-deleted target when deliberately recreated. The UI refreshes the target list after a version conflict. Migration `202612040145_custom_target_revision_identity.sql`; see `HANDOFF.md` for verification and rollout status. (KH-06/KH-08/KH-10)

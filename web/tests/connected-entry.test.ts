@@ -76,6 +76,12 @@ test('KH-06 custom named target saves values above 100, revisions keep history a
  await assert.rejects(save('Điện nước','275'),/VERSION_CONFLICT/);
  const revised=await save('Điện nước','275',String(first.journal_id));assert.ok(revised.journal_id);
  assert.equal((await workspace('targets','2026-12-01')).rows.find(row=>row.metric==='custom:Điện nước')?.value,'275.000000');
+ const current=(await workspace('targets','2026-12-01')).rows.find(row=>row.metric==='custom:Điện nước')!;
+ const renamed=await save('Chi phí tiện ích','280',String(current.journal_id));assert.ok(renamed.journal_id);
+ assert.equal((await workspace('targets','2026-12-01')).rows.find(row=>row.metric==='custom:Chi phí tiện ích')?.value,'280.000000');
+ await asUser(db,identities.admin,()=>db.query('select public.delete_entry($1,$2)',[renamed.journal_id,randomUUID()]));
+ const recreated=await save('Chi phí tiện ích','290');assert.ok(recreated.journal_id);
+ assert.equal((await workspace('targets','2026-12-01')).rows.find(row=>row.metric==='custom:Chi phí tiện ích')?.value,'290.000000');
  const key=randomUUID();const once=await save('Chi phí khác','12.5',null,key);const replay=await save('Chi phí khác','12.5',null,key);assert.deepEqual(replay,once);
 });
 test('Vietnamese numeric input strips thousands separators and preserves decimal values',()=>{

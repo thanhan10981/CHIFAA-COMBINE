@@ -44,17 +44,19 @@ test('disabled user loses access immediately even with the same auth UID',async(
 test('empty dashboard reports unknown, never substitutes zero or cash for revenue',async()=>{
  const result=await asUser(db,identities.admin,()=>db.query<{snapshot:Record<string,unknown>}>("select dashboard_summary('2026-11-17') snapshot"));assert.equal(result.rows[0].snapshot.net_revenue_vnd,null);assert.equal(result.rows[0].snapshot.received_vnd,null);
 });
-test('cash opening balances are accepted before later activity and reject dates after activity',async()=>{
+test('cash opening balance resets the tracked balance at its date while preserving later activity',async()=>{
  const account=(await db.query<{id:string}>("insert into bank_accounts(code,name,kind) values('OPEN-'||substr(gen_random_uuid()::text,1,8),'Synthetic opening cash','cash') returning id")).rows[0].id;
  const submit=(date:string,category:string,amount:string)=>asUser(db,identities.admin,()=>db.query('select public.submit_entry($1,$2,$3,$4,$5)',[
   'cash',date,{account_id:account,category,amount,note:'Synthetic opening-balance check'},null,randomUUID()
  ]));
+ const balance=(date:string)=>asUser(db,identities.admin,async()=>(await db.query<{r:{options:{balances:{id:string;balance_vnd:string|null}[]}}}>('select public.entry_workspace($1,$2) r',['cash',date])).rows[0].r.options.balances.find(row=>row.id===account)?.balance_vnd);
  await submit('2026-11-15','capital','250000');
- await submit('2026-11-14','opening','1500000');
- const balance=(date:string)=>asUser(db,identities.admin,async()=>(await db.query<{r:{options:{balances:{id:string;balance_vnd:string}[]}}}>('select public.entry_workspace($1,$2) r',['cash',date])).rows[0].r.options.balances.find(row=>row.id===account)?.balance_vnd);
- assert.equal(await balance('2026-11-14'),'1500000');
- assert.equal(await balance('2026-11-15'),'1750000');
- await assert.rejects(submit('2026-11-16','opening','2000000'),/OPENING_RECONCILIATION_REQUIRED/);
+ assert.equal(await balance('2026-11-15'),null);
+ await submit('2026-11-16','opening','1500000');
+ assert.equal(await balance('2026-11-16'),'1500000');
+ await submit('2026-11-17','capital','250000');
+ assert.equal(await balance('2026-11-17'),'1750000');
+ await assert.rejects(submit('2026-11-18','opening','2000000'),/OPENING_ALREADY_RECORDED/);
 });
 
 test('Admin can grant scoped checkboxes; a user cannot self-promote or disable the last manager',async()=>{

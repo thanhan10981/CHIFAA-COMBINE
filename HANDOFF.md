@@ -2136,3 +2136,19 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Added a database regression case for an opening amount before later activity, balance calculation on both dates, and rejection after prior activity.
 - Evidence: `npm --prefix web run db:types` (106 tables / 141 RPCs), `npm --prefix web run typecheck`, `npm run lint`, and `git diff --check` passed. The focused and database test runners could not start this checkpoint because Windows denied esbuild with `spawn EPERM`; runtime regression remains unverified locally.
 - Remaining: run `npm --prefix web run test:db` where esbuild can start; review the selected opening date against the account's first real transaction, then apply migration `202612040143_cash_opening_balance_date_guard.sql` only to the approved environment. No cloud SQL, deploy, or browser UAT was performed.
+
+## 2026-12-04 - Let a verified opening balance anchor an account with prior ledger history (KH-05/KH-08/KH-10)
+
+- The user-provided screenshots show migration 143 succeeded in the Supabase SQL Editor and the deployed page now displays its updated date-guard message. The account still has pre-December ledger rows, so migration 143 correctly rejects a December opening date under its original rule.
+- Added migration `202612040144_cash_opening_balance_anchor.sql`: a verified opening balance now anchors the balance at its selected date. Prior cash rows remain in history but are excluded from the balance after the anchor; effective cash movements on that date and later remain included. Cash workspace and Operations Dashboard use the same rule. The one-active-opening constraint remains.
+- Extended the database regression case for a December opening after existing November movements, same-day/later movements, and duplicate-opening rejection.
+- Evidence: `npm --prefix web run db:types` passed (106 tables / 141 RPCs). Direct PGlite verification passed for opening anchor, exclusion of older rows, same-day and later movements, and Dashboard alignment. Typecheck, lint, and `git diff --check` passed. The normal Node test runner remains blocked by Windows `spawn EPERM` for esbuild.
+- Remaining: apply migration 144 to the approved Supabase database and publish the matching application revision. Migration 144 has not been applied by this agent; no production change was made.
+
+## 2026-12-04 - Repair custom target edit versioning and persistence (KH-06/KH-08/KH-10)
+
+- The user's screenshot shows the custom target editor receiving `VERSION_CONFLICT`. Updated `save_custom_target` in migration `202612040145_custom_target_revision_identity.sql` to resolve edits against the exact current journal version, ignore voided versions, support renaming an existing custom target, and reactivate a soft-deleted target on a deliberate recreation. Stale concurrent versions still conflict.
+- The UI refreshes the active target list when it receives a version conflict and explains that the dialog should be reopened; it now gives a clear message if the requested name already exists.
+- Added regression coverage for editing the version attached to the displayed target row, renaming, recreating after a soft delete, and idempotent replay.
+- Evidence: direct PGlite verification passed for the displayed-row journal ID, value update after reload, rename persistence, and recreation persistence. `npm --prefix web run db:types` (106 tables / 141 RPCs), typecheck, lint, and `git diff --check` passed. `npm --prefix web run test:db` could not start because Windows denied esbuild with `spawn EPERM`.
+- Remaining: apply migration 145 and publish the matching web revision to the approved environment. No production DB change or deployment was made in this checkpoint.
