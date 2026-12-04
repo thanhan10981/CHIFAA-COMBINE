@@ -1,5 +1,8 @@
 ## 2026-12-04
 
+- KH-06/KH-08/KH-10: Reordered the Executive Overview and Operations Dashboard P&L to the requested 18 rows, enabled day/week/month/quarter/year periods and revenue based percentage display, and showed cash and bank balances separately from profit and loss. Delivery, maintenance and other income are called out where the current schema cannot separate them.
+- Owner clarified the selected revenue based tax method: VAT 3% is calculated from PBT, personal income tax 1.5% from the amount after VAT, and PAT subtracts both amounts. Updated the P&L rows and calculations; tax amounts and PAT are now computed when period costs are complete.
+
 - KH-06/KH-08/KH-10: Target add/edit share the entry popup; built-in target labels can be renamed without changing metric identifiers, and saved labels flow to Dashboard. Added migration 146 and focused regression coverage. Local DB type generation, typecheck and lint passed; focused test is blocked by Windows `spawn EPERM`. Cloud SQL and deployment remain pending.
 
 ## 2026-12-04 — Xóa hẳn điểm bán khi owner chọn Xóa (KH-04/KH-05/KH-10/KH-12)

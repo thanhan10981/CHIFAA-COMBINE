@@ -9,6 +9,7 @@ import {ToastNotice} from '@/components/feedback';
 import {loadFoodCostReport,type FoodCostProduct} from './food-cost-report';
 
 type Day={date:string;net_revenue_vnd:string|null;revenue_yesterday_vnd:string|null;received_vnd:string|null;produced:string|null;production_hours:string|null;cash_balance_vnd:string|null;order_cash_bank_vnd:string|null;food_cost_vnd:string|null;production_labor_estimate_vnd:string|null;management_labor_estimate_vnd:string|null;staff_cost_estimate_vnd:string|null;interest_paid_vnd:string|null;office_expense_vnd:string|null;fixed_expense_vnd:string|null;marketing_expense_vnd:string|null;recovery_expense_vnd:string|null;other_expense_vnd:string|null;depreciation_vnd:string|null;revenue_target_daily_vnd:string|null;targets:Record<string,string>;target_names?:Record<string,string|null>;inventory_low_count:number|null;inventory_unknown_count:number|null;completeness:string};
+type CashWorkspace={options:{balances:{kind:'cash'|'bank';balance_vnd:string|null}[]}};
 type Range={start:string;end:string;days:Day[];updated_at:string;production_unit_consistent:boolean;production_unit:string|null;sales_revenue_vnd:string|null;costs_complete:boolean;cost_total_vnd:string|null;revenue_after_costs_vnd:string|null;costs:Record<string,string|null>};
 type ProductionRow={product_id:string;code:string;name:string;unit:string;produced_today:string|null;defects_today:string|null;defect_rate_today:string|null;sold_today:string|null;cancelled_today:string|null;finished_goods_end_day:string|null;produced_month:string|null;defects_month:string|null;defect_rate_month:string|null;sold_month:string|null};
 type ProductionReport={date:string;month_start:string;available:{products:boolean;production:boolean;sales:boolean;waste:boolean};rows:ProductionRow[]};
@@ -51,6 +52,7 @@ export function OperationsDashboard({userId}:{userId:string}){
  const inventoryOverviewQuery=useQuery({queryKey:[userId,'operations-inventory-overview',date],enabled:tab===2&&!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('operations_inventory_overview',{p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được tổng hợp tồn kho. Kiểm tra quyền Dashboard và migration báo cáo kho.');return data as InventoryOverview;}});
  const storePerformanceQuery=useQuery({queryKey:[userId,'operations-store-performance',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('operations_store_performance',{p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được hiệu quả điểm bán. Kiểm tra quyền Dashboard và migration báo cáo điểm bán.');return data as StorePerformance;}});
  const targetActualsQuery=useQuery({queryKey:[userId,'operations-target-actuals',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('operations_target_actuals',{p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được số lượng giao/thu hồi/hủy để đối chiếu mục tiêu. Kiểm tra migration báo cáo mục tiêu.');return data as TargetActuals;}});
+ const cashWorkspaceQuery=useQuery({queryKey:[userId,'operations-cash-balances',date],enabled:tab===5&&!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('entry_workspace',{p_module:'cash',p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được số dư theo tài khoản. Kiểm tra quyền Sổ quỹ.');return data as CashWorkspace;}});
  const foodTarget=activeTargets.foodCost==null?null:new Decimal(activeTargets.foodCost);
  const foodRows:FoodCostProduct[]=[...(foodQuery.data?.rows??[])].sort((a,b)=>(a.code??'').localeCompare(b.code??'','vi'));
  const reportTotals=foodQuery.data?.totals;
@@ -140,28 +142,43 @@ export function OperationsDashboard({userId}:{userId:string}){
   </section>}
   {tab===5&&<>
    {(()=>{
-    const m= query.data?.monthToDate;const rows=[
-     {label:'Doanh thu thuần bán hàng',value:m?.sales_revenue_vnd??null,kind:'revenue'},
-     {label:'Giá vốn nguyên liệu theo phiếu SX',value:m?.costs?.food_vnd??null,kind:'cost'},
-     {label:'Lợi nhuận gộp',value:m?.sales_revenue_vnd!=null&&m?.costs?.food_vnd!=null?new Decimal(m.sales_revenue_vnd).minus(m.costs.food_vnd).toString():null,kind:'subtotal'},
-     {label:'Nhân công theo ca (ước tính)',value:m?.costs?.staff_vnd??null,kind:'cost'},
-     {label:'Chi phí văn phòng',value:m?.costs?.office_vnd??null,kind:'cost'},
-     {label:'Chi phí cố định',value:m?.costs?.fixed_vnd??null,kind:'cost'},
-     {label:'Chi phí bán hàng / marketing',value:m?.costs?.marketing_vnd??null,kind:'cost'},
-     {label:'Hỗ trợ thu hồi (chi phí riêng)',value:m?.costs?.recovery_vnd??null,kind:'cost'},
-     {label:'Chi phí khác',value:m?.costs?.other_vnd??null,kind:'cost'},
-     {label:'Lợi nhuận hoạt động trước lãi vay & khấu hao',value:m?.sales_revenue_vnd!=null&&m?.cost_total_vnd!=null&&m?.costs?.interest_paid_vnd!=null&&m?.costs?.depreciation_vnd!=null?new Decimal(m.sales_revenue_vnd).minus(m.cost_total_vnd).plus(m.costs.interest_paid_vnd).plus(m.costs.depreciation_vnd).toString():null,kind:'subtotal'},
-     {label:'Lãi vay đã trả',value:m?.costs?.interest_paid_vnd??null,kind:'cost'},
-     {label:'Khấu hao đã ghi nhận',value:m?.costs?.depreciation_vnd??null,kind:'cost'},
-     {label:'Lợi nhuận kế toán trước thuế',value:m?.revenue_after_costs_vnd??null,kind:'total'},
+    const m=query.data?.current,revenue=m?.sales_revenue_vnd??null,costs=m?.costs,complete=m?.costs_complete===true;
+    const minus=(base:string|null,...values:(string|null|undefined)[])=>base==null||values.some(v=>v==null)?null:values.reduce((a,v)=>a.minus(v!),new Decimal(base)).toString();
+    const gross=minus(revenue,complete?costs?.food_vnd:null);
+    const pbt=complete?m?.revenue_after_costs_vnd??null:null;
+    const operating=pbt!=null&&costs?.interest_paid_vnd!=null&&costs.other_vnd!=null?new Decimal(pbt).plus(costs.interest_paid_vnd).plus(costs.other_vnd).toString():null;
+    const vatTax=pbt==null?null:new Decimal(pbt).mul('0.03').toDecimalPlaces(0).toString();
+    const afterVat=pbt==null||vatTax==null?null:new Decimal(pbt).minus(vatTax).toString();
+    const personalIncomeTax=afterVat==null?null:new Decimal(afterVat).mul('0.015').toDecimalPlaces(0).toString();
+    const pat=afterVat==null||personalIncomeTax==null?null:new Decimal(afterVat).minus(personalIncomeTax).toString();
+    const netMargin=pat==null||revenue==null||new Decimal(revenue).lte(0)?null:new Decimal(pat).div(revenue).mul(100).toDecimalPlaces(1).toString();
+    const rows=[
+     {label:'1. Doanh thu thuần · Net Revenue',value:revenue,kind:'revenue',source:'Phiếu bán đã chốt sau giảm trừ'},
+     {label:'2. Giá vốn hàng bán · COGS',value:complete?costs?.food_vnd??null:null,kind:'cost',source:'Chi phí vật tư theo phiếu xuất SX đã ghi nhận'},
+     {label:'3. Lợi nhuận gộp · Gross Profit',value:gross,kind:'subtotal',source:'Doanh thu thuần − giá vốn'},
+     {label:'4. Chi phí nhân sự · Labor Cost (SX + VP + bán hàng)',value:complete?costs?.staff_vnd??null:null,kind:'cost',source:'Chấm công và mức lương snapshot; tổng các bộ phận'},
+     {label:'5. Chi phí mặt bằng, điện, nước, gas, internet · Fixed Expenses',value:complete?costs?.fixed_vnd??null:null,kind:'cost',source:'Phiếu chi nhóm cố định'},
+     {label:'6. Chi phí văn phòng, quản lý · Admin Expenses',value:complete?costs?.office_vnd??null:null,kind:'cost',source:'Phiếu chi nhóm văn phòng'},
+     {label:'7. Chi phí marketing · Marketing Expenses',value:complete?costs?.marketing_vnd??null:null,kind:'cost',source:'Phiếu chi nhóm marketing'},
+     {label:'8. Chi phí vận chuyển, giao hàng · Delivery Expenses',value:null,kind:'cost',source:'Chưa có nhóm chi phí giao hàng riêng trong dữ liệu hiện tại'},
+     {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:complete?costs?.recovery_vnd??null:null,kind:'cost',source:'Hỗ trợ thu hồi; hao hụt/hủy chưa tách đủ nguồn'},
+     {label:'10. Sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',value:complete?costs?.depreciation_vnd??null:null,kind:'cost',source:'Khấu hao đã ghi nhận; sửa chữa/bảo trì chưa tách riêng'},
+     {label:'11. Lợi nhuận hoạt động · Operating Profit',value:operating,kind:'subtotal',source:'Chưa đủ nguồn để tách chính xác khỏi khoản chi phí khác'},
+     {label:'12. Chi phí lãi vay và tài chính · Financial Expenses',value:complete?costs?.interest_paid_vnd??null:null,kind:'cost',source:'Lãi vay đã ghi nhận; không gồm trả gốc'},
+     {label:'13. Thu nhập/chi phí khác · Other Income/Expenses',value:complete?costs?.other_vnd??null:null,kind:'cost',source:'Chi phí khác đã ghi nhận; chưa có nguồn thu nhập khác riêng'},
+     {label:'14. Lợi nhuận trước thuế · PBT',value:pbt,kind:'subtotal',source:'Doanh thu thuần − toàn bộ chi phí đã ghi nhận, gồm giá vốn và lãi vay'},
+     {label:'15. Thuế giá trị gia tăng · GTGT (3%)',value:vatTax,kind:'cost',source:'PBT × 3% theo phương pháp tính trên doanh thu đã chọn'},
+     {label:'16. Thuế thu nhập cá nhân · TNCN (1,5%)',value:personalIncomeTax,kind:'cost',source:'(PBT − GTGT) × 1,5% theo phương pháp tính trên doanh thu đã chọn'},
+     {label:'17. Lợi nhuận sau thuế · PAT / Net Profit',value:pat,kind:'total',source:'PBT − GTGT − TNCN'},
+     {label:'18. Tỷ suất lợi nhuận sau thuế · Net Profit Margin',value:netMargin,kind:'total',source:'PAT ÷ doanh thu thuần'},
     ];
-    const monthDays=Number(new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7)),0)).getUTCDate());const elapsed=Number(date.slice(8,10));
-    const forecast=(value:string|null)=>value==null||elapsed===0||date>today()?null:new Decimal(value).mul(monthDays).div(elapsed).toDecimalPlaces(0).toString();
-    const percent=(value:string|null)=>value==null||m?.sales_revenue_vnd==null||new Decimal(m.sales_revenue_vnd).eq(0)?null:new Decimal(value).div(m.sales_revenue_vnd).mul(100).toDecimalPlaces(1).toString();
-    return <section className="v15-panel"><header className="v15-panelhead"><div><h3>P&amp;L tháng · lũy kế đến {fmtDate(date)}</h3><p>Kỳ {fmtDate(monthStart)} — {fmtDate(date)} · {m?.days.filter(d=>d.net_revenue_vnd!=null).length??0}/{elapsed} ngày có dữ liệu doanh thu</p></div><Link href="/app/cash">Mở Sổ quỹ →</Link></header>
-     <div className="v15-scroll"><table className="v15-comparetable"><thead><tr><th>Chỉ tiêu</th><th>Thực tế lũy kế</th><th>% doanh thu thuần</th><th>Dự phóng cả tháng*</th><th>Nguồn</th></tr></thead><tbody>{rows.map((row,i)=><tr key={row.label} className={row.kind==='total'||row.kind==='subtotal'?'highlight':''}><td>{row.label}</td><td className="v15-money">{row.value==null?'Chưa đủ dữ liệu':money(row.value)}</td><td>{percent(row.value)==null?'—':`${formatNumber(percent(row.value)!)}%`}</td><td className="v15-money">{row.value==null?'Chưa đủ dữ liệu':money(forecast(row.value))}</td><td>{i===0?'Phiếu bán đã chốt':row.label.includes('nhân công')?'Chấm công × mức lương snapshot':row.label.includes('lợi nhuận')?'Tính từ các dòng đã liệt kê':'Chứng từ chi phí đã ghi'}</td></tr>)}</tbody></table></div>
-     <p className="v15-mini">* Dự phóng = thực tế lũy kế ÷ số ngày đã qua × số ngày trong tháng; đây là ước tính tuyến tính, không phải ngân sách và không tính cho ngày tương lai. D01: doanh thu thuần sau giảm trừ; thực thu và thu nợ được xem riêng. Hỗ trợ thu hồi là chi phí riêng, không trừ doanh thu lần nữa. Thiếu quyền/nguồn hoặc chứng từ giá vốn chưa đủ thì giữ “Chưa đủ dữ liệu”.</p>
-     <div className="v15-body v15-quick"><div><small>Tiền thực thu trong tháng đến ngày xem</small><b>{money(sum(m?.days??[],'received_vnd'))}</b></div><div><small>Tiền mặt + chuyển khoản thu từ đơn hàng</small><b>{money(sum(m?.days??[],'order_cash_bank_vnd'))}</b></div><div><small>Chi phí đã ghi nhận trong kỳ</small><b>{m?.costs_complete?money(m.cost_total_vnd):'Chưa đủ dữ liệu'}</b></div></div>
+    const percent=(value:string|null)=>value==null||revenue==null||new Decimal(revenue).lte(0)?null:new Decimal(value).div(revenue).mul(100).toDecimalPlaces(1).toString();
+    const balances=cashWorkspaceQuery.data?.options.balances??[];
+    const balanceByKind=(kind:'cash'|'bank')=>{if(cashWorkspaceQuery.isError||!balances.length)return null;const matching=balances.filter(a=>a.kind===kind);return matching.length&&matching.every(a=>a.balance_vnd!=null)?matching.reduce((a,v)=>a.plus(v.balance_vnd!),new Decimal(0)).toString():null;};
+    return <section className="v15-panel"><header className="v15-panelhead"><div><h3>Báo cáo kết quả kinh doanh · {mode==='day'?'Ngày':mode==='week'?'Tuần':mode==='month'?'Tháng':mode==='quarter'?'Quý':'Năm'}</h3><p>Kỳ {fmtDate(range.start)} — {fmtDate(range.end)} · {m?.days.filter(d=>d.net_revenue_vnd!=null).length??0}/{m?.days.length??0} ngày có doanh thu đã ghi nhận</p></div><Link href="/app/cash">Mở Sổ quỹ →</Link></header>
+     <div className="v15-scroll"><table className="v15-comparetable"><thead><tr><th>STT · Hạng mục</th><th>Số tiền (VND)</th><th>% doanh thu thuần</th><th>Nguồn / ghi chú</th></tr></thead><tbody>{rows.map(row=>{const isMargin=row.label.startsWith('18.');const pct=isMargin?null:percent(row.value);return <tr key={row.label} className={row.kind==='total'||row.kind==='subtotal'?'highlight':''}><td>{row.label}</td><td className="v15-money">{isMargin?'—':row.value==null?'Chưa đủ dữ liệu':money(row.value)}</td><td>{isMargin?'Chưa đủ dữ liệu':pct==null?'—':`${formatNumber(pct)}%`}</td><td>{row.source}</td></tr>})}</tbody></table></div>
+     <p className="v15-mini">Tỷ lệ hiển thị trên doanh thu thuần. Thuế theo phương pháp tính trên doanh thu được tính theo hướng dẫn: GTGT = PBT × 3%; TNCN = (PBT − GTGT) × 1,5%; PAT = PBT − GTGT − TNCN. Doanh thu thuần sau giảm trừ; tiền thu và số dư quỹ là dòng tiền riêng.</p>
+     <div className="v15-body v15-quick"><div><small>Số dư tiền mặt đến ngày xem</small><b>{money(balanceByKind('cash'))}</b></div><div><small>Số dư chuyển khoản/ngân hàng đến ngày xem</small><b>{money(balanceByKind('bank'))}</b></div><div><small>Tiền thực thu trong kỳ</small><b>{money(sum(m?.days??[],'received_vnd'))}</b></div></div>
     </section>;
    })()}
    <section className="v15-panel"><header className="v15-panelhead"><h3>Đối chiếu kỳ đang xem &amp; dòng tiền</h3><Link href="/app/cash">Mở Sổ quỹ →</Link></header><div className="v15-body v15-quick">{[['Doanh thu bán hàng sau giảm trừ',money(currentTotal)],['Tổng chi phí đã ghi nhận',costDisplay(query.data?.current.cost_total_vnd??null)],['Lợi nhuận sau tất cả chi phí đã ghi',money(afterCosts)],['Thực thu trong kỳ',shown(received)],['Số dư cuối kỳ',money(cash)],['Nguyên liệu xuất SX',costDisplay(food)],['Lương các bộ phận ước tính',costDisplay(sum(current,'staff_cost_estimate_vnd'))],['Lãi vay đã trả',costDisplay(sum(current,'interest_paid_vnd'))],['Khấu hao đã ghi',costDisplay(sum(current,'depreciation_vnd'))],['Chi phí văn phòng',costDisplay(sum(current,'office_expense_vnd'))],['Chi phí cố định',costDisplay(sum(current,'fixed_expense_vnd'))],['Marketing',costDisplay(sum(current,'marketing_expense_vnd'))],['Hỗ trợ thu hồi',costDisplay(sum(current,'recovery_expense_vnd'))],['Chi phí khác',costDisplay(sum(current,'other_expense_vnd'))]].map(([k,v])=><div key={k}><small>{k}</small><b>{v}</b></div>)}</div><p className="v15-mini">Lợi nhuận = doanh thu thuần trừ chi phí nguyên liệu, nhân công, chi phí đã ghi nhận, lãi vay và khấu hao. Không đồng nhất lợi nhuận với dòng tiền; bảng luồng tiền theo từng loại giao dịch xem trong Sổ quỹ.</p></section>
