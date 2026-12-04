@@ -2081,3 +2081,7 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - The shared inventory dialog rule capped this dialog at 520px with higher CSS specificity, so the previous 1480px width was ineffective. Added a more specific width override up to 1600px (viewport minus 64px) and an explicit mobile width cap.
 - Evidence: `npm --prefix web run typecheck`, `npm run lint`, and `git diff --check` passed. The previous full test/build attempts remain limited by Windows `spawn EPERM`; no new browser UAT performed.
 - No schema/business workflow changes. Push follows the existing user request; Vercel behavior depends on its configured branch.
+## 2026-12-04 - Give purchase lines the working width (KH-01/KH-05/KH-09/KH-10)
+
+- Adjusted the dialog after review: the item entry list keeps the full dialog width and has larger row columns; the material picker is capped at 1080px and made shorter; total and payment sections are capped at 880px with more compact controls. Dialog is capped at 1480px. Mobile keeps a single-column layout.
+- Evidence: `npm --prefix web run typecheck`, `npm run lint`, and `git diff --check` passed. No schema or business workflow change.
