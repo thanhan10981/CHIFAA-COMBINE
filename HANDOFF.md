@@ -2085,3 +2085,9 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 
 - Adjusted the dialog after review: the item entry list keeps the full dialog width and has larger row columns; the material picker is capped at 1080px and made shorter; total and payment sections are capped at 880px with more compact controls. Dialog is capped at 1480px. Mobile keeps a single-column layout.
 - Evidence: `npm --prefix web run typecheck`, `npm run lint`, and `git diff --check` passed. No schema or business workflow change.
+## 2026-12-04 - Fix retry of kiosk return migration (KH-04/KH-05/KH-10)
+
+- The order review UI calls `record_order_return_event_for_store`, defined by migration `202612030137_store_kiosk_instances.sql`. The supplied Supabase SQL editor screenshot confirms migration execution stopped with `42701` because `stores.parent_store_id` already exists; therefore later RPC definitions in that run were not reached.
+- Made the parent column and index additions idempotent, and changed the migration RPC definitions to `CREATE OR REPLACE` so the migration can be retried safely. Kept a specific PGRST202 UI message directing the operator to rerun the corrected migration on Supabase DEV; the same idempotency key remains available for retry after the RPC is installed. No cloud SQL was applied.
+- Evidence: `npm --prefix web run typecheck`, `npm run lint`, `npm --prefix web run test:db` (13/13), and `git diff --check` passed. The order workflow test could not start because Windows blocked esbuild with `spawn EPERM`. No browser UAT or production build.
+- Remaining: run the corrected migration on Supabase DEV, then retry this exact return flow and verify the created kiosk lot and next-order credit.

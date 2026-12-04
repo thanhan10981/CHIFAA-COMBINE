@@ -31,6 +31,7 @@ async function loadOrderSummary(date:string,includeToppings=false){const client=
 function discountRateFromPercent(value:string){if(!/^(100|(?:0|[1-9]\d?)(?:\.\d{1,2})?)$/.test(value))return '';const [whole,fraction='']=value.split('.'),basis=Number(whole)*100+Number(fraction.padEnd(2,'0'));return `${Math.floor(basis/10000)}.${String(basis%10000).padStart(4,'0')}`;}
 function errorMessage(error:{code?:string;message?:string},fallback:string){
  const message=error.message??'';
+ if(error.code==='PGRST202'&&fallback.includes('h\u00E0ng ho\u00E0n'))return 'C\u01A1 s\u1EDF d\u1EEF li\u1EC7u ch\u01B0a c\u00F3 RPC nh\u1EADn h\u00E0ng tr\u1EA3 v\u1EC1 c\u1EEDa h\u00E0ng. C\u1EA7n \u00E1p migration 202612030137_store_kiosk_instances.sql l\u00EAn Supabase DEV r\u1ED3i ki\u1EC3m tra l\u1EA1i c\u00F9ng l\u1EA7n g\u1EEDi.';
  if(message.includes('ORDER_PRODUCTION_RECIPE_OR_RATIO_REQUIRED'))return 'Chưa thể duyệt: một món chưa có công thức đã công bố hoặc tỷ lệ món bán. Hãy thiết lập trước.';
  if(message.includes('ORDER_TOPPING_RECIPE_REQUIRED'))return 'Chưa thể duyệt: công thức topping đang trống hoặc chưa đủ dữ liệu.';
  if(message.includes('ACTIVE_INGREDIENT_WAREHOUSE_REQUIRED'))return 'Chưa thể tạo kế hoạch: cần ít nhất một kho nguyên liệu đang hoạt động.';

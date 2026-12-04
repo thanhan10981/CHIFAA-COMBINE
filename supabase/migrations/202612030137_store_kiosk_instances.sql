@@ -3,10 +3,10 @@ set local lock_timeout='5s';
 
 -- A sales point can create a child store. The child is immediately configured
 -- as its own kiosk destination with a dedicated warehouse.
-alter table public.stores add column parent_store_id uuid references public.stores(id);
-create index stores_parent_kiosk_idx on public.stores(parent_store_id,active,id);
+alter table public.stores add column if not exists parent_store_id uuid references public.stores(id);
+create index if not exists stores_parent_kiosk_idx on public.stores(parent_store_id,active,id);
 
-create function public.create_child_store_kiosk(p_parent_store uuid,p_code text,p_name text,p_address text,p_contact text,p_key uuid)
+create or replace function public.create_child_store_kiosk(p_parent_store uuid,p_code text,p_name text,p_address text,p_contact text,p_key uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare cached jsonb; parent public.stores; store_id uuid; warehouse_id uuid; warehouse_code text; normalized_code text; normalized_name text;
 begin
@@ -31,7 +31,7 @@ grant execute on function public.create_child_store_kiosk(uuid,text,text,text,te
 -- Scoped kiosk reports are projections over the same audited ledger, not new
 -- copies of business data. Source returns follow their originating store;
 -- stock, POS, issues and delivery receipts follow the store's dedicated stock.
-create function public.kiosk_store_report(p_store uuid,p_from date,p_to date,p_offset integer default 0,p_inventory_offset integer default 0)
+create or replace function public.kiosk_store_report(p_store uuid,p_from date,p_to date,p_offset integer default 0,p_inventory_offset integer default 0)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare result jsonb; base jsonb; v_warehouse_id uuid;
 begin
@@ -95,7 +95,7 @@ end $patch$;
 revoke all on function public.kiosk_store_daily_product_summary(uuid,date) from public,anon;
 grant execute on function public.kiosk_store_daily_product_summary(uuid,date) to authenticated;
 
-create function public.kiosk_store_return_quantity_totals(p_store uuid,p_from date,p_to date)
+create or replace function public.kiosk_store_return_quantity_totals(p_store uuid,p_from date,p_to date)
 returns table(unit text,quantity text) language plpgsql stable security definer set search_path='' as $$
 begin
  if not private.can('kiosk','view') or not private.can('stores','view') then raise exception 'FORBIDDEN';end if;
@@ -108,7 +108,7 @@ grant execute on function public.kiosk_store_return_quantity_totals(uuid,date,da
 
 -- In order review, select the receiving store; PostgreSQL resolves its
 -- dedicated kiosk warehouse and records the entered actual quantity there.
-create function public.record_order_return_event_for_store(p_delivery uuid,p_event_on date,p_disposition text,p_store uuid,p_lines jsonb,p_reason text,p_key uuid)
+create or replace function public.record_order_return_event_for_store(p_delivery uuid,p_event_on date,p_disposition text,p_store uuid,p_lines jsonb,p_reason text,p_key uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare destination_warehouse uuid;
 begin
