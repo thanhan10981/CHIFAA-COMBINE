@@ -31,14 +31,16 @@ test('default prices and store overrides apply by date; decimal money strings an
  const catalogue=await rpc('commercial_catalog',['products','2026-11-18','','',0,25]);const rows=catalogue.rows as Record<string,unknown>[];assert.equal(rows.find(r=>r.id===ids.product)?.price_vnd,'15000');
  await assert.rejects(()=>asUser(db,identities.b,()=>db.query("select * from portal_catalog($1,'2026-11-18')",[ids.store])),/FORBIDDEN/);
 });
-test('store removal deactivates the catalog record and preserves linked order history',async()=>{
- const order=await rpc('submit_order',[ids.store,'2026-12-03','AM',JSON.stringify([{product_id:ids.product,quantity:'1'}]),'',randomUUID()],identities.a);
- const key=randomUUID(),ver=await version('stores',ids.store),input={code:'COMM-S',name:'Synthetic store',address:null,contact:null,active:false};
- const first=await rpc('save_commercial_catalog',['stores',ids.store,ver,JSON.stringify(input),key]);
- assert.deepEqual(await rpc('save_commercial_catalog',['stores',ids.store,ver,JSON.stringify(input),key]),first);
- assert.equal((await db.query<{active:boolean}>('select active from stores where id=$1',[ids.store])).rows[0].active,false);
- assert.equal((await db.query<{id:string}>('select id from customer_orders where id=$1',[order.order_id])).rows[0].id,order.order_id);
- await assert.rejects(()=>rpc('save_commercial_catalog',['stores',ids.store,ver,JSON.stringify(input),randomUUID()]),/VERSION_CONFLICT/);
+test('store delete is hard when unreferenced and is blocked without removing linked records',async()=>{
+ const referencedVersion=await version('stores',ids.store);
+ await assert.rejects(()=>rpc('delete_store',[ids.store,referencedVersion,randomUUID()]),/STORE_REFERENCED/);
+ assert.equal((await db.query<{id:string}>('select id from stores where id=$1',[ids.store])).rows[0].id,ids.store);
+ const id=randomUUID();await db.query("insert into stores(id,code,name) values($1,'COMM-DELETE','Unreferenced synthetic store')",[id]);
+ const key=randomUUID(),ver=await version('stores',id),deleted=await rpc('delete_store',[id,ver,key]);
+ assert.deepEqual(await rpc('delete_store',[id,ver,key]),deleted);
+ assert.deepEqual(deleted,{id,deleted:true});
+ assert.equal((await db.query('select id from stores where id=$1',[id])).rows.length,0);
+ await assert.rejects(()=>rpc('delete_store',[id,ver,randomUUID()]),/STORE_NOT_FOUND/);
 });
 test('discount matrix uses explicit false as zero, appends dates, requires complete products and never rewrites existing orders',async()=>{
  const key=randomUUID(),input={date:null,common_rate:'0.15',enabled:true,note:'Synthetic policy',evidence:'Owner matrix',items:[{product_id:ids.product,eligible:true,override_rate:null},{product_id:ids.product2,eligible:false,override_rate:null}]};

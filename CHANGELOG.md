@@ -1,3 +1,9 @@
+## 2026-12-04 — Xóa hẳn điểm bán khi owner chọn Xóa (KH-04/KH-05/KH-10/KH-12)
+
+- Nút Xóa gọi RPC `delete_store` để xóa bản ghi, tách biệt với trạng thái Ngừng hoạt động. Permission, version, idempotency và audit snapshot được kiểm tra ở PostgreSQL.
+- Khóa ngoại từ chối xóa nếu còn bất kỳ chứng từ hoặc dữ liệu liên kết; không cascade, dữ liệu lịch sử được giữ.
+- PGlite smoke xác nhận xóa thành công bản ghi rời và chặn bản ghi được tham chiếu. Typecheck, lint và diff check đạt; suite/build gặp `spawn EPERM` khi môi trường khởi chạy esbuild/webpack.
+
 ## 2026-12-03 — Thao tác xóa điểm bán an toàn (KH-04/KH-05/KH-10/KH-12)
 
 - Thêm nút Xóa và hộp thoại xác nhận cho điểm bán đang hoạt động. Thao tác ngừng hoạt động bằng RPC danh mục có version check, idempotency và audit; giữ chứng từ/lịch sử, cho phép bật lại qua Sửa.

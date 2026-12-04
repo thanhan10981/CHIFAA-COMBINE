@@ -1,3 +1,10 @@
+## 2026-12-04 — Đổi nút Xóa điểm bán sang xóa cứng có ràng buộc (KH-04/KH-05/KH-10/KH-12)
+
+- Theo xác nhận của owner, nút **Xóa** nay xóa bản ghi điểm bán thật; chức năng “Ngừng hoạt động” vẫn dùng trường trạng thái riêng. Có hộp thoại xác nhận và thao tác chỉ hiện với quyền `stores:edit`.
+- RPC `delete_store` kiểm tra quyền, phiên bản và idempotency; trigger chỉ cho phép luồng RPC này ghi audit snapshot rồi xóa. Khóa ngoại chặn bản ghi còn liên kết với đơn/chứng từ/kho ki-ốt/tài khoản; lỗi được hiển thị và dữ liệu được giữ nguyên. Không cascade hay xóa lịch sử.
+- Migration: `202612040138_delete_unreferenced_store.sql`. DB types đã sinh từ toàn bộ migrations. PGlite smoke trực tiếp đạt: FK chặn bản ghi có tham chiếu; bản ghi không tham chiếu được xóa và có audit snapshot. `npm run typecheck`, `npm run lint`, `git diff --check` đạt.
+- Test suite commercial và production build chưa chạy được do Windows trả `spawn EPERM` khi esbuild/webpack khởi chạy. Chưa áp migration lên Supabase/cloud hoặc deploy.
+
 ## 2026-12-03 — Xóa điểm bán khỏi danh mục hoạt động (KH-04/KH-05/KH-10/KH-12)
 
 - Thêm nút **Xóa** trên danh mục điểm bán đang hoạt động. Hộp thoại nêu rõ điểm bán sẽ ngừng nhận đơn mới; đơn hàng, doanh thu, công nợ, giá và lịch sử ki-ốt vẫn được giữ. Có thể bật lại qua Sửa.
