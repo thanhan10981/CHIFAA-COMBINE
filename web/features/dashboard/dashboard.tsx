@@ -8,6 +8,7 @@ import {Icon} from '@/components/icons';
 import {browserSupabase} from '@/lib/supabase/browser';
 import {formatNumber,formatVndCurrency} from '@/lib/format';
 import {loadFoodCostReport} from './food-cost-report';
+import {createExecutiveFinanceWorkbook,downloadExecutiveFinanceWorkbook} from './executive-finance-excel';
 
 type Snapshot={
  date:string;net_revenue_vnd:string|null;revenue_yesterday_vnd:string|null;received_vnd:string|null;
@@ -31,7 +32,7 @@ const percent=(amount:string|null|undefined,base:string|null|undefined)=>{
 const showPercent=(value:number|null)=>value==null?'—':`${formatNumber(value,1)}%`;
 const targetPercent=(targets:Record<string,string>|undefined,key:string)=>targets?.[key]==null?null:Number(targets[key]);
 export function Dashboard({userId}:{userId:string}) {
- const [date,setDate]=useState(today),[mode,setMode]=useState<Mode>('month');
+ const [date,setDate]=useState(today),[mode,setMode]=useState<Mode>('month'),[exporting,setExporting]=useState(false),[exportError,setExportError]=useState<string|null>(null);
  const range=getRange(date,mode);
  const query=useQuery({queryKey:[userId,'dashboard',date],enabled:!!date,queryFn:async({signal})=>{
   const {data,error}=await browserSupabase().rpc('dashboard_summary',{p_date:date}).abortSignal(signal);
@@ -78,6 +79,7 @@ export function Dashboard({userId}:{userId:string}) {
  ] as const;
  const balances=cashWorkspaceQuery.data?.options.balances??[];
  const balanceByKind=(kind:'cash'|'bank')=>{if(cashWorkspaceQuery.isError||!balances.length)return null;const rows=balances.filter(account=>account.kind===kind);return rows.length&&rows.every(account=>account.balance_vnd!=null)?rows.reduce((total,account)=>total.plus(account.balance_vnd!),new Decimal(0)).toString():null;};
+ const exportFinance=async()=>{setExporting(true);setExportError(null);try{const rows=moneyRows.map(([label,value,note])=>{const isMargin=label.startsWith('18.');return {label,amount:isMargin?null:value,revenueRatio:isMargin?value:financeRatio(value),note};});const blob=await createExecutiveFinanceWorkbook({start:range.start,end:range.end,rows,cashBalance:balanceByKind('cash'),bankBalance:balanceByKind('bank')});downloadExecutiveFinanceWorkbook(blob,range.start,range.end);}catch{setExportError('Không thể tạo file Excel. Vui lòng thử lại.');}finally{setExporting(false);}};
  const ratios=[
   {label:'Food cost',value:foodRatio,target:targetPercent(data?.targets,'foodCost'),note:'Chi phí nguyên liệu theo phiếu xuất sản xuất đã ghi nhận.'},
   {label:'Nhân sự sản xuất',value:laborRatio,target:targetPercent(data?.targets,'productionLabor'),note:'Ước tính theo ca SX đã chốt và mức lương tại thời điểm chấm công.'},
@@ -104,7 +106,8 @@ export function Dashboard({userId}:{userId:string}) {
   <div className="v16-hero"><div><div className="v16-eyebrow">CHIFAA COMBINE / BÁO CÁO ĐIỀU HÀNH</div><h2>Tổng quan điều hành</h2><p>Dữ liệu thực tế từ chứng từ đã ghi nhận · Thiếu nguồn sẽ hiện chưa đủ dữ liệu</p></div><Link className="v16-btn" href="/app/entry"><Icon name="plus" size={15}/> Nhập liệu</Link></div>
   <div className="v16-filter"><label>Ngày tham chiếu <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><div className="v16-filtergroup" aria-label="Kỳ báo cáo">{(['day','week','month','quarter','year'] as Mode[]).map((value,index)=><button key={value} className={`v16-btn${mode===value?' selected':''}`} onClick={()=>setMode(value)}>{['Ngày','Tuần','Tháng','Quý','Năm'][index]}</button>)}</div><span>Kỳ: <b>{range.start.split('-').reverse().join('/')} — {range.end.split('-').reverse().join('/')}</b></span></div>
   {query.isError?<ToastNotice message={query.error.message} tone="error"/>:<div className="v16-banner"><b>DỮ LIỆU TRỰC TIẾP TỪ CÁC PHÂN HỆ</b><br/>{query.isFetching?'Đang đối chiếu chứng từ…':data?.completeness??'Chưa xác nhận dữ liệu'} · Cập nhật {data?.updated_at?new Date(data.updated_at).toLocaleTimeString('vi-VN'):'—'}</div>}
-  <div className="v16-section"><div><h3>Báo cáo kết quả kinh doanh</h3><p>Đơn vị VND · Các tỷ lệ tính trên doanh thu thuần · Thiếu nguồn được ghi rõ.</p></div><Link className="v16-btn" href="/app/targets"><Icon name="settings" size={15}/> Kế hoạch &amp; mục tiêu</Link></div>
+  <div className="v16-section"><div><h3>Báo cáo kết quả kinh doanh</h3><p>Đơn vị VND · Các tỷ lệ tính trên doanh thu thuần · Thiếu nguồn được ghi rõ.</p></div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="v16-btn" disabled={exporting||!financeQuery.data||!['month','quarter','year'].includes(mode)} title={!['month','quarter','year'].includes(mode)?'Xuất file hỗ trợ kỳ tháng, quý hoặc năm':''} onClick={()=>void exportFinance()}>{exporting?'Đang xuất Excel…':'Xuất Excel'}</button><Link className="v16-btn" href="/app/targets"><Icon name="settings" size={15}/> Kế hoạch &amp; mục tiêu</Link></div></div>
+  {exportError&&<ToastNotice message={exportError} tone="error"/>}
   <div className="v16-panel" style={{overflowX:'auto'}}><table className="v16-finance-table" style={{width:'100%',borderCollapse:'collapse',minWidth:850}}><thead><tr><th style={{textAlign:'left',padding:12}}>STT · Hạng mục</th><th style={{textAlign:'right',padding:12}}>Số tiền (VND)</th><th style={{textAlign:'right',padding:12}}>% doanh thu thuần</th><th style={{textAlign:'left',padding:12}}>Nguồn / ghi chú</th></tr></thead><tbody>{moneyRows.map(([label,value,note])=>{const isMargin=label.startsWith('18.');const ratio=isMargin?value:financeRatio(value);return <tr key={label} style={{borderTop:'1px solid #e8edf2',background:label.startsWith('3.')||label.startsWith('11.')||label.startsWith('14.')||label.startsWith('17.')?'#edf5f8':undefined}}><td style={{padding:'11px 12px',fontWeight:/^(3|11|14|17)\./.test(label)?750:500}}>{label}</td><td style={{padding:'11px 12px',textAlign:'right',fontWeight:650,whiteSpace:'nowrap'}}>{isMargin?value==null?'—':`${formatNumber(value)}%`:value==null?'Chưa đủ dữ liệu':money(value)}</td><td style={{padding:'11px 12px',textAlign:'right',whiteSpace:'nowrap'}}>{isMargin?value==null?'—':`${formatNumber(value)}%`:ratio==null?'—':`${formatNumber(ratio)}%`}</td><td style={{padding:'11px 12px',fontSize:12,color:'#687c8f'}}>{note}</td></tr>})}</tbody></table></div>
   <div className="v16-cashgrid"><article className="v16-kpi"><small>Số dư tiền mặt đến ngày xem</small><strong>{money(balanceByKind('cash'))??'Chưa đủ dữ liệu'}</strong></article><article className="v16-kpi"><small>Số dư chuyển khoản / ngân hàng đến ngày xem</small><strong>{money(balanceByKind('bank'))??'Chưa đủ dữ liệu'}</strong></article></div>
   <div className="v16-section"><div><h3>Cơ cấu chi phí &amp; ngưỡng kiểm soát</h3><p>Tỷ lệ Food cost dùng doanh thu món sau chiết khấu và định mức hiệu lực ngày bán; ngưỡng lấy từ Kế hoạch &amp; mục tiêu.</p></div></div>
