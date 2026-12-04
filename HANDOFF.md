@@ -2122,3 +2122,17 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Added a regression assertion that a primary group can be created and used on an expense, and that its amount reaches the current general-expense summary.
 - Evidence: `npm --prefix web run db:types` passed (106 tables / 141 RPCs); typecheck and lint passed; `npm --prefix web run test:db` passed (13/13); `git diff --check` passed. Focused `cash-expense-categories.test.ts` cannot start because Windows blocks esbuild with `spawn EPERM`; the migration was parsed by local type generation but direct RPC behavior needs that focused test. No cloud SQL/deploy or browser UAT.
 - Remaining: run the focused expense-category test and visual review where Windows allows esbuild process creation; apply migration 142 only to the approved environment.
+
+## 2026-12-04 - Refresh expense group picker immediately after creation (KH-05/KH-08/KH-10)
+
+- Fixed the cash entry category picker staying stale after creating a primary expense group. On confirmed RPC success, the new category is inserted into the React Query cache immediately and selected on the active voucher; the category query and cash workspace are then invalidated for database reconciliation.
+- Evidence: `npm --prefix web run typecheck`, `npm run lint`, `npm --prefix web run test:db` (13/13), and `git diff --check` passed. No browser UAT or cloud changes.
+- Remaining: verify the new option appears without reload in the live browser after migration 142 is applied to the approved environment.
+
+## 2026-12-04 - Allow dated cash opening balance before later activity (KH-05/KH-08/KH-10)
+
+- Cash opening balance now checks for effective transactions strictly before the selected opening date. Transactions on or after that date are preserved and included in the balance as of their business date; a prior transaction still blocks the opening entry.
+- Updated the error text to direct the user to choose a date before the first account transaction, or create a documented adjustment if that date is not appropriate. No history is deleted or rewritten.
+- Added a database regression case for an opening amount before later activity, balance calculation on both dates, and rejection after prior activity.
+- Evidence: `npm --prefix web run db:types` (106 tables / 141 RPCs), `npm --prefix web run typecheck`, `npm run lint`, and `git diff --check` passed. The focused and database test runners could not start this checkpoint because Windows denied esbuild with `spawn EPERM`; runtime regression remains unverified locally.
+- Remaining: run `npm --prefix web run test:db` where esbuild can start; review the selected opening date against the account's first real transaction, then apply migration `202612040143_cash_opening_balance_date_guard.sql` only to the approved environment. No cloud SQL, deploy, or browser UAT was performed.

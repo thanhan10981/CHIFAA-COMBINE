@@ -1364,3 +1364,9 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 ## 2026-12-04
 - Cash entry can create a primary named expense group directly; the bucket-mapping control is removed. Migration `202612040142_cash_primary_expense_groups.sql`. See `HANDOFF.md` for validation and pending UAT.
+
+## 2026-12-04
+- Newly created primary expense groups are inserted into the active picker immediately and selected on the voucher; the list is revalidated from PostgreSQL.
+
+## 2026-12-04
+- Cash opening balances can be dated before later account activity; earlier activity still requires reconciliation. Added migration `202612040143_cash_opening_balance_date_guard.sql` and a database regression case. See `HANDOFF.md` for verification and pending runtime test / approved-environment rollout. (KH-05/KH-08/KH-10)
