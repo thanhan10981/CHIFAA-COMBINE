@@ -2096,5 +2096,6 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 
 - Removed the extra “Chứng từ bán”/“Phiếu” quantity sublabels from product and total rows so the reconciled sold quantity is shown by itself. Kept the per-unit total joined in one cell (for example Hộp · Phần) while retaining unit labels; different units are not arithmetically combined without a verified conversion.
 - Confirmed the reconciliation formula already matches the requested definition: received + all additional receipt shifts + returned − kiosk issues − destroyed at store. Revenue remains based on posted sales documents.
+- Follow-up per user clarification: footer totals now sum the numeric quantities across Hộp and Phần and display only the number, without unit names. Product rows retain their own item unit. This is presentation-only; ledger calculations and revenue are unchanged.
 - Evidence: `npm --prefix web run typecheck`, `npm run lint`, `npm --prefix web run test:db` (13/13), and `git diff --check` passed. The focused kiosk workflow test and production build could not start because Windows returned `spawn EPERM` for esbuild/Next.js. No browser UAT.
-- Remaining: confirm the visible report with real box/portion data. Totals preserve each unit in the same cell because adding unlike units without a verified conversion would produce a misleading quantity.
+- Remaining: confirm the visible summed totals in the browser with live data.
