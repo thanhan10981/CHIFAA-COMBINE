@@ -2091,3 +2091,10 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Made the parent column and index additions idempotent, and changed the migration RPC definitions to `CREATE OR REPLACE` so the migration can be retried safely. Kept a specific PGRST202 UI message directing the operator to rerun the corrected migration on Supabase DEV; the same idempotency key remains available for retry after the RPC is installed. No cloud SQL was applied.
 - Evidence: `npm --prefix web run typecheck`, `npm run lint`, `npm --prefix web run test:db` (13/13), and `git diff --check` passed. The order workflow test could not start because Windows blocked esbuild with `spawn EPERM`. No browser UAT or production build.
 - Remaining: run the corrected migration on Supabase DEV, then retry this exact return flow and verify the created kiosk lot and next-order credit.
+
+## 2026-12-04 - Simplify kiosk daily quantity display (KH-04/KH-05/KH-10)
+
+- Removed the extra “Chứng từ bán”/“Phiếu” quantity sublabels from product and total rows so the reconciled sold quantity is shown by itself. Kept the per-unit total joined in one cell (for example Hộp · Phần) while retaining unit labels; different units are not arithmetically combined without a verified conversion.
+- Confirmed the reconciliation formula already matches the requested definition: received + all additional receipt shifts + returned − kiosk issues − destroyed at store. Revenue remains based on posted sales documents.
+- Evidence: `npm --prefix web run typecheck`, `npm run lint`, `npm --prefix web run test:db` (13/13), and `git diff --check` passed. The focused kiosk workflow test and production build could not start because Windows returned `spawn EPERM` for esbuild/Next.js. No browser UAT.
+- Remaining: confirm the visible report with real box/portion data. Totals preserve each unit in the same cell because adding unlike units without a verified conversion would produce a misleading quantity.
