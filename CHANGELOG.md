@@ -1390,3 +1390,5 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 - Fixed custom target revision matching, enabled changing a custom target's name, and restored a soft-deleted target when deliberately recreated. The UI refreshes the target list after a version conflict. Migration `202612040145_custom_target_revision_identity.sql`; see `HANDOFF.md` for verification and rollout status. (KH-06/KH-08/KH-10)
 
 - KH-06/KH-08/KH-10: Kh?i ph?c trang T?ng quan ?i?u h?nh v? d?ng th?, x?p KPI theo th? t? doanh thu ? chi ph? ? l?i nhu?n ? thu? ? s? d? ti?n m?t/ng?n h?ng; v?n c? ch?n k? ng?y/tu?n/th?ng/qu?/n?m. B?o c?o chi ti?t v? Excel ???c gi? t?i `/app/reports`.
+
+- KH-08/KH-10: X?a thanh Dashboard/B?o c?o b? render tr?ng tr?n trang B?o c?o ?i?u h?nh; d?ng thanh tab chung c?a ?ng d?ng.
