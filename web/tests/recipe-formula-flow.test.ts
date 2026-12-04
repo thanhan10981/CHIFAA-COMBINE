@@ -51,6 +51,12 @@ test('formula-only specification publishes nested recipes and reports approved d
  assert.equal(Number(sauce.unit_cost_vnd),10000);assert.equal(Number(sauce.line_cost_vnd),500);
  const cost=await rpc<{complete:boolean;total_vnd:string;lines:{unit:string;quantity:string}[]}>('recipe_cost',[parent,'1',day]);
  assert.equal(cost.complete,true);assert.equal(cost.total_vnd,'620');assert.deepEqual(cost.lines.map(line=>[line.unit,Number(line.quantity)]).sort(),[['FORM-BAG',0.01],['FORM-CAN',0.05]]);
+ const linked=await rpc<{products:{id:string;quantity:string;food_cost:{complete:boolean;total_vnd:string}|null}[]}>('recipe_detail',[parent,day]);
+ assert.equal(linked.products[0].quantity,'1');assert.equal(linked.products[0].food_cost?.total_vnd,cost.total_vnd,'linked-product cost uses the same per-sale recipe quantity and effective date');
+ const sale=(await db.query<{id:string}>("insert into sales_documents(store_id,sold_on,status) values($1,$2,'posted') returning id",[ids.store,day])).rows[0].id;
+ await db.query('insert into sales_lines(document_id,product_id,delivered,sold,returned,store_borne,price_vnd,discount_rate,net_revenue_vnd) values($1,$2,1,1,0,0,15000,0,15000)',[sale,ids.product]);
+ const foodReport=await rpc<{rows:{product_id:string;food_cost_per_quantity_vnd:string;food_cost_vnd:string}[]}>('food_cost_report',[day,day]);
+ const dashboardRow=foodReport.rows.find(row=>row.product_id===ids.product);assert.equal(dashboardRow?.food_cost_vnd,cost.total_vnd);assert.equal(dashboardRow?.food_cost_per_quantity_vnd,linked.products[0].food_cost?.total_vnd,'one-day dashboard cost per quantity matches linked formula cost');
  await rpc('post_inventory',[ids.warehouse,start,'receipt',[{material_id:ids.sticks,unit_id:ids.bag,quantity:'2',unit_cost:'12000'},{material_id:ids.sauce,unit_id:ids.can,quantity:'1',unit_cost:'10000'}],'Synthetic opening stock',randomUUID()]);
  const stockBefore=(await db.query('select * from inventory_movement_lines order by id')).rows;
  const submitted=await rpc<{order_id:string}>('submit_order',[ids.store,day,'AM',[{product_id:ids.product,quantity:'10'}],'Synthetic formula order',randomUUID()],identities.a);approvedOrder=submitted.order_id;
