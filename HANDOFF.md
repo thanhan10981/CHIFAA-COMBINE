@@ -1,3 +1,9 @@
+# 2026-12-04 — Trang Báo cáo điều hành đầy đủ (KH-08/KH-10)
+
+- Thay route `/app/reports` đang là placeholder bằng báo cáo P&L theo mẫu người dùng, với bộ chọn ngày/tuần/tháng/quý/năm, khoảng kỳ, 18 dòng chỉ tiêu, tỷ lệ theo doanh thu thuần, ghi chú nguồn, số dư tiền mặt/ngân hàng và xuất Excel.
+- Route giữ kiểm tra quyền module `reports`; liên kết tab cho Dashboard vận hành và Báo cáo điều hành.
+- Bằng chứng: `npm --prefix web run typecheck`, `npm --prefix web run lint`, `git diff --check` đạt. Chưa browser UAT, chưa chạy test, chưa triển khai. RPC/migration 147 cần có trên Supabase để trang tải dữ liệu live.
+
 ## 2026-12-04 ? Editable target display names (KH-06/KH-08/KH-10)
 
 - Shared target entry popup now reuses the same form for add/edit; edits prefill value and display name from the current target row. Standard metrics remain immutable keys so their calculations stay mapped correctly; their display label can be changed. Custom targets continue using the custom-name path.
@@ -2173,3 +2179,9 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Thêm migration `202612040147_executive_finance_period_summary.sql` với aggregate theo kỳ trực tiếp trên chứng từ/doanh thu, phiếu xuất vật tư, snapshot lương, phiếu chi, khoản vay và khấu hao. Trả riêng giá trị từng bucket; PBT chỉ có khi toàn bộ nguồn chi phí cần thiết đủ. Mở giới hạn kỳ tới 10 năm để hỗ trợ xem năm không qua dashboard ngày từng ngày.
 - Tổng quan điều hành gọi RPC mới; từng dòng chi phí hiển thị độc lập khi nguồn tương ứng đủ, thay vì bị che bởi completeness của nhóm khác. Database types sinh từ 106 bảng/142 RPC; typecheck, lint và `git diff --check` đạt. Chưa chạy database behavior tests, chưa áp migration lên Supabase/cloud hoặc deploy.
 - Cần phát hành migration 147 và frontend cùng nhau để xác nhận kỳ năm/quý trên môi trường được chấp thuận. Các dòng thực sự thiếu quyền/dữ liệu nguồn vẫn để trống có ghi chú.
+
+## 2026-12-04 ? Kh?i ph?c th? T?ng quan ?i?u h?nh theo th? t? (KH-06/KH-08/KH-10)
+
+- Trang `/app` gi? ph?n th? ki?u T?ng quan c?, s?p theo th? t? doanh thu thu?n, COGS, l?i nhu?n g?p, c?c nh?m chi ph?, l?i nhu?n ho?t ??ng/PBT, thu?, PAT, bi?n l?i nhu?n, ti?n m?t v? ng?n h?ng. B? ch?n ng?y/tu?n/th?ng/qu?/n?m ?p d?ng cho ch? ti?u theo k?; s? d? ti?n t?ch ri?ng.
+- B?o c?o P&L chi ti?t v? xu?t Excel v?n ? `/app/reports`. C?c nh?m ch?a ???c schema t?ch ri?ng ti?p t?c hi?n th? ch?a ?? d? li?u, kh?ng t? quy v? 0.
+- B?ng ch?ng: typecheck, lint, `git diff --check` ?? ch?y sau thay ??i. Ch?a browser UAT, ch?a ?p migration l?n cloud v? ch?a deploy.

@@ -1,5 +1,7 @@
 ## 2026-12-04
 
+- KH-08/KH-10: Replaced the `/app/reports` placeholder with the executive P&L report matching the requested layout, date/week/month/quarter/year selectors, period label, separate cash/bank balances, and formatted Excel export.
+
 - KH-06/KH-08/KH-10: Fixed executive yearly report aggregation with a new set-based period RPC and returned each expense bucket independently, so one incomplete source no longer hides all available cost rows. Added migration 147; cloud application and deployment remain pending.
 
 - KH-06/KH-08/KH-10: Reordered the Executive Overview and Operations Dashboard P&L to the requested 18 rows, enabled day/week/month/quarter/year periods and revenue based percentage display, and showed cash and bank balances separately from profit and loss. Delivery, maintenance and other income are called out where the current schema cannot separate them.
@@ -1386,3 +1388,5 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 ## 2026-12-04
 - Fixed custom target revision matching, enabled changing a custom target's name, and restored a soft-deleted target when deliberately recreated. The UI refreshes the target list after a version conflict. Migration `202612040145_custom_target_revision_identity.sql`; see `HANDOFF.md` for verification and rollout status. (KH-06/KH-08/KH-10)
+
+- KH-06/KH-08/KH-10: Kh?i ph?c trang T?ng quan ?i?u h?nh v? d?ng th?, x?p KPI theo th? t? doanh thu ? chi ph? ? l?i nhu?n ? thu? ? s? d? ti?n m?t/ng?n h?ng; v?n c? ch?n k? ng?y/tu?n/th?ng/qu?/n?m. B?o c?o chi ti?t v? Excel ???c gi? t?i `/app/reports`.
