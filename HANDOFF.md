@@ -1,3 +1,10 @@
+## 2026-12-04 ? Editable target display names (KH-06/KH-08/KH-10)
+
+- Shared target entry popup now reuses the same form for add/edit; edits prefill value and display name from the current target row. Standard metrics remain immutable keys so their calculations stay mapped correctly; their display label can be changed. Custom targets continue using the custom-name path.
+- Added migration `202612040146_target_display_names.sql` to persist `targets.display_name`, expose it in target workspace rows, and return active display labels in `dashboard_summary.target_names`. Dashboard threshold labels use these saved names with existing labels as fallback.
+- Evidence: `npm run db:types` applied all migrations locally and generated types from 106 tables / 141 RPCs; `npm run typecheck`, `npm run lint`, and `git diff --check` passed. Focused `connected-entry.test.ts` could not start because Windows denied esbuild child process (`spawn EPERM`); a regression test for renamed built-in target label/value plus Dashboard mapping was added but not runtime-verified.
+- Not applied to cloud and not deployed. Requires applying migration 146 and releasing the matching frontend before UAT.
+
 ## 2026-12-04 — Đổi nút Xóa điểm bán sang xóa cứng có ràng buộc (KH-04/KH-05/KH-10/KH-12)
 
 - Theo xác nhận của owner, nút **Xóa** nay xóa bản ghi điểm bán thật; chức năng “Ngừng hoạt động” vẫn dùng trường trạng thái riêng. Có hộp thoại xác nhận và thao tác chỉ hiện với quyền `stores:edit`.

@@ -69,6 +69,12 @@ test('KH-06/09 target revisions require prior ID; live permissions and closed pe
  await assert.rejects(workspace('payroll','2026-11-18',identities.a),/FORBIDDEN/);await assert.rejects(submit('cash','2026-11-18',{account_id:account,category:'capital',amount:'100'},null,randomUUID(),identities.a),/FORBIDDEN/);
  await db.exec("insert into accounting_periods(starts_on,ends_on,status) values('2027-01-01','2027-01-31','closed')");await assert.rejects(submit('expense','2027-01-05',{account_id:account,category:'fixed',amount:'100'}),/PERIOD_CLOSED/);
 });
+test('KH-06 built-in target labels can be edited without changing the metric used by Dashboard',async()=>{
+ const initial=await submit('target','2026-12-01',{metric:'profit',value:'3200'});
+ await submit('target','2026-12-01',{metric:'profit',value:'3100',display_name:'Monthly profit goal'},initial.journal_id as string);
+ const rows=await workspace('targets','2026-12-01');assert.equal(rows.rows.find(row=>row.metric==='profit')?.display_name,'Monthly profit goal');assert.equal(rows.rows.find(row=>row.metric==='profit')?.value,'3100.000000');
+ const dashboard=await asUser(db,identities.admin,()=>db.query<{snapshot:{targets:Record<string,string>;target_names:Record<string,string>}}>("select public.dashboard_summary('2026-12-01') snapshot"));assert.equal(dashboard.rows[0].snapshot.targets.profit,'3100.000000');assert.equal(dashboard.rows[0].snapshot.target_names.profit,'Monthly profit goal');
+});
 test('KH-06 custom named target saves values above 100, revisions keep history and replay is idempotent',async()=>{
  const save=(p_name:string,p_value:string,p_previous:string|null=null,p_key=randomUUID())=>asUser(db,identities.admin,async()=>(await db.query<{r:R}>("select public.save_custom_target('2026-12-01',$1,$2,'Synthetic custom target',$3,$4) r",[p_name,p_value,p_previous,p_key])).rows[0].r);
  const first=await save('Điện nước','250');assert.ok(first.journal_id);

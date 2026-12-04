@@ -1,3 +1,7 @@
+## 2026-12-04
+
+- KH-06/KH-08/KH-10: Target add/edit share the entry popup; built-in target labels can be renamed without changing metric identifiers, and saved labels flow to Dashboard. Added migration 146 and focused regression coverage. Local DB type generation, typecheck and lint passed; focused test is blocked by Windows `spawn EPERM`. Cloud SQL and deployment remain pending.
+
 ## 2026-12-04 — Xóa hẳn điểm bán khi owner chọn Xóa (KH-04/KH-05/KH-10/KH-12)
 
 - Nút Xóa gọi RPC `delete_store` để xóa bản ghi, tách biệt với trạng thái Ngừng hoạt động. Permission, version, idempotency và audit snapshot được kiểm tra ở PostgreSQL.
