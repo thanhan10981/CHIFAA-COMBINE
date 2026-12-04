@@ -259,6 +259,7 @@
 .workspace .ops-dashboard .foodcost-table{min-width:1320px;font-size:11px}
 .workspace .ops-dashboard .foodcost-table th{position:sticky;top:0;z-index:1;background:#f4a36d;color:#3d3027;text-align:center;white-space:normal;line-height:1.35;padding:9px 7px}
 .workspace .ops-dashboard .foodcost-table td{padding:7px 8px;white-space:nowrap}
+.workspace .ops-dashboard .foodcost-unit{display:block;color:#74859a;font-size:10px;font-weight:500}
 .workspace .ops-dashboard .foodcost-table tbody tr:nth-child(even){background:#fff8f2}
 .workspace .ops-dashboard .foodcost-table tbody td:nth-child(2){min-width:210px;white-space:normal}
 .workspace .ops-dashboard .foodcost-status{display:inline-block;border-radius:4px;padding:4px 7px;font-size:10px;font-weight:750}

@@ -1358,3 +1358,6 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - Ẩn món chưa phát sinh khỏi bảng tổng hợp của cửa hàng con; hiển thị lịch sử theo kho nhận. Khi ghi nhận hàng trả từ đơn đã giao, chọn cửa hàng và nhập số lượng thực nhận theo món; database ghi vào kho riêng của cửa hàng đã chọn.
 - Migration cập nhật `202612030137_store_kiosk_instances.sql`; chưa áp dụng cloud/deploy.
+
+## 2026-12-04
+- Operations Dashboard Food cost/portion now shows recipe cost for one sellable unit at the selected date. Period totals and rates remain historical per-sale-date calculations; migration `202612040141_food_cost_per_portion.sql`. See `HANDOFF.md` for verification and pending UAT.

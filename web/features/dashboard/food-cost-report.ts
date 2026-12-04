@@ -14,8 +14,9 @@ export type FoodCostReport={
  totals:{revenue_vnd:string|null;food_cost_vnd:string|null;gross_profit_vnd:string|null;food_cost_rate:string|null;complete:boolean;complete_product_count?:number;product_count?:number}|null;
 };
 
-export async function loadFoodCostReport(start:string,end:string,signal:AbortSignal):Promise<FoodCostReport>{
- const {data,error}=await browserSupabase().rpc('food_cost_report',{p_start:start,p_end:end}).abortSignal(signal);
- if(error)throw new Error('Không tải được Food cost theo định mức. Kiểm tra quyền Doanh thu, Công thức, Nguyên liệu và migration 113.');
+export async function loadFoodCostReport(start:string,end:string,signal:AbortSignal,asOf?:string):Promise<FoodCostReport>{
+ const params=asOf?{p_start:start,p_end:end,p_as_of:asOf}:{p_start:start,p_end:end};
+ const {data,error}=await browserSupabase().rpc(asOf?'food_cost_report_at':'food_cost_report',params).abortSignal(signal);
+ if(error)throw new Error('Không tải được Food cost theo định mức. Kiểm tra quyền Doanh thu, Công thức, Nguyên liệu và migration 141.');
  return data as FoodCostReport;
 }
