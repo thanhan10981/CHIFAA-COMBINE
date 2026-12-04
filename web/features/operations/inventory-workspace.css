@@ -158,3 +158,31 @@
  .workspace .inventory-import-actions>div{width:100%}
  .workspace .inventory-import-actions .button{flex:1;min-height:42px;padding:8px 9px;font-size:11px}
 }
+
+.workspace .inventory-workspace .purchase-open-button{background:linear-gradient(135deg,#fff8f1,#fff);border-color:#edc7a8;color:#aa4d16;font-weight:700}
+.workspace .modal.inventory-purchase-dialog{width:min(1060px,calc(100vw - 40px));max-width:1060px;max-height:calc(100dvh - 36px);display:flex;flex-direction:column;overflow:hidden;padding:22px 24px 16px;border-radius:20px;box-shadow:0 24px 80px #10283c38}
+.workspace .inventory-purchase-dialog>header{flex:none;margin:0 0 10px;padding-bottom:12px;border-bottom:1px solid #e8edf2}
+.workspace .inventory-purchase-dialog>header h2{font-size:21px;letter-spacing:-.3px}
+.workspace .inventory-purchase-dialog>p{margin:0 0 12px;font-size:12px;line-height:1.5;color:#697c8f}
+.workspace .inventory-purchase-dialog form{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.workspace .purchase-add{display:grid;grid-template-columns:180px minmax(0,1fr);gap:12px;padding:11px;border:1px solid #e4eaf0;border-radius:13px;background:#f8fafc}
+.workspace .purchase-add>label{display:grid;align-content:start;gap:6px;font-size:11px;font-weight:700}
+.workspace .purchase-materials{display:flex;flex-wrap:wrap;align-content:start;gap:7px;max-height:88px;overflow:auto}
+.workspace .purchase-materials .button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;height:auto;text-align:left;font-size:11px;padding:6px 9px}
+.workspace .purchase-materials .button span{display:grid;gap:2px}.workspace .purchase-materials .button small{font-size:9px;color:#788999}.workspace .purchase-materials .button strong{color:#b95b1d}
+.workspace .purchase-lines{margin-top:11px;min-height:82px;max-height:210px;overflow:auto;border:1px solid #e4eaf0;border-radius:12px}
+.workspace .purchase-lines-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;padding:9px 12px;background:#f1f5f8;color:#42586b;font-size:11px}
+.workspace .purchase-lines-head span{color:#758696}
+.workspace .purchase-line{display:grid;grid-template-columns:minmax(140px,1fr) 110px 155px 100px 30px;gap:9px;align-items:center;padding:8px 10px;border-top:1px solid #edf0f3}
+.workspace .purchase-line-name{display:grid;gap:3px;min-width:0;font-size:11px}.workspace .purchase-line-name small{font-size:9px;color:#718295}
+.workspace .purchase-line label{display:grid;gap:3px;font-size:9px;color:#65788b}.workspace .purchase-line input{height:34px;min-height:34px;padding:5px 8px;font-size:12px}
+.workspace .purchase-line>strong{text-align:right;font-size:11px;font-variant-numeric:tabular-nums;color:#2d4357}
+.workspace .purchase-remove{height:28px;border:0;border-radius:7px;background:#fff2eb;color:#af4c18;font-size:20px;cursor:pointer}
+.workspace .purchase-empty{padding:15px;text-align:center;color:#8492a0;font-size:11px}
+.workspace .purchase-total{display:flex;justify-content:space-between;align-items:center;padding:10px 13px;margin-top:9px;border-radius:10px;background:linear-gradient(100deg,#edf7f2,#f3f8fb);color:#536a7e;font-size:12px}
+.workspace .purchase-total strong{font-size:18px;color:#207452;font-variant-numeric:tabular-nums}
+.workspace .purchase-payment{margin:9px 0 0;padding:9px 11px;border:1px solid #e4eaf0;border-radius:12px}.workspace .purchase-payment legend{padding:0 5px;font-size:11px;font-weight:700;color:#40566a}
+.workspace .purchase-payment-options{display:flex;gap:7px}.workspace .purchase-payment-options button{padding:7px 12px;border:1px solid #dce5ec;border-radius:9px;background:#fff;color:#516679;font-size:11px;cursor:pointer}.workspace .purchase-payment-options button.selected{border-color:#dc9b6f;background:#fff5ed;color:#a84d17;font-weight:700}
+.workspace .purchase-payment-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.workspace .purchase-payment-fields label{display:grid;gap:4px;font-size:10px;font-weight:600}.workspace .purchase-payment-fields .purchase-wide{grid-column:1/-1}.workspace .purchase-payment-fields input,.workspace .purchase-payment-fields select{height:36px;min-height:36px;font-size:12px}
+.workspace .inventory-purchase-dialog>.toolbar{flex:none;margin-top:10px;padding-top:10px;border-top:1px solid #e6ebf0}
+@media(max-width:700px){.workspace .modal.inventory-purchase-dialog{width:calc(100vw - 26px);max-height:calc(100dvh - 20px);padding:14px 12px 11px;border-radius:15px}.workspace .inventory-purchase-dialog>header h2{font-size:17px}.workspace .purchase-add{grid-template-columns:1fr;padding:8px;gap:8px}.workspace .purchase-add>label{grid-template-columns:90px 1fr;align-items:center}.workspace .purchase-materials{max-height:68px}.workspace .purchase-lines{max-height:200px}.workspace .purchase-line{grid-template-columns:minmax(0,1fr) 75px 98px 27px;gap:5px;padding:7px}.workspace .purchase-line-name{grid-column:1/4}.workspace .purchase-line>strong{display:none}.workspace .purchase-line input{font-size:12px}.workspace .purchase-total strong{font-size:16px}.workspace .purchase-payment-options button{flex:1;padding:7px 4px;font-size:10px}.workspace .purchase-payment-fields{grid-template-columns:1fr}.workspace .purchase-payment-fields .purchase-wide{grid-column:auto}}
