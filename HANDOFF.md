@@ -2076,3 +2076,8 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Enlarged the purchase dialog to use nearly the full desktop viewport (up to 1480px), with larger material picker and purchase-line list, wider quantity/price columns, and larger controls. Kept the compact mobile layout.
 - Evidence: `npm --prefix web run typecheck` passed; `npm run lint` passed; `git diff --check` passed. `npm test -- --runInBand` exercised many tests but exited nonzero because several test modules could not spawn esbuild (`spawn EPERM`) on Windows; it is not a clean full-suite pass. No visual browser UAT or build was completed.
 - No schema/business workflow changes; no cloud migration or deployment.
+## 2026-12-04 - Correct purchase dialog width override (KH-01/KH-05/KH-09/KH-10)
+
+- The shared inventory dialog rule capped this dialog at 520px with higher CSS specificity, so the previous 1480px width was ineffective. Added a more specific width override up to 1600px (viewport minus 64px) and an explicit mobile width cap.
+- Evidence: `npm --prefix web run typecheck`, `npm run lint`, and `git diff --check` passed. The previous full test/build attempts remain limited by Windows `spawn EPERM`; no new browser UAT performed.
+- No schema/business workflow changes. Push follows the existing user request; Vercel behavior depends on its configured branch.
