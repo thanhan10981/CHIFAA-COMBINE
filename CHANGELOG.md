@@ -1,5 +1,7 @@
 ## 2026-12-04
 
+- KH-06/KH-08/KH-10: Fixed executive yearly report aggregation with a new set-based period RPC and returned each expense bucket independently, so one incomplete source no longer hides all available cost rows. Added migration 147; cloud application and deployment remain pending.
+
 - KH-06/KH-08/KH-10: Reordered the Executive Overview and Operations Dashboard P&L to the requested 18 rows, enabled day/week/month/quarter/year periods and revenue based percentage display, and showed cash and bank balances separately from profit and loss. Delivery, maintenance and other income are called out where the current schema cannot separate them.
 - Owner clarified the selected revenue based tax method: VAT 3% is calculated from PBT, personal income tax 1.5% from the amount after VAT, and PAT subtracts both amounts. Updated the P&L rows and calculations; tax amounts and PAT are now computed when period costs are complete.
 - Added an Excel export for monthly, quarterly and yearly executive finance reports, including source notes and separate cash/bank balances.

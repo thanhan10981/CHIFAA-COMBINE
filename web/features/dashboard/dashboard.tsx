@@ -18,7 +18,7 @@ type Snapshot={
  cost_total_vnd:string|null;revenue_after_costs_vnd:string|null;costs_complete:boolean;
  targets:Record<string,string>;inventory_low_count:number|null;inventory_unknown_count:number|null;updated_at:string;completeness:string;
 };
-type FinanceRange={start:string;end:string;days:Snapshot[];sales_revenue_vnd:string|null;cost_total_vnd:string|null;revenue_after_costs_vnd:string|null;costs_complete:boolean;costs:Record<string,string|null>};
+type FinanceRange={start:string;end:string;sales_revenue_vnd:string|null;cost_total_vnd:string|null;revenue_after_costs_vnd:string|null;costs_complete:boolean;costs:Record<string,string|null>};
 type CashWorkspace={options:{balances:{kind:'cash'|'bank';balance_vnd:string|null}[]}};
 type Mode='day'|'week'|'month'|'quarter'|'year';
 const shiftDate=(date:string,days:number)=>{const d=new Date(`${date}T00:00:00Z`);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
@@ -40,7 +40,7 @@ export function Dashboard({userId}:{userId:string}) {
   return data as Snapshot;
  }});
  const foodQuery=useQuery({queryKey:[userId,'food-cost-report',date,date],enabled:!!date,queryFn:({signal})=>loadFoodCostReport(date,date,signal),staleTime:30_000});
- const financeQuery=useQuery({queryKey:[userId,'executive-finance-period',range.start,range.end],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('dashboard_period_summary',{p_start:range.start,p_end:range.end}).abortSignal(signal);if(error)throw new Error('Không tải được báo cáo kết quả kinh doanh theo kỳ.');return data as FinanceRange;}});
+ const financeQuery=useQuery({queryKey:[userId,'executive-finance-period',range.start,range.end],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('executive_finance_summary',{p_start:range.start,p_end:range.end}).abortSignal(signal);if(error)throw new Error('Không tải được báo cáo kết quả kinh doanh theo kỳ.');return data as FinanceRange;}});
  const cashWorkspaceQuery=useQuery({queryKey:[userId,'executive-cash-balances',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('entry_workspace',{p_module:'cash',p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được số dư theo tài khoản.');return data as CashWorkspace;}});
  const data=query.data;
  const food=foodQuery.data?.totals;
@@ -49,7 +49,7 @@ export function Dashboard({userId}:{userId:string}) {
  const revenueTarget=data?.revenue_target_daily_vnd;
  const revenueProgress=percent(data?.net_revenue_vnd,revenueTarget);
  const finance=financeQuery.data,financeRevenue=finance?.sales_revenue_vnd??null,financeCosts=finance?.costs,financeComplete=finance?.costs_complete===true;
- const grossProfit=financeRevenue!=null&&financeComplete&&financeCosts?.food_vnd!=null?new Decimal(financeRevenue).minus(financeCosts.food_vnd).toString():null;
+ const grossProfit=financeRevenue!=null&&financeCosts?.food_vnd!=null?new Decimal(financeRevenue).minus(financeCosts.food_vnd).toString():null;
  const pbt=financeComplete?finance?.revenue_after_costs_vnd??null:null;
  const operatingProfit=pbt!=null&&financeCosts?.interest_paid_vnd!=null&&financeCosts.other_vnd!=null?new Decimal(pbt).plus(financeCosts.interest_paid_vnd).plus(financeCosts.other_vnd).toString():null;
  const vatTax=pbt==null?null:new Decimal(pbt).mul('0.03').toDecimalPlaces(0).toString();
@@ -59,18 +59,18 @@ export function Dashboard({userId}:{userId:string}) {
  const financeRatio=(value:string|null)=>value==null||financeRevenue==null||new Decimal(financeRevenue).lte(0)?null:new Decimal(value).div(financeRevenue).mul(100).toDecimalPlaces(1).toString();
  const moneyRows=[
   ['1. Doanh thu thuần · Net Revenue',financeRevenue,'Phiếu bán đã chốt sau giảm trừ'],
-  ['2. Giá vốn hàng bán · COGS',financeComplete?financeCosts?.food_vnd??null:null,'Chi phí vật tư theo phiếu xuất SX đã ghi nhận'],
+  ['2. Giá vốn hàng bán · COGS',financeCosts?.food_vnd??null,'Chi phí vật tư theo phiếu xuất SX đã ghi nhận'],
   ['3. Lợi nhuận gộp · Gross Profit',grossProfit,'Doanh thu thuần − giá vốn'],
-  ['4. Chi phí nhân sự · Labor Cost (SX + VP + bán hàng)',financeComplete?financeCosts?.staff_vnd??null:null,'Tổng lương ước tính theo ca đã chốt'],
-  ['5. Chi phí mặt bằng, điện, nước, gas, internet · Fixed Expenses',financeComplete?financeCosts?.fixed_vnd??null:null,'Phiếu chi nhóm cố định'],
-  ['6. Chi phí văn phòng, quản lý · Admin Expenses',financeComplete?financeCosts?.office_vnd??null:null,'Phiếu chi nhóm văn phòng'],
-  ['7. Chi phí marketing · Marketing Expenses',financeComplete?financeCosts?.marketing_vnd??null:null,'Phiếu chi nhóm marketing'],
+  ['4. Chi phí nhân sự · Labor Cost (SX + VP + bán hàng)',financeCosts?.staff_vnd??null,'Tổng lương ước tính theo ca đã chốt'],
+  ['5. Chi phí mặt bằng, điện, nước, gas, internet · Fixed Expenses',financeCosts?.fixed_vnd??null,'Phiếu chi nhóm cố định'],
+  ['6. Chi phí văn phòng, quản lý · Admin Expenses',financeCosts?.office_vnd??null,'Phiếu chi nhóm văn phòng'],
+  ['7. Chi phí marketing · Marketing Expenses',financeCosts?.marketing_vnd??null,'Phiếu chi nhóm marketing'],
   ['8. Chi phí vận chuyển, giao hàng · Delivery Expenses',null,'Chưa có nhóm chi phí giao hàng riêng'],
-  ['9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',financeComplete?financeCosts?.recovery_vnd??null:null,'Hỗ trợ thu hồi; hao hụt/hủy chưa tách đủ nguồn'],
-  ['10. Sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',financeComplete?financeCosts?.depreciation_vnd??null:null,'Khấu hao đã ghi nhận; sửa chữa/bảo trì chưa tách riêng'],
+  ['9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',financeCosts?.recovery_vnd??null,'Hỗ trợ thu hồi; hao hụt/hủy chưa tách đủ nguồn'],
+  ['10. Sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',financeCosts?.depreciation_vnd??null,'Khấu hao đã ghi nhận; sửa chữa/bảo trì chưa tách riêng'],
   ['11. Lợi nhuận hoạt động · Operating Profit',operatingProfit,'PBT + lãi vay + chi phí khác đã ghi nhận'],
-  ['12. Chi phí lãi vay và tài chính · Financial Expenses',financeComplete?financeCosts?.interest_paid_vnd??null:null,'Lãi vay đã ghi nhận; không gồm trả gốc'],
-  ['13. Thu nhập/chi phí khác · Other Income/Expenses',financeComplete?financeCosts?.other_vnd??null:null,'Chi phí khác đã ghi nhận; chưa có nguồn thu nhập khác riêng'],
+  ['12. Chi phí lãi vay và tài chính · Financial Expenses',financeCosts?.interest_paid_vnd??null,'Lãi vay đã ghi nhận; không gồm trả gốc'],
+  ['13. Thu nhập/chi phí khác · Other Income/Expenses',financeCosts?.other_vnd??null,'Chi phí khác đã ghi nhận; chưa có nguồn thu nhập khác riêng'],
   ['14. Lợi nhuận trước thuế · PBT',pbt,'Doanh thu thuần − toàn bộ chi phí đã ghi nhận − lãi vay'],
   ['15. Thuế giá trị gia tăng · GTGT (3%)',vatTax,'PBT × 3% theo phương pháp tính trên doanh thu đã chọn'],
   ['16. Thuế thu nhập cá nhân · TNCN (1,5%)',personalIncomeTax,'(PBT − GTGT) × 1,5% theo phương pháp tính trên doanh thu đã chọn'],
