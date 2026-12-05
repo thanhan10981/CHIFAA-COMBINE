@@ -1,3 +1,7 @@
+## 2026-12-05 (Kiosk daily revenue calculation)
+
+- KH-04/KH-05/KH-10: Recalculated kiosk daily summary line amounts and total revenue from reconciled sold quantity × dish unit price in `202612050155_kiosk_daily_summary_reconciled_revenue.sql` (with catalog price fallback when a moved product has no posted sale on that date) and `web/features/operations/kiosk.tsx`. Updated `web/tests/kiosk-workflow.test.ts`; focused test (1/1), `db:types`, `typecheck`, `lint`, `build`, and `git diff --check` passed. Cloud SQL and deployment remain pending.
+
 ## 2026-12-05 (Operations Dashboard compact UI)
 
 - KH-07/KH-08/KH-10: Redesigned `operations-dashboard.tsx` (`ops-v2` in `upgrade.css`) with a compact header, unified segmented period/date toolbar, 1-line source notice, two grouped KPI rows (merging prior-period revenue into a delta badge and adding plan completion %), underline report tabs, cleaner weekly chart/comparison layout, colored variance cells, fixed row 18 net-margin display in Tab 06 P&L, and status pills in the thresholds table. Typecheck, lint, build and `git diff --check` passed; browser UAT pending.
