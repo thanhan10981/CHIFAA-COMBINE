@@ -93,3 +93,13 @@ test('executive staff cost includes monthly payroll allowance only for complete 
   assert.equal(partial.costs.staff_vnd,null,'monthly allowance is not arbitrarily prorated into a partial month');
  }finally{await db.close();}
 });
+
+test('KH-07/KH-08 strategy finance history returns twelve monthly summaries and caps the current month at the reference date',async()=>{
+ const db=await database();try{
+  const history=(await asUser(db,identities.admin,()=>db.query<{result:{months:{start:string;end:string}[]}}>('select strategy_finance_history($1) result',['2026-12-05']))).rows[0].result;
+  assert.equal(history.months.length,12);
+  assert.equal(history.months[0].start,'2026-01-01');
+  assert.equal(history.months.at(-1)?.start,'2026-12-01');
+  assert.equal(history.months.at(-1)?.end,'2026-12-05');
+ }finally{await db.close();}
+});
