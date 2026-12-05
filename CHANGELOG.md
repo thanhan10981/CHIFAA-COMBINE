@@ -1,3 +1,7 @@
+## 2026-12-05 (Strategy metrics)
+
+- KH-04/KH-07/KH-08/KH-10: Wired `strategy-dashboard.tsx` to calculate daily average sold volume (unit-safe), break-even volume per day (when costs are complete and units match), and store/overall cancellation rates from `food_cost_report`, `operations_target_actuals`, and `operations_store_performance`, plus comparison bars in `upgrade.css`. Typecheck, lint, build and `git diff --check` passed; browser UAT on live data pending.
+
 ## 2026-12-05
 
 - KH-07/KH-08/KH-10/KH-12: Fixed corrupted Vietnamese UI strings; restyled the executive P&L report (no inline styles, mobile cards, print); aligned the legacy operations, strategy and overview dashboards with the polish tokens; replaced the activity-log browser confirm with the app dialog; moved the order review styled-jsx block into `review-orders.css`; and styled previously undefined classes. Typecheck, lint and build passed; tests and browser UAT are pending.

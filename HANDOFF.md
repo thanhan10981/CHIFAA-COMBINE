@@ -1,3 +1,11 @@
+# 2026-12-05 — Tính toán và hiển thị các chỉ tiêu bị ẩn trên Chiến lược kinh doanh (KH-04/KH-07/KH-08/KH-10)
+
+- Nối trang Chiến lược kinh doanh (`web/features/dashboard/strategy-dashboard.tsx`) với dữ liệu sẵn có từ `food_cost_report`, `operations_target_actuals` và `operations_store_performance`, không thêm migration mới và không cộng gộp các đơn vị bán khác nhau.
+- **Số phần bán/ngày & Sản lượng bán bình quân/ngày**: tính trên tổng sản lượng bán chia số ngày có doanh thu khi các món bán trong kỳ dùng cùng một đơn vị chuẩn; nếu có nhiều đơn vị bán khác nhau thì hiển thị đơn vị chính và liệt kê riêng các đơn vị còn lại ở ghi chú thay vì cộng gộp hoặc để trống.
+- **Điểm hòa vốn tính/ngày ("Bán đủ để có lãi chưa?")**: khi cùng một đơn vị bán và kỳ đã đủ toàn bộ 9 nhóm chi phí (`costs_complete`), tính `(Tổng chi phí - Nguyên liệu thực tế) / Lãi gộp bình quân mỗi đơn vị / Số ngày có bán`, kèm thanh so sánh trực quan giữa bán bình quân và hòa vốn. Khi thiếu chi phí hoặc khác đơn vị thì giữ trạng thái chưa đủ dữ liệu và nêu rõ lý do.
+- **Tỷ lệ hủy tại điểm bán & "Điểm nào hủy nhiều?"**: lấy từ `operations_target_actuals` và `operations_store_performance` lũy kế tháng đến ngày tham chiếu (tách riêng hàng trả và hàng hủy `disposition='destroyed'`). Nếu tháng chưa phát sinh phiếu hủy nào trên các điểm có giao/bán thì hiển thị `0%` rõ ràng thay vì báo thiếu nguồn.
+- Bằng chứng: `npm --prefix web run typecheck`, `npm --prefix web run lint`, `npm --prefix web run build` và `git diff --check` đạt. Chưa chạy test suite, chưa browser UAT trên tài khoản/dữ liệu live; chưa commit/push/deploy.
+
 # 2026-12-05 — Nâng cấp giao diện còn sót và sửa chữ hỏng (KH-07/KH-08/KH-10/KH-12)
 
 - Sửa chuỗi tiếng Việt bị hỏng: màn “Chưa được cấp quyền” và trang chờ phân hệ (`web/app/app/[module]/page.tsx`), lỗi tải topping và cảnh báo thiếu VietQR (`review-orders.tsx`), lỗi tên mục tiêu và tài khoản quỹ khi ứng lương (`entry-workspace.tsx`). Quét lại `app/components/features/lib`: không còn file lỗi mã hóa.

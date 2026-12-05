@@ -131,6 +131,14 @@
 .workspace .strategy-live-scroll th{font-weight:600;color:#566b80}
 .workspace .strategy-live-scroll tbody tr:hover td{background:#f8fafc}
 .workspace :is(.strategy-live-source,.strategy-live-period,.strategy-live-note){border-radius:12px}
+.workspace .strategy-break-even-bars{display:grid;gap:10px;padding:4px 15px 14px}
+.workspace .strategy-break-even-row{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px}
+.workspace .strategy-break-even-row span{font-size:11px;font-weight:600;color:#566b80}
+.workspace .strategy-break-even-row>div{height:12px;border-radius:999px;background:#edf1f5;overflow:hidden}
+.workspace .strategy-break-even-row i{display:block;height:100%;border-radius:999px;transition:width .25s ease}
+.workspace .strategy-break-even-row i.is-good{background:linear-gradient(90deg,#1c9e79,#22b58b)}
+.workspace .strategy-break-even-row i.is-warn{background:linear-gradient(90deg,#e06e24,#ef8b42)}
+.workspace .strategy-break-even-row i.is-target{background:#244865}
 
 /* ---------- Overview dashboard (v16) ---------- */
 .workspace :is(.v16-executive-kpi strong,.v16-ratio-value strong,.v16-indicator b){font-variant-numeric:tabular-nums}
