@@ -1392,3 +1392,12 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 - KH-06/KH-08/KH-10: Kh?i ph?c trang T?ng quan ?i?u h?nh v? d?ng th?, x?p KPI theo th? t? doanh thu ? chi ph? ? l?i nhu?n ? thu? ? s? d? ti?n m?t/ng?n h?ng; v?n c? ch?n k? ng?y/tu?n/th?ng/qu?/n?m. B?o c?o chi ti?t v? Excel ???c gi? t?i `/app/reports`.
 
 - KH-08/KH-10: X?a thanh Dashboard/B?o c?o b? render tr?ng tr?n trang B?o c?o ?i?u h?nh; d?ng thanh tab chung c?a ?ng d?ng.
+
+
+## 2026-12-05
+
+- KH-02: ch?m c?ng h? tr? nh?p ?ng l??ng theo nh?n vi?n, ghi d?ng chi li?n k?t v?o S? qu? theo t?i kho?n ?? ch?n; ch?nh ca ??o kho?n ?ng tr??c v? gi? audit.
+- B?ng l??ng ghi r? ?? ?ng v? c?n ph?i tr?; chi ph? l??ng kh?ng c?ng kho?n ?ng l?n hai. Migration `202612050148_attendance_payroll_advances.sql`.
+- Ki?m tra: DB types, typecheck, lint, diff check v? ghi nh?n tr?c ti?p trong PGlite; test runner v? Next.js build tr?n Windows v??ng `spawn EPERM`, UAT/cloud/deploy c?n ch?.
+- KH-02/KH-06/KH-07/KH-08/KH-10: Hiển thị khoản ứng lương trong Tổng quan điều hành, Dashboard vận hành và Báo cáo điều hành dưới chi phí nhân sự, là phần đã trả trước và không cộng lặp. Migration `202612050149_payroll_advance_reporting.sql` đồng bộ nguồn/kỳ báo cáo.
+- KH-02/KH-07/KH-08/KH-10: Điều chỉnh chi phí nhân sự có phụ cấp tháng cho kỳ trọn tháng; kỳ lẻ có phụ cấp tháng báo thiếu dữ liệu, không chia giả định. Thêm nút xem dẫn chứng ca ứng và đối chiếu Sổ chi, hiển thị số còn lại sau ứng/trừ. Migration `202612050150_payroll_advance_evidence.sql`.

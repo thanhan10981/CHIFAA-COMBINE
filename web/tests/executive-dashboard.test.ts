@@ -61,3 +61,35 @@ test('operating dashboard returns permission-aware daily snapshots for a selecte
   await assert.rejects(()=>asUser(db,identities.admin,()=>db.query('select dashboard_period_summary($1,$2)',['2025-01-01','2026-11-19'])),/INVALID_DASHBOARD_PERIOD/);
  }finally{await db.close();}
 });
+
+test('KH-02/KH-08 executive and operating dashboards show the same gross staff cost and the advance as an included detail',async()=>{
+ const db=await database();try{
+  const employee=(await db.query<{id:string}>("with d as (insert into departments(code,name) values('ADV-SX','Advance fixture') returning id) insert into employees(code,name,department_id) select 'ADV-EMP','Advance fixture employee',id from d returning id")).rows[0].id;
+  const shift=(await db.query<{id:string}>("insert into attendance_shifts(employee_id,starts_at,ends_at,break_minutes,department_snapshot,status) values($1,'2026-11-18T00:00:00+07:00','2026-11-18T08:00:00+07:00',0,'SX','posted') returning id",[employee])).rows[0].id;
+  await db.query('insert into attendance_pay_snapshots(shift_id,hourly_rate_vnd,default_daily_allowance_vnd) values($1,15000,0)',[shift]);
+  await db.query("insert into attendance_allowances(shift_id,kind,amount_vnd,business_date,note) values($1,'advance',50000,'2026-11-18','fixture advance')",[shift]);
+  const account=(await db.query<{id:string}>("insert into bank_accounts(code,name,kind) values('ADV-EVIDENCE','Advance evidence cash','cash') returning id")).rows[0].id;
+  await db.query("insert into cash_ledger(account_id,occurred_on,direction,amount_vnd,note,attendance_shift_id) values($1,'2026-11-18','out',50000,'fixture linked advance',$2)",[account,shift]);
+  const executive=(await asUser(db,identities.admin,()=>db.query<{summary:{costs:Record<string,string|null>}}>('select executive_finance_summary($1,$2) summary',['2026-11-18','2026-11-18']))).rows[0].summary;
+  const operations=(await asUser(db,identities.admin,()=>db.query<{summary:{costs:Record<string,string|null>}}>('select dashboard_period_summary($1,$2) summary',['2026-11-18','2026-11-18']))).rows[0].summary;
+  assert.equal(executive.costs.staff_vnd,'120000');assert.equal(executive.costs.advance_vnd,'50000');
+  assert.equal(operations.costs.staff_vnd,executive.costs.staff_vnd);
+  assert.equal(Number(executive.costs.staff_vnd),120000,'advance remains part of gross payroll and is not added twice');
+  const evidence=(await asUser(db,identities.admin,()=>db.query<{evidence:{total_vnd:string;rows:{cash_ledger_id:string;cash_amount_vnd:string;base_vnd:string;remaining_vnd:string}[]}}>('select payroll_advance_evidence($1,$2) evidence',['2026-11-18','2026-11-18']))).rows[0].evidence;
+  assert.equal(evidence.total_vnd,executive.costs.advance_vnd);
+  assert.equal(evidence.rows[0].base_vnd,'120000');assert.equal(evidence.rows[0].remaining_vnd,'70000');assert.equal(evidence.rows[0].cash_amount_vnd,'50000');assert.ok(evidence.rows[0].cash_ledger_id);
+ }finally{await db.close();}
+});
+
+test('executive staff cost includes monthly payroll allowance only for complete months',async()=>{
+ const db=await database();try{
+  const employee=(await db.query<{id:string}>("with d as (insert into departments(code,name) values('MONTH-SX','Monthly fixture') returning id) insert into employees(code,name,department_id) select 'MONTH-EMP','Monthly fixture employee',id from d returning id")).rows[0].id;
+  const shift=(await db.query<{id:string}>("insert into attendance_shifts(employee_id,starts_at,ends_at,break_minutes,department_snapshot,status) values($1,'2026-11-18T00:00:00+07:00','2026-11-18T08:00:00+07:00',0,'SX','posted') returning id",[employee])).rows[0].id;
+  await db.query('insert into attendance_pay_snapshots(shift_id,hourly_rate_vnd,default_daily_allowance_vnd) values($1,15000,0)',[shift]);
+  await db.query("insert into employee_monthly_allowances(employee_id,month,amount_vnd,note) values($1,'2026-11-01',30000,'Synthetic monthly allowance')",[employee]);
+  const full=(await asUser(db,identities.admin,()=>db.query<{summary:{costs:Record<string,string|null>}}>('select executive_finance_summary($1,$2) summary',['2026-11-01','2026-11-30']))).rows[0].summary;
+  const partial=(await asUser(db,identities.admin,()=>db.query<{summary:{costs:Record<string,string|null>}}>('select executive_finance_summary($1,$2) summary',['2026-11-18','2026-11-18']))).rows[0].summary;
+  assert.equal(full.costs.staff_vnd,'150000');
+  assert.equal(partial.costs.staff_vnd,null,'monthly allowance is not arbitrarily prorated into a partial month');
+ }finally{await db.close();}
+});

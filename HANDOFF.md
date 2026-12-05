@@ -2187,3 +2187,17 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - B?ng ch?ng: typecheck, lint, `git diff --check` ?? ch?y sau thay ??i. Ch?a browser UAT, ch?a ?p migration l?n cloud v? ch?a deploy.
 
 - 2026-12-04 (KH-08/KH-10): G? thanh tab n?i b? d? tr?n `/app/reports`; gi? tab d?ng chung t? AppShell (`context-tabs`). Typecheck/lint/diff check c?n ???c ghi nh?n sau khi ch?y.
+
+
+## 2026-12-05 - ?ng l??ng t?i ch?m c?ng ghi v?o S? qu? (KH-02/KH-06/KH-08)
+
+- B? sung ? ?ng l??ng tr?n t?ng d?ng ch?m c?ng v? ch?n t?i kho?n qu?/ng?n h?ng. Khi l?u ca c? ?ng, giao d?ch chi li?n k?t v?i ca ???c t?o c?ng transaction; retry kh?ng ghi tr?ng. S?a/h?y ca ??o d?ng ti?n ?ng c? v? gi? l?ch s?.
+- B?ng l??ng hi?n th? kho?n ?? ?ng v? s? c?n ph?i thanh to?n. Chi ph? nh?n s? ghi nh?n t?ng l??ng ca m?t l?n; ?ng l??ng l? ph?n ?? tr? tr??c, kh?ng c?ng l?n hai.
+- B?ng ch?ng: sinh ki?u DB (106 b?ng/142 RPC), typecheck, lint v? diff check ??t. ?p to?n b? migration chain trong PGlite v? x?c nh?n l?u ca 8 gi? v?i ?ng 50.000? t?o d?ng chi 50.000? li?n k?t ca. Test runner `tsx --test` kh?ng kh?i ch?y ???c do Windows `spawn EPERM` v?i esbuild; Next.js build c?ng b? Windows ch?n `spawn EPERM`. Regression test m?i ch?a ch?y b?ng runner.
+- C?n l?i: regression test s?a/h?y ca trong runner, UAT giao di?n v? ph?t h?nh migration 148 + web revision l?n m?i tr??ng ???c duy?t. Ch?a ?p SQL cloud, ch?a deploy.
+- 2026-12-05 (KH-02/KH-06/KH-07/KH-08/KH-10): Đã thêm số ứng lương làm dòng chi tiết trên Tổng quan điều hành, Dashboard vận hành và Báo cáo điều hành. Tổng chi phí nhân sự là lương gộp; khoản ứng không cộng lần hai. Dashboard vận hành dùng cùng RPC và cùng kỳ với Báo cáo điều hành.
+- Bằng chứng: `npm run db:types`, `npm run typecheck`, `npm run lint` và `git diff --check` đạt. Đã thêm regression test đối chiếu lương 120.000đ, ứng 50.000đ và tổng chi phí giữa hai RPC; runner Windows chưa chạy được do `spawn EPERM`.
+- Chưa xác nhận số liệu trên URL live do browser không khả dụng; migration 149 và frontend chưa được áp dụng/deploy. Cần UAT sau khi phát hành migration 148 + 149 và frontend đồng bộ.
+- 2026-12-05 (KH-02/KH-07/KH-08/KH-10): Rà lại công thức: tổng nhân sự lấy lương giờ theo snapshot + phụ cấp ca/ngày + phụ cấp tháng của tháng trọn kỳ; khoản ứng chỉ trừ vào còn phải thanh toán, không cộng thêm vào chi phí. Kỳ lẻ có phụ cấp tháng hiện chi phí nhân sự là chưa đủ dữ liệu để tránh tự chia tỷ lệ. Bổ sung `payroll_advance_evidence` và nút xem chứng từ trên ba trang; bảng dẫn chứng đối chiếu số ứng với các ca và giao dịch chi có liên kết, kèm số còn phải trả theo ca sau khoản trừ.
+- Bằng chứng PGlite trên dữ liệu synthetic: 8 giờ × 15.000đ = 120.000đ, phụ cấp tháng 30.000đ, tổng nhân sự tháng 150.000đ; ứng 50.000đ khớp Sổ chi, còn theo ca 70.000đ. Kỳ lẻ cho tổng nhân sự null nhưng vẫn trả đúng ứng 50.000đ. `db:types`, typecheck và lint đạt. Test suite và Next build bị Windows `spawn EPERM`; test file executive dashboard chưa chạy bằng test runner. Không có kết nối dữ liệu thật nên chưa thể xác nhận tổng 4.310.000đ trong ảnh.
+- Còn lại: UAT tài khoản/dữ liệu thật và phát hành migration 148–150 cùng frontend; chưa áp SQL cloud hoặc deploy.

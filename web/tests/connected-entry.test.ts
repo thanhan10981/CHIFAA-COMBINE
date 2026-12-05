@@ -48,6 +48,17 @@ test('KH-02/09 overnight8hours, correction replaces shift; daily/month allowance
  const posted=(await workspace('payroll')).options.posted[0];await submit('wage_payment','2026-11-18',{payroll_line_id:posted.id,account_id:account});await assert.rejects(submit('wage_payment','2026-11-18',{payroll_line_id:posted.id,account_id:account}),/unique|duplicate/i);
  await assert.rejects(submit('attendance','2026-11-17',a),/PAYROLL_MONTH_POSTED/);
 });
+test('KH-02 advance paid from attendance is recorded once in cash and deducted from remaining payroll; corrections reverse the old movement',async()=>{
+ const shift=await submit('attendance','2026-11-18',{employee_id:employee,starts_at:'2026-11-18T00:00:00+07:00',ends_at:'2026-11-18T08:00:00+07:00',break_minutes:'0',department:'SX',daily:'0',support:'0',advance:'50000',account_id:account,deduction:'0'});
+ let cash=await workspace('cash','2026-11-18');assert.equal(cash.rows.filter(r=>String(r.note).includes('Ứng lương')).length,1);assert.equal(cash.rows.find(r=>String(r.note).includes('Ứng lương'))?.amount_vnd,'50000');
+ let payroll=await workspace('payroll','2026-11-18');assert.equal(payroll.rows[0].advance_vnd,'50000');assert.equal(payroll.rows[0].payable_vnd,'70000');
+ const revised=await submit('attendance','2026-11-18',{employee_id:employee,starts_at:'2026-11-18T00:00:00+07:00',ends_at:'2026-11-18T08:00:00+07:00',break_minutes:'0',department:'SX',daily:'0',support:'0',advance:'60000',account_id:account,deduction:'0'},String(shift.journal_id));
+ cash=await workspace('cash','2026-11-18');assert.equal(cash.rows.filter(r=>String(r.note).includes('Ứng lương')).length,1);assert.equal(cash.rows.find(r=>String(r.note).includes('Ứng lương'))?.amount_vnd,'60000');
+ payroll=await workspace('payroll','2026-11-18');assert.equal(payroll.rows[0].advance_vnd,'60000');assert.equal(payroll.rows[0].payable_vnd,'60000');
+ const movements=(await db.query<{direction:string;amount_vnd:string;effective:boolean}>('select direction,amount_vnd::text,effective from cash_ledger where attendance_shift_id is not null order by created_at')).rows;assert.deepEqual(movements.map(m=>[m.direction,m.amount_vnd,m.effective]),[['out','50000',false],['in','50000',true],['out','60000',true]]);
+ await asUser(db,identities.admin,()=>db.query('select public.delete_entry($1,$2)',[revised.journal_id,randomUUID()]));
+ assert.equal((await db.query<{n:string}>('select sum(amount_vnd)::text n from cash_ledger where attendance_shift_id is not null and effective and direction=\'out\'')).rows[0].n,'0');
+});
 test('KH-05 loan and payable settlements link cash, prevent principal/debt overpayment and keep interest manual',async()=>{
  const loan=await submit('loan','2026-11-18',{name:'Synthetic loan',lender:'Synthetic lender',amount:'1000000',receive_cash:false});assert.equal((await workspace('loans')).rows[0].balance_vnd,'1000000');
  await submit('loan_payment','2026-11-18',{loan_id:loan.id,account_id:account,principal:'200000',interest:'1234'});assert.equal((await workspace('loans')).rows[0].balance_vnd,'800000');await assert.rejects(submit('loan_payment','2026-11-18',{loan_id:loan.id,account_id:account,principal:'900000',interest:'0'}),/OVERPAYMENT/);
