@@ -1,3 +1,7 @@
+## 2026-12-05 (Operations Dashboard compact UI)
+
+- KH-07/KH-08/KH-10: Redesigned `operations-dashboard.tsx` (`ops-v2` in `upgrade.css`) with a compact header, unified segmented period/date toolbar, 1-line source notice, two grouped KPI rows (merging prior-period revenue into a delta badge and adding plan completion %), underline report tabs, cleaner weekly chart/comparison layout, colored variance cells, fixed row 18 net-margin display in Tab 06 P&L, and status pills in the thresholds table. Typecheck, lint, build and `git diff --check` passed; browser UAT pending.
+
 ## 2026-12-05 (Strategy metrics)
 
 - KH-04/KH-07/KH-08/KH-10: Wired `strategy-dashboard.tsx` to calculate daily average sold volume (unit-safe), break-even volume per day (when costs are complete and units match), and store/overall cancellation rates from `food_cost_report`, `operations_target_actuals`, and `operations_store_performance`, plus comparison bars in `upgrade.css`. Typecheck, lint, build and `git diff --check` passed; browser UAT on live data pending.

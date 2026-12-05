@@ -1,3 +1,11 @@
+# 2026-12-05 — Làm gọn và nâng cấp giao diện Dashboard vận hành (KH-07/KH-08/KH-10)
+
+- Gom gọn toàn bộ phần đầu Dashboard vận hành (`web/features/dashboard/operations-dashboard.tsx`, `web/features/design/upgrade.css`): thu gọn thanh chuyển tab `Dashboard vận hành | Báo cáo điều hành`, dồn nút `Kế hoạch & mục tiêu` và `Nhập liệu` lên cùng hàng tiêu đề, gom chọn kỳ dạng segmented + điều hướng mũi tên kỳ trước/sau + nút làm mới xoay tròn vào một thanh điều khiển duy nhất, và rút gọn dải nguồn dữ liệu thành 1 dòng.
+- Tổ chức lại 8 thẻ KPI thành 2 nhóm rõ ràng (`Doanh thu & dòng tiền` 4 thẻ và `Sản xuất` 3 thẻ), gộp `Doanh thu kỳ trước` vào thẻ doanh thu kèm badge biến động `▲/▼ %` và hiển thị `%` đạt kế hoạch trên thẻ Kế hoạch doanh thu.
+- Nâng cấp thanh tab (`01 · Doanh thu` → `06 · P&L & dòng tiền`) thành dạng tab gạch chân cam, cuộn ngang mượt trên mobile.
+- Nâng cấp phần thân: đưa chú thích biểu đồ tuần lên cùng tiêu đề thẻ, thêm đường lưới ngang và cột rõ hơn; chuyển bảng so sánh cùng thứ sang dạng 3 thẻ dọc với chênh lệch xanh/đỏ kèm `%`; căn phải tiêu đề cột số và tô màu cột Biến động; sửa hiển thị dòng `18. Tỷ suất lợi nhuận sau thuế` ở Tab 06 P&L (trước đó bị gán cứng `Chưa đủ dữ liệu` kể cả khi đã tính được `netMargin`); gắn pill trạng thái màu ở bảng `Ngưỡng vận hành`. Giữ nguyên cấu trúc `.v14-dashpanel / .v14-section-head / .v14-dash-action` (`#df722f`) theo kiểm tra thiết kế.
+- Bằng chứng: `npm --prefix web run typecheck`, `npm --prefix web run lint`, `npm --prefix web run build` và `git diff --check` đạt. Chưa chạy browser fixture `design-check.mjs` hoặc UAT trực quan trên bản deploy mới; chưa commit/push/deploy.
+
 # 2026-12-05 — Tính toán và hiển thị các chỉ tiêu bị ẩn trên Chiến lược kinh doanh (KH-04/KH-07/KH-08/KH-10)
 
 - Nối trang Chiến lược kinh doanh (`web/features/dashboard/strategy-dashboard.tsx`) với dữ liệu sẵn có từ `food_cost_report`, `operations_target_actuals` và `operations_store_performance`, không thêm migration mới và không cộng gộp các đơn vị bán khác nhau.
