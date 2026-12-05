@@ -1,3 +1,16 @@
+# 2026-12-05 — Lọc & tổng tiền theo nhóm chính ở Sổ quỹ thu – chi và thẻ nhóm tự động trên Tổng quan điều hành (KH-05/KH-07/KH-08/KH-10)
+
+- Không cần SQL migration mới: tái sử dụng trực tiếp bảng `public.expense_categories` và `public.expenses` với RLS `expenses:view`.
+- **Helper dùng chung** (`web/features/cash/expense-groups.ts`): bổ sung `summarizeExpenseGroups` (giữ đủ toàn bộ nhóm chi phí chính đang hoạt động kể cả nhóm mới tạo chưa phát sinh phiếu để tự hiện thẻ trên Tổng quan), `sumExpenseItems` (cộng `Decimal` chính xác) và `cashRowGroupLabel` (gắn nhãn nhóm cho từng dòng Sổ quỹ).
+- **Sổ quỹ thu – chi (`/app/cash`)** (`web/features/entry/entry-workspace.tsx`, `web/features/entry/entry-workspace.css`):
+  - Thêm cột `Nhóm` trong bảng Sổ quỹ và bộ lọc `Lọc nhóm chính` trên thanh công cụ cho toàn bộ nhóm trong `expense_categories` (kể cả nhóm người dùng tự tạo như *Lương nhân sự*, *Nhập hàng*, *Tiền điện*).
+  - Khi lọc theo nhóm chính: hiển thị dải tóm tắt `.cash-group-summary` với tên nhóm, số lượng phiếu và **Tổng số tiền** cộng chính xác theo nhóm, đồng thời hiển thị dòng tổng ở chân bảng (`<tfoot>`).
+  - Hỗ trợ tham số URL `?category=<code>&start=...&end=...` từ Tổng quan điều hành để mở khung `Chi tiết nhóm chính: <Tên nhóm>` liệt kê đầy đủ từng phiếu chi tính nên con số tổng trong kỳ (kèm dòng tổng và nút `Bỏ lọc`).
+- **Tổng quan điều hành (`/app`)** (`web/app/app/page.tsx`, `web/features/dashboard/dashboard.tsx`):
+  - Bổ sung mục **Các nhóm chi phí chính · Sổ thu – chi** ngay dưới lưới 20 thẻ chỉ tiêu chính, tự động lấy tất cả nhóm `active=true` từ `expense_categories` và cộng `expenses` (`status='posted'`) trong kỳ đang xem (`Ngày` / `Tuần` / `Tháng` / `Quý` / `Năm`).
+  - Mỗi thẻ hiển thị tên nhóm, tổng số tiền (tỉ lệ `%` trên doanh thu thuần), số phiếu chi trong kỳ và nút `Xem chi tiết →` dẫn thẳng tới `/app/cash` để xem đúng các phiếu chi cấu thành con số đó. Che nội dung khi tài khoản thiếu quyền `expenses:view`.
+- **Kiểm thử & bằng chứng**: thêm `web/tests/expense-groups.test.ts`; sau chỉnh sửa cuối cùng đã chạy đạt `npx --prefix web tsx --test tests/expense-groups.test.ts tests/domain.test.ts` (9/9 đạt), `npm --prefix web run typecheck`, `npm --prefix web run lint` (`--max-warnings=0`), `npm --prefix web run build` và `git diff --check`. Chưa chạy browser UAT trực quan trên bản deploy; chưa commit/push.
+
 # 2026-12-05 — Ứng lương trực tiếp tại Bảng lương tháng & đơn giá lương theo bộ phận (KH-02/KH-05/KH-08/KH-09/KH-10)
 
 - **Ứng lương tại `09 · Bảng lương theo bộ phận`**:

@@ -33,3 +33,9 @@
 .payroll-advances-total{padding:6px 12px;border-radius:999px;background:#fff2e6;color:#b24710;font-size:12px;font-weight:700;white-space:nowrap}
 .payroll-advance-preview{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;padding:12px 14px;border:1px solid #dbe6f0;border-radius:10px;background:#f7fafc;font-size:12px;color:#4a647b}
 .payroll-advance-preview b{color:#1b354d}
+.cash-group-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border:1px solid #f0ceb5;border-radius:12px;background:#fff8f2;color:#354e66;font-size:13px}
+.cash-group-summary-main{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cash-group-summary-main .button{min-height:32px;padding:4px 10px;font-size:12px}
+.cash-group-summary-total{font-size:14px;color:#b24710}
+.cash-group-badge{display:inline-block;padding:3px 9px;border-radius:999px;background:#eef3f8;color:#324c64;font-size:12px;font-weight:600;white-space:nowrap}
+.entry-data tfoot th{background:#f2f6fa;color:#233d54;font-weight:700}
