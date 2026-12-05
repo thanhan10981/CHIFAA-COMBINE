@@ -8,8 +8,7 @@ import {Icon} from '@/components/icons';
 import {browserSupabase} from '@/lib/supabase/browser';
 import {formatNumber,formatVndCurrency} from '@/lib/format';
 import {loadFoodCostReport} from './food-cost-report';
-import {PayrollAdvanceEvidence} from './payroll-advance-evidence';
-import {formatWasteSupportEvidence,useWasteSupportEvidence,wasteSupportTotal} from './waste-support-evidence';
+import {useWasteSupportEvidence,wasteSupportTotal} from './waste-support-evidence';
 
 type Snapshot={
  date:string;net_revenue_vnd:string|null;revenue_yesterday_vnd:string|null;received_vnd:string|null;
@@ -42,7 +41,7 @@ export function Dashboard({userId}:{userId:string}) {
  }});
  const foodQuery=useQuery({queryKey:[userId,'food-cost-report',date,date],enabled:!!date,queryFn:({signal})=>loadFoodCostReport(date,date,signal),staleTime:30_000});
  const financeQuery=useQuery({queryKey:[userId,'executive-finance-period',range.start,range.end],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('executive_finance_summary',{p_start:range.start,p_end:range.end}).abortSignal(signal);if(error)throw new Error('Không tải được báo cáo kết quả kinh doanh theo kỳ.');return data as FinanceRange;}});
- const wasteEvidenceQuery=useWasteSupportEvidence(userId,date);
+ const wasteEvidenceQuery=useWasteSupportEvidence(userId,range.start,range.end);
  const cashWorkspaceQuery=useQuery({queryKey:[userId,'executive-cash-balances',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('entry_workspace',{p_module:'cash',p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được số dư theo tài khoản.');return data as CashWorkspace;}});
  const data=query.data;
  const food=foodQuery.data?.totals;
@@ -51,8 +50,8 @@ export function Dashboard({userId}:{userId:string}) {
  const revenueTarget=data?.revenue_target_daily_vnd;
  const revenueProgress=percent(data?.net_revenue_vnd,revenueTarget);
  const finance=financeQuery.data,financeRevenue=finance?.sales_revenue_vnd??null,financeCosts=finance?.costs,financeComplete=finance?.costs_complete===true;
- const payrollAdvance=financeCosts?.advance_vnd??null;
  const recoveryTotal=wasteSupportTotal(wasteEvidenceQuery.data,financeCosts?.recovery_vnd??null);
+ const detailUrl=(path:string,extra:Record<string,string>={})=>`${path}?${new URLSearchParams({date,mode,start:range.start,end:range.end,...extra})}`;
  const grossProfit=financeRevenue!=null&&financeCosts?.food_vnd!=null?new Decimal(financeRevenue).minus(financeCosts.food_vnd).toString():null;
  const pbt=financeComplete?finance?.revenue_after_costs_vnd??null:null;
  const operatingProfit=pbt!=null&&financeCosts?.interest_paid_vnd!=null&&financeCosts.other_vnd!=null?new Decimal(pbt).plus(financeCosts.interest_paid_vnd).plus(financeCosts.other_vnd).toString():null;
@@ -65,26 +64,26 @@ export function Dashboard({userId}:{userId:string}) {
  const balances=cashWorkspaceQuery.data?.options.balances??[];
  const balanceByKind=(kind:'cash'|'bank')=>{if(cashWorkspaceQuery.isError||!balances.length)return null;const rows=balances.filter(account=>account.kind===kind);return rows.length&&rows.every(account=>account.balance_vnd!=null)?rows.reduce((total,account)=>total.plus(account.balance_vnd!),new Decimal(0)).toString():null;};
  const metrics=[
-  {label:'1. Doanh thu thuần · Net Revenue',value:financeRevenue,ratio:financeRevenue==null?null:'100',note:'Phiếu bán đã chốt sau giảm trừ',icon:'chart',href:'/app/sales',tone:'orange'},
-  {label:'2. Giá vốn hàng bán · COGS',value:financeCosts?.food_vnd??null,ratio:financeRatio(financeCosts?.food_vnd??null),note:'Giá vốn theo phiếu xuất sản xuất',icon:'box',href:'/app/recipes',tone:'orange'},
-  {label:'3. Lợi nhuận gộp · Gross Profit',value:grossProfit,ratio:financeRatio(grossProfit),note:'Doanh thu thuần − giá vốn',icon:'cash',href:'/app/reports',tone:'green'},
-  {label:'4. Chi phí nhân sự · Labor Cost',value:financeCosts?.staff_vnd??null,ratio:financeRatio(financeCosts?.staff_vnd??null),note:`Tổng nhân sự SX, văn phòng, bán hàng · Đã ứng trong kỳ: ${money(payrollAdvance)??'Chưa đủ dữ liệu'} (đã nằm trong tổng lương)`,icon:'people',href:'/app/payroll',tone:'orange'},
-  {label:'5. Chi phí cố định · Fixed Expenses',value:financeCosts?.fixed_vnd??null,ratio:financeRatio(financeCosts?.fixed_vnd??null),note:'Mặt bằng, điện, nước, gas, internet',icon:'store',href:'/app/cash',tone:'orange'},
-  {label:'6. Chi phí văn phòng, quản lý · Admin Expenses',value:financeCosts?.office_vnd??null,ratio:financeRatio(financeCosts?.office_vnd??null),note:'Phiếu chi nhóm văn phòng',icon:'recipe',href:'/app/cash',tone:'blue'},
-  {label:'7. Chi phí marketing · Marketing Expenses',value:financeCosts?.marketing_vnd??null,ratio:financeRatio(financeCosts?.marketing_vnd??null),note:'Phiếu chi nhóm marketing',icon:'chart',href:'/app/cash',tone:'orange'},
-  {label:'8. Chi phí vận chuyển, giao hàng · Delivery Expenses',value:null,ratio:null,note:'Chưa có nhóm chi phí giao hàng riêng',icon:'delivery',href:'/app/cash',tone:'orange'},
-  {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:recoveryTotal,ratio:financeRatio(recoveryTotal),note:formatWasteSupportEvidence(wasteEvidenceQuery.data,financeCosts?.recovery_vnd),icon:'return',href:'/app/operations',tone:'orange'},
-  {label:'10. Sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',value:financeCosts?.depreciation_vnd??null,ratio:financeRatio(financeCosts?.depreciation_vnd??null),note:'Khấu hao; sửa chữa/bảo trì chưa tách riêng',icon:'settings',href:'/app/cash',tone:'orange'},
-  {label:'11. Lợi nhuận hoạt động · Operating Profit',value:operatingProfit,ratio:financeRatio(operatingProfit),note:'PBT + lãi vay + chi phí khác',icon:'chart',href:'/app/reports',tone:'green'},
-  {label:'12. Chi phí lãi vay và tài chính · Financial Expenses',value:financeCosts?.interest_paid_vnd??null,ratio:financeRatio(financeCosts?.interest_paid_vnd??null),note:'Lãi vay đã ghi nhận; không gồm trả gốc',icon:'bank',href:'/app/loans',tone:'blue'},
-  {label:'13. Thu nhập/chi phí khác · Other Income/Expenses',value:financeCosts?.other_vnd??null,ratio:financeRatio(financeCosts?.other_vnd??null),note:'Chi phí khác đã ghi nhận; nguồn thu nhập khác chưa tách riêng',icon:'box',href:'/app/cash',tone:'blue'},
-  {label:'14. Lợi nhuận trước thuế · PBT',value:pbt,ratio:financeRatio(pbt),note:'Doanh thu thuần trừ toàn bộ chi phí đã ghi nhận, gồm lãi vay',icon:'chart',href:'/app/reports',tone:'blue'},
-  {label:'15. Thuế giá trị gia tăng · GTGT (3%)',value:vatTax,ratio:financeRatio(vatTax),note:'PBT × 3%',icon:'order',href:'/app/reports',tone:'orange'},
-  {label:'16. Thuế thu nhập cá nhân · TNCN (1,5%)',value:personalIncomeTax,ratio:financeRatio(personalIncomeTax),note:'(PBT − GTGT) × 1,5%',icon:'order',href:'/app/reports',tone:'orange'},
-  {label:'17. Lợi nhuận sau thuế · PAT / Net Profit',value:pat,ratio:financeRatio(pat),note:'PBT − GTGT − TNCN',icon:'target',href:'/app/reports',tone:'green'},
-  {label:'18. Tỷ suất lợi nhuận sau thuế · Net Profit Margin',value:financeRatio(pat),ratio:null,note:'PAT ÷ doanh thu thuần',icon:'chart',href:'/app/reports',tone:'green',asPercent:true},
-  {label:'19. Số dư tiền mặt hiện tại',value:balanceByKind('cash'),ratio:null,note:'Số dư tiền mặt đến ngày tham chiếu',icon:'cash',href:'/app/cash',tone:'blue'},
-  {label:'20. Số dư tiền trong tài khoản ngân hàng',value:balanceByKind('bank'),ratio:null,note:'Số dư ngân hàng đến ngày tham chiếu',icon:'bank',href:'/app/cash',tone:'blue'},
+  {label:'1. Doanh thu thuần · Net Revenue',value:financeRevenue,ratio:financeRevenue==null?null:'100',note:'Phiếu bán đã chốt',icon:'chart',href:detailUrl('/app/sales'),tone:'orange'},
+  {label:'2. Giá vốn hàng bán · COGS',value:financeCosts?.food_vnd??null,ratio:financeRatio(financeCosts?.food_vnd??null),note:'Giá vốn theo kỳ',icon:'box',href:detailUrl('/app/opsdashboard',{tab:'3'}),tone:'orange'},
+  {label:'3. Lợi nhuận gộp · Gross Profit',value:grossProfit,ratio:financeRatio(grossProfit),note:'Doanh thu − giá vốn',icon:'cash',href:detailUrl('/app/reports')+'#gross-profit',tone:'green'},
+  {label:'4. Chi phí nhân sự · Labor Cost',value:financeCosts?.staff_vnd??null,ratio:financeRatio(financeCosts?.staff_vnd??null),note:'Lương SX, văn phòng, bán hàng',icon:'people',href:detailUrl('/app/reports')+'#labor-cost',tone:'orange'},
+  {label:'5. Chi phí cố định · Fixed Expenses',value:financeCosts?.fixed_vnd??null,ratio:financeRatio(financeCosts?.fixed_vnd??null),note:'Phiếu chi · Cố định',icon:'store',href:detailUrl('/app/cash',{bucket:'fixed'}),tone:'orange'},
+  {label:'6. Chi phí văn phòng, quản lý · Admin Expenses',value:financeCosts?.office_vnd??null,ratio:financeRatio(financeCosts?.office_vnd??null),note:'Phiếu chi · Văn phòng',icon:'recipe',href:detailUrl('/app/cash',{bucket:'office'}),tone:'blue'},
+  {label:'7. Chi phí marketing · Marketing Expenses',value:financeCosts?.marketing_vnd??null,ratio:financeRatio(financeCosts?.marketing_vnd??null),note:'Phiếu chi · Marketing',icon:'chart',href:detailUrl('/app/cash',{bucket:'marketing'}),tone:'orange'},
+  {label:'8. Chi phí vận chuyển, giao hàng · Delivery Expenses',value:null,ratio:null,note:'Chưa có nhóm chi phí giao hàng',icon:'delivery',href:detailUrl('/app/cash',{bucket:'delivery'}),tone:'orange'},
+  {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:recoveryTotal,ratio:financeRatio(recoveryTotal),note:'Hao hụt SX · Hủy điểm bán · Hỗ trợ',icon:'return',href:detailUrl('/app/opsdashboard',{tab:'5',focus:'waste-support'}),tone:'orange'},
+  {label:'10. Sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',value:financeCosts?.depreciation_vnd??null,ratio:financeRatio(financeCosts?.depreciation_vnd??null),note:'Khấu hao đã ghi nhận',icon:'settings',href:detailUrl('/app/reports')+'#maintenance-depreciation',tone:'orange'},
+  {label:'11. Lợi nhuận hoạt động · Operating Profit',value:operatingProfit,ratio:financeRatio(operatingProfit),note:'PBT + lãi vay + chi phí khác',icon:'chart',href:detailUrl('/app/reports')+'#operating-profit',tone:'green'},
+  {label:'12. Chi phí lãi vay và tài chính · Financial Expenses',value:financeCosts?.interest_paid_vnd??null,ratio:financeRatio(financeCosts?.interest_paid_vnd??null),note:'Lãi vay, không gồm gốc',icon:'bank',href:detailUrl('/app/loans'),tone:'blue'},
+  {label:'13. Thu nhập/chi phí khác · Other Income/Expenses',value:financeCosts?.other_vnd??null,ratio:financeRatio(financeCosts?.other_vnd??null),note:'Phiếu chi · Khác',icon:'box',href:detailUrl('/app/cash',{bucket:'other'}),tone:'blue'},
+  {label:'14. Lợi nhuận trước thuế · PBT',value:pbt,ratio:financeRatio(pbt),note:'Sau chi phí đã ghi nhận',icon:'chart',href:detailUrl('/app/reports')+'#pbt',tone:'blue'},
+  {label:'15. Thuế giá trị gia tăng · GTGT (3%)',value:vatTax,ratio:financeRatio(vatTax),note:'PBT × 3%',icon:'order',href:detailUrl('/app/reports')+'#vat',tone:'orange'},
+  {label:'16. Thuế thu nhập cá nhân · TNCN (1,5%)',value:personalIncomeTax,ratio:financeRatio(personalIncomeTax),note:'(PBT − GTGT) × 1,5%',icon:'order',href:detailUrl('/app/reports')+'#pit',tone:'orange'},
+  {label:'17. Lợi nhuận sau thuế · PAT / Net Profit',value:pat,ratio:financeRatio(pat),note:'PBT − GTGT − TNCN',icon:'target',href:detailUrl('/app/reports')+'#pat',tone:'green'},
+  {label:'18. Tỷ suất lợi nhuận sau thuế · Net Profit Margin',value:financeRatio(pat),ratio:null,note:'PAT ÷ doanh thu',icon:'chart',href:detailUrl('/app/reports')+'#net-profit-margin',tone:'green',asPercent:true},
+  {label:'19. Số dư tiền mặt hiện tại',value:balanceByKind('cash'),ratio:null,note:'Số dư quỹ đến ngày chọn',icon:'cash',href:detailUrl('/app/cash',{accountKind:'cash'}),tone:'blue'},
+  {label:'20. Số dư tiền trong tài khoản ngân hàng',value:balanceByKind('bank'),ratio:null,note:'Số dư ngân hàng đến ngày chọn',icon:'bank',href:detailUrl('/app/cash',{accountKind:'bank'}),tone:'blue'},
  ];
  const ratios=[
   {label:'Food cost',value:financeRatioNumber(financeCosts?.food_vnd??null),target:targetPercent(data?.targets,'foodCost'),note:'Giá vốn ghi nhận trong kỳ đang xem.'},
@@ -113,7 +112,7 @@ export function Dashboard({userId}:{userId:string}) {
   <div className="v16-filter"><label>Ngày tham chiếu <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><div className="v16-filtergroup" aria-label="Kỳ báo cáo">{(['day','week','month','quarter','year'] as Mode[]).map((value,index)=><button key={value} className={`v16-btn${mode===value?' selected':''}`} onClick={()=>setMode(value)}>{['Ngày','Tuần','Tháng','Quý','Năm'][index]}</button>)}</div><span>Kỳ: <b>{range.start.split('-').reverse().join('/')} — {range.end.split('-').reverse().join('/')}</b></span></div>
   {query.isError?<ToastNotice message={query.error.message} tone="error"/>:<div className="v16-banner"><b>DỮ LIỆU TRỰC TIẾP TỪ CÁC PHÂN HỆ</b><br/>{query.isFetching?'Đang đối chiếu chứng từ…':data?.completeness??'Chưa xác nhận dữ liệu'} · Cập nhật {data?.updated_at?new Date(data.updated_at).toLocaleTimeString('vi-VN'):'—'}</div>}
   <div className="v16-section"><div><h3>Các chỉ số điều hành trọng yếu</h3><p>Xếp theo trình tự doanh thu → giá vốn → lợi nhuận → chi phí → thuế → dòng tiền.</p></div><div className="v16-tools"><Link className="v16-btn" href="/app/reports">Báo cáo điều hành chi tiết →</Link><Link className="v16-btn" href="/app/targets"><Icon name="settings" size={15}/> Kế hoạch &amp; mục tiêu</Link></div></div>
-  <div className="v16-executive-grid">{metrics.map(metric=><article className={`v16-kpi v16-executive-kpi ${metric.tone}${metric.value==null?' unknown':''}`} key={metric.label}><div className="v16-executive-title"><span className={`v16-executive-icon ${metric.tone}`}><Icon name={metric.icon} size={19}/></span><small>{metric.label}</small></div><strong>{financeQuery.isPending||cashWorkspaceQuery.isPending?<span className="skeleton-value"/>:metric.asPercent?(metric.value==null?'—':`${formatNumber(metric.value)}%`):money(metric.value)??'Chưa đủ dữ liệu'}</strong>{metric.ratio!=null&&<span className="v16-executive-ratio">{formatNumber(metric.ratio,1)}%</span>}<p>{metric.note}</p>{metric.label.startsWith('4.')&&<PayrollAdvanceEvidence start={range.start} end={range.end} expected={payrollAdvance}/>}<Link href={metric.href}>Xem chi tiết →</Link></article>)}</div>
+  <div className="v16-executive-grid">{metrics.map(metric=><article className={`v16-kpi v16-executive-kpi ${metric.tone}${metric.value==null?' unknown':''}`} key={metric.label}><div className="v16-executive-title"><span className={`v16-executive-icon ${metric.tone}`}><Icon name={metric.icon} size={19}/></span><small>{metric.label}</small></div><strong>{financeQuery.isPending||cashWorkspaceQuery.isPending?<span className="skeleton-value"/>:metric.asPercent?(metric.value==null?'—':`${formatNumber(metric.value)}%`):money(metric.value)??'Chưa đủ dữ liệu'}</strong>{metric.ratio!=null&&<span className="v16-executive-ratio">{formatNumber(metric.ratio,1)}%</span>}<p>{metric.note}</p><Link href={metric.href}>Xem chi tiết →</Link></article>)}</div>
   <div className="v16-section"><div><h3>Cơ cấu chi phí &amp; ngưỡng kiểm soát</h3><p>Tỷ lệ Food cost dùng doanh thu món sau chiết khấu và định mức hiệu lực ngày bán; ngưỡng lấy từ Kế hoạch &amp; mục tiêu.</p></div></div>
   <div className="v16-ratio-grid">{ratios.map(item=>{const exceeded=item.value!=null&&item.target!=null&&item.value>item.target;return <article className={'v16-ratio'+(item.value==null?' unknown':exceeded?' bad':' good')} key={item.label}><div className="v16-ratio-top"><h4>{item.label}</h4><span className={'v16-flag'+(item.value==null?' unknown':exceeded?' bad':' good')}>{item.value==null?'Thiếu dữ liệu':item.target==null?'Chưa đặt ngưỡng':exceeded?'Vượt ngưỡng':'Đang trong ngưỡng'}</span></div><div className="v16-ratio-value"><strong>{showPercent(item.value)}</strong><small>{item.target==null?'Chưa đặt trần':`Trần ${showPercent(item.target)}`}</small></div><div className="v16-progress"><span style={{width:`${item.value==null?'0':Math.min(item.value,100)}%`}}/></div><p>{item.note}</p></article>;})}</div>
   <div className="v16-section"><div><h3>Sản xuất &amp; dòng tiền trong ngày</h3><p>Thu nợ cũ không được cộng vào doanh thu bán hàng trong ngày xem.</p></div></div>

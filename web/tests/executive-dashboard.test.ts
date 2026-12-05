@@ -103,3 +103,22 @@ test('KH-07/KH-08 strategy finance history returns twelve monthly summaries and 
   assert.equal(history.months.at(-1)?.end,'2026-12-05');
  }finally{await db.close();}
 });
+
+test('KH-04/KH-08 waste-support evidence follows the exact selected date range',async()=>{
+ const db=await database();try{
+  const unit=(await db.query<{id:string}>("insert into material_units(code,name,dimension) values('WASTE-UNIT','phần','count') returning id")).rows[0].id;
+  const product=(await db.query<{id:string}>("insert into products(code,name,sale_unit,published) values('WASTE-PRODUCT','Waste fixture product','phần',true) returning id")).rows[0].id;
+  const warehouse=(await db.query<{id:string}>("insert into warehouses(code,name,kind) values('WASTE-WH','Waste fixture warehouse','ingredient') returning id")).rows[0].id;
+  const recipe=(await db.query<{id:string}>("insert into recipes(code,name,kind) values('WASTE-RECIPE','Waste fixture recipe','product') returning id")).rows[0].id;
+  const version=(await db.query<{id:string}>("insert into recipe_versions(recipe_id,revision,effective_from,output_quantity,output_unit_id,status) values($1,1,'2026-11-01',1,$2,'published') returning id",[recipe,unit])).rows[0].id;
+  const priorBatch=(await db.query<{id:string}>("insert into production_batches(produced_on,warehouse_id,status) values('2026-11-17',$1,'posted') returning id",[warehouse])).rows[0].id;
+  const selectedBatch=(await db.query<{id:string}>("insert into production_batches(produced_on,warehouse_id,status) values('2026-11-19',$1,'posted') returning id",[warehouse])).rows[0].id;
+  const priorLine=(await db.query<{id:string}>("insert into production_batch_lines(batch_id,product_id,recipe_version_id,main_quantity,extra_quantity,rejected_quantity) values($1,$2,$3,1,0,0) returning id",[priorBatch,product,version])).rows[0].id;
+  const selectedLine=(await db.query<{id:string}>("insert into production_batch_lines(batch_id,product_id,recipe_version_id,main_quantity,extra_quantity,rejected_quantity) values($1,$2,$3,1,0,0) returning id",[selectedBatch,product,version])).rows[0].id;
+  await db.query("insert into production_waste(batch_line_id,quantity,reason) values($1,2,'outside selected period'),($2,5,'inside selected period')",[priorLine,selectedLine]);
+  const evidence=(await asUser(db,identities.admin,()=>db.query<{evidence:{start:string;end:string;available:{production:boolean};production_waste:{product:string;unit:string;quantity:string}[];store_destroyed:unknown[]}}>('select dashboard_waste_support_evidence_range($1,$2) evidence',['2026-11-18','2026-11-19']))).rows[0].evidence;
+  assert.equal(evidence.start,'2026-11-18');assert.equal(evidence.end,'2026-11-19');assert.equal(evidence.available.production,true);
+  assert.equal(evidence.production_waste.length,1);assert.equal(evidence.production_waste[0].product,'Waste fixture product');assert.equal(evidence.production_waste[0].unit,'phần');assert.equal(Number(evidence.production_waste[0].quantity),5);
+  assert.deepEqual(evidence.store_destroyed,[]);
+ }finally{await db.close();}
+});

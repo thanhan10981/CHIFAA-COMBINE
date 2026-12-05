@@ -5,14 +5,14 @@ import {formatNumber,formatVndCurrency} from '@/lib/format';
 import {browserSupabase} from '@/lib/supabase/browser';
 
 export type WasteSupportEvidence={
- date:string;month_start:string;available:{production:boolean;returns:boolean};
+ start:string;end:string;available:{production:boolean;returns:boolean};
  production_waste:{product_id:string;product:string;unit:string;quantity:string}[];
  store_destroyed:{store_id:string;store:string;product_id:string;product:string;unit:string;quantity:string;support_vnd:string}[];
 };
 
-export function useWasteSupportEvidence(userId:string,date:string){
- return useQuery({queryKey:[userId,'dashboard-waste-support-evidence',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{
-  const {data,error}=await browserSupabase().rpc('dashboard_waste_support_evidence',{p_date:date}).abortSignal(signal);
+export function useWasteSupportEvidence(userId:string,start:string,end:string){
+ return useQuery({queryKey:[userId,'dashboard-waste-support-evidence',start,end],enabled:!!start&&!!end,staleTime:30_000,queryFn:async({signal})=>{
+  const {data,error}=await browserSupabase().rpc('dashboard_waste_support_evidence_range',{p_start:start,p_end:end}).abortSignal(signal);
   if(error)throw new Error('Không tải được dẫn chứng hao hụt và hàng hủy.');
   return data as WasteSupportEvidence;
  }});
@@ -35,5 +35,5 @@ export function formatWasteSupportEvidence(evidence:WasteSupportEvidence|undefin
  const production=evidence?.available.production?quantitiesByUnit(evidence.production_waste):'Chưa đủ dữ liệu';
  const destroyed=evidence?.available.returns?quantitiesByUnit(evidence.store_destroyed):'Chưa đủ dữ liệu';
  const destroyedSupport=evidence?.available.returns?money(evidence.store_destroyed.reduce((total,row)=>total.plus(row.support_vnd),new Decimal(0)).toString()):'Chưa đủ dữ liệu';
- return `Hao hụt SX: ${production} · Hủy tại điểm bán: ${destroyed} · Hỗ trợ trên phiếu hủy: ${destroyedSupport} (đã cộng vào #9) · Chi phí recovery đã ghi Sổ quỹ: ${money(recordedExpense)} · Tổng #9 = Sổ quỹ + hỗ trợ phiếu hủy; chứng từ từ đầu tháng đến ngày chọn. Phiếu hỗ trợ chưa tự xác nhận đã chi nên chưa cộng vào tổng chi phí/lợi nhuận kế toán.`;
+ return `Hao hụt SX: ${production} · Hủy tại điểm bán: ${destroyed} · Hỗ trợ trên phiếu hủy: ${destroyedSupport} (đã cộng vào #9) · Chi phí recovery đã ghi Sổ quỹ: ${money(recordedExpense)} · Chứng từ trong kỳ ${evidence?.start??'—'} — ${evidence?.end??'—'}. Hỗ trợ trên phiếu chưa tự xác nhận đã chi.`;
 }
