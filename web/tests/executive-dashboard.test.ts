@@ -122,3 +122,28 @@ test('KH-04/KH-08 waste-support evidence follows the exact selected date range',
   assert.deepEqual(evidence.store_destroyed,[]);
  }finally{await db.close();}
 });
+
+test('KH-02/08 payroll_advance_evidence merges standalone advances with shift advances and masks cash details without cash:view',async()=>{
+ const db=await database();try{
+  const dept=(await db.query<{id:string}>("insert into departments(code,name) values('EVID-SX','Evidence dept') returning id")).rows[0].id;
+  const employee=(await db.query<{id:string}>("insert into employees(code,name,department_id) values('EVID-NV','Evidence employee',$1) returning id",[dept])).rows[0].id;
+  const account=(await db.query<{id:string}>("insert into bank_accounts(code,name,kind) values('EVID-CASH','Evidence cash','cash') returning id")).rows[0].id;
+  const advance=(await db.query<{id:string}>("insert into payroll_advances(employee_id,payroll_month,advanced_on,amount_vnd,account_id,note,status) values($1,'2026-12-01','2026-12-02',250000,$2,'Ứng lương giữa kỳ','posted') returning id",[employee,account])).rows[0].id;
+  await db.query("insert into cash_ledger(account_id,occurred_on,direction,amount_vnd,note,payroll_advance_id) values($1,'2026-12-02','out',250000,'Ứng lương · Evidence employee',$2)",[account,advance]);
+  const summary=(await asUser(db,identities.admin,()=>db.query<{summary:{costs:Record<string,string|null>}}>('select executive_finance_summary($1,$2) summary',['2026-12-01','2026-12-05']))).rows[0].summary;
+  assert.equal(summary.costs.advance_vnd,'250000');
+  assert.equal(summary.costs.staff_vnd,'250000');
+  const evidence=(await asUser(db,identities.admin,()=>db.query<{e:{total_vnd:string;cash_visible:boolean;rows:{source:string;base_vnd:string|null;remaining_vnd:string|null;advance_vnd:string;cash_ledger_id:string|null}[]}}>('select payroll_advance_evidence($1,$2) e',['2026-12-01','2026-12-05']))).rows[0].e;
+  assert.equal(evidence.total_vnd,'250000');
+  assert.equal(evidence.cash_visible,true);
+  assert.equal(evidence.rows[0].source,'payroll');
+  assert.equal(evidence.rows[0].base_vnd,null);
+  assert.equal(evidence.rows[0].remaining_vnd,null);
+  assert.equal(evidence.rows[0].advance_vnd,'250000');
+  assert.ok(evidence.rows[0].cash_ledger_id);
+  await db.query("insert into user_permissions(user_id,module,action,allowed) values($1,'payroll','view',true),($1,'attendance','view',true)",[identities.a]);
+  const masked=(await asUser(db,identities.a,()=>db.query<{e:{cash_visible:boolean;rows:{cash_ledger_id:string|null}[]}}>('select payroll_advance_evidence($1,$2) e',['2026-12-01','2026-12-05']))).rows[0].e;
+  assert.equal(masked.cash_visible,false);
+  assert.equal(masked.rows[0].cash_ledger_id,null);
+ }finally{await db.close();}
+});

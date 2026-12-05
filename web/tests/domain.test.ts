@@ -5,3 +5,15 @@ test('catalog validation preserves blank minimum, explicit zero and rejects iden
 test('department codes are entered freely, normalized for linked employee and pay selectors, and validated',()=>{assert.deepEqual(validateCatalog('departments',{code:'kho-01',name:'Kho vận'}),{code:'KHO-01',name:'Kho vận'});assert.throws(()=>validateCatalog('departments',{code:'MÃ KHO',name:'Kho vận'}));assert.throws(()=>validateCatalog('departments',{code:'THIS-CODE-IS-OVER-TWENTY',name:'Bộ phận'}));});
 test('editing numeric zero preserves its type and sends only changed fields, not a repeated verification',()=>{const row={code:'GAD',name:'Gạo',category:'ingredient',purchase_unit_id:null,usage_unit_id:null,minimum_quantity:0,price_status:'verified'};const values=catalogFormValues('materials',row);assert.equal(values.minimum_quantity,'0');assert.deepEqual(catalogChanges('materials',values,row),{});assert.deepEqual(catalogChanges('materials',{...values,name:'Gạo mới'},row),{name:'Gạo mới'});assert.deepEqual(catalogChanges('materials',{...values,minimum_quantity:''},row),{minimum_quantity:null});});
 test('build guard rejects service secrets in public environment without printing their values',()=>{assert.doesNotThrow(()=>assertPublicEnvironment({NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture'}));assert.throws(()=>assertPublicEnvironment({NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_secret_fixture'}));const token='fixture.'+Buffer.from(JSON.stringify({role:'service_role'})).toString('base64url')+'.fixture';assert.throws(()=>assertPublicEnvironment({NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:token}));assert.throws(()=>assertPublicEnvironment({NEXT_PUBLIC_DATABASE_PASSWORD:'fixture'}));});
+test('department hourly pay rates validate positive/zero integers, preserve blank as null, and diff cleanly',()=>{
+ assert.deepEqual(validateCatalog('departments',{code:'kho-02',name:'Kho lạnh',hourly_rate_vnd:'24000'}),{code:'KHO-02',name:'Kho lạnh',hourly_rate_vnd:'24000'});
+ assert.deepEqual(validateCatalog('departments',{code:'kho-02',name:'Kho lạnh',hourly_rate_vnd:''}),{code:'KHO-02',name:'Kho lạnh',hourly_rate_vnd:null});
+ assert.throws(()=>validateCatalog('departments',{code:'KHO-02',name:'Kho lạnh',hourly_rate_vnd:'-100'}));
+ assert.throws(()=>validateCatalog('departments',{code:'KHO-02',name:'Kho lạnh',hourly_rate_vnd:'24000.5'}));
+ const row={code:'KHO-02',name:'Kho lạnh',hourly_rate_vnd:24000};
+ const values=catalogFormValues('departments',row);
+ assert.equal(values.hourly_rate_vnd,'24000');
+ assert.deepEqual(catalogChanges('departments',values,row),{});
+ assert.deepEqual(catalogChanges('departments',{...values,hourly_rate_vnd:'26000'},row),{hourly_rate_vnd:'26000'});
+ assert.deepEqual(catalogChanges('departments',{...values,hourly_rate_vnd:''},row),{hourly_rate_vnd:null});
+});

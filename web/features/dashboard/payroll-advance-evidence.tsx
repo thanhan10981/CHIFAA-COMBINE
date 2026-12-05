@@ -7,10 +7,10 @@ import {ActionDialog} from '@/components/feedback';
 import {browserSupabase} from '@/lib/supabase/browser';
 import {formatVndCurrency} from '@/lib/format';
 
-type AdvanceEvidenceRow={date:string;employee_code:string;employee_name:string;department:string;base_vnd:string;allowance_vnd:string;advance_vnd:string;deduction_vnd:string;remaining_vnd:string;cash_ledger_id:string|null;cash_amount_vnd:string|null;cash_date:string|null;cash_direction:'in'|'out'|null;cash_effective:boolean|null;cash_account:string|null};
+type AdvanceEvidenceRow={source?:'shift'|'payroll';date:string;employee_code:string;employee_name:string;department:string;department_name?:string|null;base_vnd:string|null;allowance_vnd:string;advance_vnd:string;deduction_vnd:string;remaining_vnd:string|null;cash_ledger_id:string|null;cash_amount_vnd:string|null;cash_date:string|null;cash_direction:'in'|'out'|null;cash_effective:boolean|null;cash_account:string|null};
 type AdvanceEvidence={start:string;end:string;total_vnd:string;cash_visible:boolean;rows:AdvanceEvidenceRow[]};
 const money=(value:string|null|undefined)=>value==null?'—':`${formatVndCurrency(value)} đ`;
-const groupName=(value:string)=>value==='SX'?'Sản xuất':value==='VP'?'Văn phòng':'Bán hàng';
+const groupName=(value:string)=>value==='SX'?'Sản xuất':value==='VP'?'Văn phòng':value==='BH'?'Bán hàng':value||'—';
 
 export function PayrollAdvanceEvidence({start,end,expected}:{start:string;end:string;expected:string|null|undefined}){
  const [open,setOpen]=useState(false);
@@ -27,10 +27,10 @@ export function PayrollAdvanceEvidence({start,end,expected}:{start:string;end:st
    {query.isPending&&<p role="status">Đang tải chứng từ…</p>}
    {query.isError&&<p role="alert">{query.error.message}</p>}
    {query.data&&<>
-    <div className="payroll-evidence-summary"><b>Tổng từ ca chấm công: {money(query.data.total_vnd)}</b><span>{matches?'Khớp số đang hiển thị':'Chưa khớp số báo cáo — cần đối chiếu kỳ hoặc dữ liệu nguồn'}</span></div>
-    {!query.data.rows.length?<p>Không có khoản ứng lương trong kỳ này.</p>:<div className="table-wrap"><table><thead><tr><th>Ngày ca</th><th>Nhân viên</th><th>Bộ phận</th><th>Lương ca</th><th>Phụ cấp ca</th><th>Đã ứng</th><th>Còn phải trả theo ca</th><th>Dẫn chứng Sổ chi</th></tr></thead><tbody>{query.data.rows.map((row,index)=>{
+    <div className="payroll-evidence-summary"><b>Tổng từ chấm công &amp; ứng bảng lương: {money(query.data.total_vnd)}</b><span>{matches?'Khớp số đang hiển thị':'Chưa khớp số báo cáo — cần đối chiếu kỳ hoặc dữ liệu nguồn'}</span></div>
+    {!query.data.rows.length?<p>Không có khoản ứng lương trong kỳ này.</p>:<div className="table-wrap"><table><thead><tr><th>Ngày</th><th>Nhân viên</th><th>Bộ phận</th><th>Lương ca</th><th>Phụ cấp ca</th><th>Đã ứng</th><th>Còn phải trả theo ca</th><th>Dẫn chứng Sổ chi</th></tr></thead><tbody>{query.data.rows.map((row,index)=>{
      const cashMatches=row.cash_ledger_id!=null&&row.cash_direction==='out'&&row.cash_amount_vnd!=null&&new Decimal(row.cash_amount_vnd).eq(row.advance_vnd);
-     return <tr key={`${row.date}-${row.employee_code}-${index}`}><td>{row.date.split('-').reverse().join('/')}</td><td>{row.employee_name}<small>{row.employee_code}</small></td><td>{groupName(row.department)}</td><td>{money(row.base_vnd)}</td><td>{money(row.allowance_vnd)}</td><td>{money(row.advance_vnd)}</td><td>{money(row.remaining_vnd)}</td><td>{!query.data!.cash_visible?'Không có quyền xem Sổ chi':cashMatches?`Khớp · ${row.cash_account??'Tài khoản'} · ${row.cash_date?.split('-').reverse().join('/')} · Mã ${row.cash_ledger_id!.slice(0,8)}`:'Chưa thấy giao dịch chi liên kết'}</td></tr>;
+     return <tr key={`${row.source??'shift'}-${row.date}-${row.employee_code}-${index}`}><td>{row.date.split('-').reverse().join('/')}</td><td>{row.employee_name}<small>{row.employee_code}</small></td><td>{row.department_name??groupName(row.department)}</td><td>{row.base_vnd==null?'Ứng bảng lương':money(row.base_vnd)}</td><td>{money(row.allowance_vnd)}</td><td>{money(row.advance_vnd)}</td><td>{row.remaining_vnd==null?'Trừ ở bảng lương':money(row.remaining_vnd)}</td><td>{!query.data!.cash_visible?'Không có quyền xem Sổ chi':cashMatches?`Khớp · ${row.cash_account??'Tài khoản'} · ${row.cash_date?.split('-').reverse().join('/')} · Mã ${row.cash_ledger_id!.slice(0,8)}`:'Chưa thấy giao dịch chi liên kết'}</td></tr>;
     })}</tbody></table></div>}
     <p>Còn phải trả theo ca = lương ca + phụ cấp ca − khoản ứng − khoản trừ. Phụ cấp tháng được tính ở bảng lương kỳ, không phân bổ vào từng ca. Tiền ứng đã nằm trong chi phí nhân sự gộp; giao dịch chi chỉ là dẫn chứng dòng tiền, không cộng thêm vào tổng chi phí.</p>
    </>}

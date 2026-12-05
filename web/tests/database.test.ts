@@ -160,3 +160,30 @@ test('KH-01/KH-10 material archive keeps history, protects stock and replays saf
  await assert.rejects(()=>asUser(db,identities.admin,()=>db.query('select set_material_archived($1,1,true,$2)',[stocked.id,stockKey])),/MATERIAL_HAS_STOCK/);
  assert.equal((await db.query<{archived:boolean}>('select archived from materials where id=$1',[stocked.id])).rows[0].archived,false);
 });
+
+test('KH-02/10 department hourly pay rate fallback, personal override, and payroll view masking',async()=>{
+ const emp=randomUUID(),deptCode='BP-'+emp.slice(0,6).toUpperCase(),empCode='NV-'+emp.slice(0,6).toUpperCase();
+ await db.query("insert into user_permissions(user_id,module,action,allowed) values($1,'employees','create',true),($1,'employees','approve',true),($1,'employees','view',true),($1,'attendance','view',true)",[identities.a]);
+ try{
+  await assert.rejects(()=>asUser(db,identities.a,()=>db.query("select public.save_catalog('departments',null,null,$1::jsonb,$2)",[JSON.stringify({code:deptCode,name:'Bếp phụ',hourly_rate_vnd:'22000'}),randomUUID()])),/FORBIDDEN_PAYROLL/);
+  const dept=(await asUser(db,identities.admin,()=>db.query<{r:{id:string;hourly_rate_vnd:number}}>("select public.save_catalog('departments',null,null,$1::jsonb,$2) r",[JSON.stringify({code:deptCode,name:'Bếp phụ',hourly_rate_vnd:'22000'}),randomUUID()]))).rows[0].r;
+  assert.equal(dept.hourly_rate_vnd,22000);
+  await db.query("insert into employees(id,code,name,department_id) values($1,$2,'Dept rate employee',$3)",[emp,empCode,dept.id]);
+  const deptShift=(await asUser(db,identities.admin,()=>db.query<{r:{shift_id:string;hourly_rate_vnd:string}}>('select public.submit_entry($1,$2,$3::jsonb,null,$4) r',['attendance','2026-11-20',JSON.stringify({note:'Shift via department default rate',employee_id:emp,department:deptCode,starts_at:'2026-11-20T08:00:00+07:00',ends_at:'2026-11-20T12:00:00+07:00',break_minutes:'0',daily:'0',support:'0',advance:'0',deduction:'0'}),randomUUID()]))).rows[0].r;
+  assert.equal(deptShift.hourly_rate_vnd,'22000');
+  const maskedWs=(await asUser(db,identities.a,()=>db.query<{r:{rows:Record<string,unknown>[];options:{departments:{code:string;hourly_rate_vnd:string|null}[];pay_rates?:unknown}}}>("select public.entry_workspace('attendance','2026-11-20') r"))).rows[0].r;
+  assert.equal(maskedWs.options.pay_rates,undefined);
+  assert.equal(maskedWs.options.departments.find(d=>d.code===deptCode)?.hourly_rate_vnd,null);
+  assert.equal(maskedWs.rows.find(r=>r.code===empCode)?.hourly_rate_vnd,null);
+  assert.equal(maskedWs.rows.find(r=>r.code===empCode)?.base_vnd,null);
+  const adminWs=(await asUser(db,identities.admin,()=>db.query<{r:{rows:Record<string,unknown>[];options:{departments:{code:string;hourly_rate_vnd:string|null}[]}}}>("select public.entry_workspace('attendance','2026-11-20') r"))).rows[0].r;
+  assert.equal(adminWs.options.departments.find(d=>d.code===deptCode)?.hourly_rate_vnd,'22000');
+  assert.equal(adminWs.rows.find(r=>r.code===empCode)?.hourly_rate_vnd,'22000');
+  assert.equal(adminWs.rows.find(r=>r.code===empCode)?.base_vnd,'88000');
+  await asUser(db,identities.admin,()=>db.query('select public.save_commercial_terms($1,$2,$3,$4::jsonb,$5)',['pay',emp,1,JSON.stringify({date:'2026-11-21',evidence:'Personal override above dept rate',amount:'30000',department_id:dept.id}),randomUUID()]));
+  const personalShift=(await asUser(db,identities.admin,()=>db.query<{r:{shift_id:string;hourly_rate_vnd:string}}>('select public.submit_entry($1,$2,$3::jsonb,null,$4) r',['attendance','2026-11-21',JSON.stringify({note:'Shift via personal override',employee_id:emp,department:deptCode,starts_at:'2026-11-21T08:00:00+07:00',ends_at:'2026-11-21T12:00:00+07:00',break_minutes:'0',daily:'0',support:'0',advance:'0',deduction:'0'}),randomUUID()]))).rows[0].r;
+  assert.equal(personalShift.hourly_rate_vnd,'30000');
+ }finally{
+  await db.query("delete from user_permissions where user_id=$1 and module in('employees','attendance')",[identities.a]);
+ }
+});

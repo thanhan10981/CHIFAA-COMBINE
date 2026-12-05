@@ -9,7 +9,7 @@ import {buildEntryUpdate} from '../lib/deploy/entry-update';
 import {normalizeNumericInput} from '../lib/number-input';
 let db:PGlite;const employee=randomUUID(),store=randomUUID(),product=randomUUID(),account=randomUUID();
 type R=Record<string,unknown>;const submit=(action:string,date:string,input:R,previous:string|null=null,key=randomUUID(),user=identities.admin)=>asUser(db,user,async()=>(await db.query<{r:R}>('select public.submit_entry($1,$2,$3,$4,$5) r',[action,date,{note:'Synthetic evidence only',...input},previous,key])).rows[0].r);
-const workspace=(module:string,date='2026-11-18',user=identities.admin)=>asUser(db,user,async()=>(await db.query<{r:{rows:R[];options:Record<string,R[]>;payroll_version?:string;history:R[];sources:R[]}}>('select public.entry_workspace($1,$2) r',[module,date])).rows[0].r);
+const workspace=(module:string,date='2026-11-18',user=identities.admin)=>asUser(db,user,async()=>(await db.query<{r:{rows:R[];options:Record<string,R[]>;payroll_version?:string;advances?:R[];history:R[];sources:R[]}}>('select public.entry_workspace($1,$2) r',[module,date])).rows[0].r);
 before(async()=>{db=await database();await db.exec("insert into departments(code,name) values('SX','Synthetic production');");await db.query("insert into employees(id,code,name,department_id) select $1,'EN-NV','Synthetic staff',id from departments where code='SX'",[employee]);await db.query("insert into employee_pay_rates(employee_id,hourly_vnd,effective_from) values($1,15000,'2020-01-01')",[employee]);await db.query("insert into stores(id,code,name) values($1,'EN-ST','Synthetic store')",[store]);await db.query("insert into products(id,code,name,sale_unit) values($1,'EN-P','Synthetic meal','portion')",[product]);await db.query("insert into product_prices(product_id,price_vnd,effective_from,evidence) values($1,15000,'2020-01-01','Synthetic price evidence')",[product]);await db.query("insert into store_discount_policies(store_id,effective_from,common_rate,enabled,note,evidence) values($1,'2020-01-01',0.15,true,'Synthetic','Synthetic evidence') returning id",[store]).then(async x=>{await db.query('insert into store_discount_policy_items(policy_id,product_id,eligible) values($1,$2,true)',[(x.rows[0] as {id:string}).id,product]);});await db.query("insert into bank_accounts(id,code,name,kind) values($1,'EN-C','Synthetic cash','cash')",[account]);await submit('cash','2026-11-01',{account_id:account,category:'opening',amount:'0'});});
 after(async()=>{await db?.close();});
 test('KH-05 sale100/80/10/10 prices on server creates debt; receipt reduces debt and adds cash once',async()=>{
@@ -121,4 +121,50 @@ test('KH-10 attendance-only source and history never reveal wages or allowances'
  await db.query("insert into private.entry_source_rows(source_hash,source_key,module,payload) values('synthetic-private','employee:1','attendance',$1)",[{id:'SYN-PRIVATE',name:'Synthetic hidden wage',hourly:999999,allowance:888888,phone:'private-phone'}]);
  const response=await workspace('attendance','2026-11-17',identities.a);const json=JSON.stringify(response);assert.ok(!json.includes('999999')&&!json.includes('888888')&&!json.includes('private-phone'));assert.ok(response.history.every(h=>!('daily' in(h.input as R))));
  await db.query("delete from user_permissions where user_id=$1 and module='attendance'",[identities.a]);
+});
+
+
+test('KH-02/05/08/09 standalone payroll advances post cash expense, show early in staff cost without double-counting, deduct payroll payable, and reverse cleanly',async()=>{
+ const adv=await submit('payroll_advance','2026-12-03',{employee_id:employee,payroll_month:'2026-12-01',account_id:account,amount:'500000',note:'Ứng lương đầu tháng 12'});
+ const cashAfterCreate=await workspace('cash','2026-12-03');
+ assert.ok(cashAfterCreate.rows.some(r=>r.direction==='out'&&r.amount_vnd==='500000'&&String(r.note).includes('Ứng lương · Synthetic staff')));
+ let payroll=await workspace('payroll','2026-12-01');
+ const rowBeforeShift=payroll.rows.find(r=>r.employee_id===employee);
+ assert.equal(rowBeforeShift?.advance_vnd,'500000');
+ assert.equal(rowBeforeShift?.payable_vnd,'-500000');
+ assert.equal(payroll.advances?.length,1);
+
+ const earlyExec=(await asUser(db,identities.admin,()=>db.query<{s:{costs:Record<string,string|null>}}>("select executive_finance_summary('2026-12-01','2026-12-05') s"))).rows[0].s;
+ const earlyOps=(await asUser(db,identities.admin,()=>db.query<{s:{costs:Record<string,string|null>}}>("select dashboard_period_summary('2026-12-01','2026-12-05') s"))).rows[0].s;
+ assert.equal(earlyExec.costs.advance_vnd,'500000');
+ assert.equal(earlyExec.costs.staff_vnd,'500000');
+ assert.equal(earlyOps.costs.advance_vnd,'500000');
+ assert.equal(earlyOps.costs.staff_vnd,'500000');
+
+ // Record 8h shift (120.000 đ < 500.000 đ): staff_vnd remains max(120.000, 500.000) = 500.000 đ
+ await submit('attendance','2026-12-04',{employee_id:employee,department:'SX',starts_at:'2026-12-04T08:00:00+07:00',ends_at:'2026-12-04T16:00:00+07:00',break_minutes:'0',daily:'0',support:'0',advance:'0',deduction:'0'});
+ payroll=await workspace('payroll','2026-12-01');
+ assert.equal(payroll.rows.find(r=>r.employee_id===employee)?.payable_vnd,'-380000');
+ const afterShiftExec=(await asUser(db,identities.admin,()=>db.query<{s:{costs:Record<string,string|null>}}>("select executive_finance_summary('2026-12-01','2026-12-05') s"))).rows[0].s;
+ assert.equal(afterShiftExec.costs.staff_vnd,'500000');
+
+ // Revise advance down to 100.000 đ: cash-out updates to 100.000 đ, payable becomes 20.000 đ, staff cost updates to earned 120.000 đ
+ const edited=await submit('payroll_advance','2026-12-05',{employee_id:employee,payroll_month:'2026-12-01',account_id:account,amount:'100000',note:'Điều chỉnh mức ứng tháng 12'},String(adv.journal_id));
+ payroll=await workspace('payroll','2026-12-01');
+ assert.equal(payroll.rows.find(r=>r.employee_id===employee)?.advance_vnd,'100000');
+ assert.equal(payroll.rows.find(r=>r.employee_id===employee)?.payable_vnd,'20000');
+ const revisedExec=(await asUser(db,identities.admin,()=>db.query<{s:{costs:Record<string,string|null>}}>("select executive_finance_summary('2026-12-01','2026-12-05') s"))).rows[0].s;
+ const revisedOps=(await asUser(db,identities.admin,()=>db.query<{s:{costs:Record<string,string|null>}}>("select dashboard_period_summary('2026-12-01','2026-12-05') s"))).rows[0].s;
+ assert.equal(revisedExec.costs.advance_vnd,'100000');
+ assert.equal(revisedExec.costs.staff_vnd,'120000');
+ assert.equal(revisedOps.costs.advance_vnd,'100000');
+ assert.equal(revisedOps.costs.staff_vnd,'120000');
+
+ // Delete standalone advance reverses cash_ledger movement cleanly
+ await asUser(db,identities.admin,()=>db.query('select public.delete_entry($1,$2)',[edited.journal_id,randomUUID()]));
+ payroll=await workspace('payroll','2026-12-01');
+ assert.equal(payroll.rows.find(r=>r.employee_id===employee)?.advance_vnd,'0');
+ assert.equal(payroll.rows.find(r=>r.employee_id===employee)?.payable_vnd,'120000');
+ const remainingCashOut=(await db.query<{n:string}>("select coalesce(sum(amount_vnd),0)::text n from cash_ledger where payroll_advance_id is not null and effective and direction='out'")).rows[0].n;
+ assert.equal(remainingCashOut,'0');
 });
