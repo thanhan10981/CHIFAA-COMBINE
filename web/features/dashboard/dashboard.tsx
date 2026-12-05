@@ -9,6 +9,7 @@ import {browserSupabase} from '@/lib/supabase/browser';
 import {formatNumber,formatVndCurrency} from '@/lib/format';
 import {loadFoodCostReport} from './food-cost-report';
 import {PayrollAdvanceEvidence} from './payroll-advance-evidence';
+import {formatWasteSupportEvidence,useWasteSupportEvidence} from './waste-support-evidence';
 
 type Snapshot={
  date:string;net_revenue_vnd:string|null;revenue_yesterday_vnd:string|null;received_vnd:string|null;
@@ -41,6 +42,7 @@ export function Dashboard({userId}:{userId:string}) {
  }});
  const foodQuery=useQuery({queryKey:[userId,'food-cost-report',date,date],enabled:!!date,queryFn:({signal})=>loadFoodCostReport(date,date,signal),staleTime:30_000});
  const financeQuery=useQuery({queryKey:[userId,'executive-finance-period',range.start,range.end],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('executive_finance_summary',{p_start:range.start,p_end:range.end}).abortSignal(signal);if(error)throw new Error('Không tải được báo cáo kết quả kinh doanh theo kỳ.');return data as FinanceRange;}});
+ const wasteEvidenceQuery=useWasteSupportEvidence(userId,date);
  const cashWorkspaceQuery=useQuery({queryKey:[userId,'executive-cash-balances',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('entry_workspace',{p_module:'cash',p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được số dư theo tài khoản.');return data as CashWorkspace;}});
  const data=query.data;
  const food=foodQuery.data?.totals;
@@ -70,7 +72,7 @@ export function Dashboard({userId}:{userId:string}) {
   {label:'6. Chi phí văn phòng, quản lý · Admin Expenses',value:financeCosts?.office_vnd??null,ratio:financeRatio(financeCosts?.office_vnd??null),note:'Phiếu chi nhóm văn phòng',icon:'recipe',href:'/app/cash',tone:'blue'},
   {label:'7. Chi phí marketing · Marketing Expenses',value:financeCosts?.marketing_vnd??null,ratio:financeRatio(financeCosts?.marketing_vnd??null),note:'Phiếu chi nhóm marketing',icon:'chart',href:'/app/cash',tone:'orange'},
   {label:'8. Chi phí vận chuyển, giao hàng · Delivery Expenses',value:null,ratio:null,note:'Chưa có nhóm chi phí giao hàng riêng',icon:'delivery',href:'/app/cash',tone:'orange'},
-  {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:financeCosts?.recovery_vnd??null,ratio:financeRatio(financeCosts?.recovery_vnd??null),note:'Hỗ trợ thu hồi đã ghi nhận',icon:'return',href:'/app/cash',tone:'orange'},
+  {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:financeCosts?.recovery_vnd??null,ratio:financeRatio(financeCosts?.recovery_vnd??null),note:formatWasteSupportEvidence(wasteEvidenceQuery.data,financeCosts?.recovery_vnd),icon:'return',href:'/app/operations',tone:'orange'},
   {label:'10. Sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',value:financeCosts?.depreciation_vnd??null,ratio:financeRatio(financeCosts?.depreciation_vnd??null),note:'Khấu hao; sửa chữa/bảo trì chưa tách riêng',icon:'settings',href:'/app/cash',tone:'orange'},
   {label:'11. Lợi nhuận hoạt động · Operating Profit',value:operatingProfit,ratio:financeRatio(operatingProfit),note:'PBT + lãi vay + chi phí khác',icon:'chart',href:'/app/reports',tone:'green'},
   {label:'12. Chi phí lãi vay và tài chính · Financial Expenses',value:financeCosts?.interest_paid_vnd??null,ratio:financeRatio(financeCosts?.interest_paid_vnd??null),note:'Lãi vay đã ghi nhận; không gồm trả gốc',icon:'bank',href:'/app/loans',tone:'blue'},

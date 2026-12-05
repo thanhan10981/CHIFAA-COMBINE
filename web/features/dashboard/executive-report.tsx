@@ -7,6 +7,7 @@ import {browserSupabase} from '@/lib/supabase/browser';
 import {formatNumber,formatVndCurrency} from '@/lib/format';
 import {createExecutiveFinanceWorkbook,downloadExecutiveFinanceWorkbook} from './executive-finance-excel';
 import {PayrollAdvanceEvidence} from './payroll-advance-evidence';
+import {formatWasteSupportEvidence,useWasteSupportEvidence} from './waste-support-evidence';
 
 type Mode='day'|'week'|'month'|'quarter'|'year';
 type FinanceRange={start:string;end:string;sales_revenue_vnd:string|null;cost_total_vnd:string|null;revenue_after_costs_vnd:string|null;costs_complete:boolean;costs:Record<string,string|null>;updated_at:string};
@@ -23,6 +24,7 @@ export function ExecutiveReport({userId}:{userId:string}){
  const [date,setDate]=useState(today),[mode,setMode]=useState<Mode>('month'),[exporting,setExporting]=useState(false),[exportError,setExportError]=useState<string|null>(null);
  const range=rangeFor(date,mode);
  const query=useQuery({queryKey:[userId,'executive-report',range.start,range.end],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('executive_finance_summary',{p_start:range.start,p_end:range.end}).abortSignal(signal);if(error)throw new Error('Không tải được báo cáo theo kỳ. Kiểm tra migration báo cáo điều hành và quyền nguồn dữ liệu.');return data as FinanceRange;}});
+ const wasteEvidenceQuery=useWasteSupportEvidence(userId,date);
  const cashQuery=useQuery({queryKey:[userId,'executive-report-cash',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('entry_workspace',{p_module:'cash',p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được số dư Sổ quỹ.');return data as CashWorkspace;}});
  const report=query.data,revenue=report?.sales_revenue_vnd??null,costs=report?.costs;
  const pbt=report?.costs_complete?report.revenue_after_costs_vnd:null;
@@ -42,7 +44,7 @@ export function ExecutiveReport({userId}:{userId:string}){
   {label:'6. Chi phí văn phòng, quản lý · Admin Expenses',value:costs?.office_vnd??null,note:'Phiếu chi nhóm văn phòng'},
   {label:'7. Chi phí marketing · Marketing Expenses',value:costs?.marketing_vnd??null,note:'Phiếu chi nhóm marketing'},
   {label:'8. Chi phí vận chuyển, giao hàng · Delivery Expenses',value:null,note:'Chưa có nhóm chi phí giao hàng riêng'},
-  {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:costs?.recovery_vnd??null,note:'Hỗ trợ thu hồi; hao hụt/hủy chưa tách đủ nguồn'},
+  {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:costs?.recovery_vnd??null,note:formatWasteSupportEvidence(wasteEvidenceQuery.data,costs?.recovery_vnd)},
   {label:'10. Sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',value:costs?.depreciation_vnd??null,note:'Khấu hao đã ghi nhận; sửa chữa/bảo trì chưa tách riêng'},
   {label:'11. Lợi nhuận hoạt động · Operating Profit',value:operating,note:'PBT + lãi vay + chi phí khác đã ghi nhận'},
   {label:'12. Chi phí lãi vay và tài chính · Financial Expenses',value:costs?.interest_paid_vnd??null,note:'Lãi vay đã ghi nhận; không gồm trả gốc'},
