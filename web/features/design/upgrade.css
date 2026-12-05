@@ -1,0 +1,164 @@
+/* CHIFAA UI upgrade 2026-12-05.
+   Moves remaining screens off inline styles and aligns the legacy v14/v15 dashboards,
+   strategy dashboard and executive report with the polished design tokens in polish.css. */
+
+/* ---------- Shared helpers ---------- */
+.workspace .stack-gap,.portal .stack-gap{margin-top:24px}
+.workspace .badge-blue{background:#e8f1fb;color:#24588f}
+.workspace .badge-red{background:#fdecea;color:#a3322a}
+.workspace .button.is-danger{color:#a3322a;border-color:#efc5be;background:#fff}
+.workspace .button.is-danger:hover:not(:disabled){background:#fff4f2;border-color:#dfa197}
+.workspace .danger-callout{border:1px solid #f2d2cc;background:#fff7f5;border-radius:12px;padding:13px 16px;margin:0 0 16px;color:#7b3a30;font-size:13px;line-height:1.65}
+.workspace .danger-callout p{margin:0;color:inherit}
+.workspace .danger-callout p+p{margin-top:6px;color:#8f5a51;font-size:12px}
+
+/* ---------- Executive report (Báo cáo điều hành) ---------- */
+.workspace .executive-report .exec-filter>span{margin-left:auto;font-size:12px;color:#566b80}
+.workspace .executive-report .exec-filter>span b{color:#1f3a54;font-variant-numeric:tabular-nums}
+.workspace .executive-report .exec-table-wrap{overflow-x:auto;border-radius:16px;box-shadow:var(--shadow);border-color:var(--line)}
+.workspace .exec-table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
+.workspace .exec-table thead th{position:sticky;top:0;z-index:1;background:#1c334c;color:#fff;font-size:11px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;text-align:left;padding:13px 16px;white-space:nowrap}
+.workspace .exec-table thead th:first-child{border-top-left-radius:15px}
+.workspace .exec-table thead th:last-child{border-top-right-radius:15px}
+.workspace .exec-table th.num,.workspace .exec-table td.num{text-align:right;white-space:nowrap}
+.workspace .exec-table tbody td{padding:12px 16px;border-top:1px solid #edf1f5;vertical-align:top;color:#243449}
+.workspace .exec-table tbody tr:hover td{background:#f8fafc}
+.workspace .exec-label span{display:block;font-weight:600;color:#1f3a54;line-height:1.45}
+.workspace .exec-label small{display:block;margin-top:2px;font-size:11px;color:#8090a2;line-height:1.4}
+.workspace .exec-amount{font-weight:700;color:#1b3550}
+.workspace .exec-amount.is-negative{color:#b2382c}
+.workspace .exec-amount.is-missing,.workspace .exec-ratio.is-missing{font-weight:500;color:#a0acba;font-size:12px}
+.workspace .exec-ratio{color:#4c6278}
+.workspace .exec-note{font-size:12px;color:#687c8f;line-height:1.55;min-width:240px}
+.workspace .exec-table tr.is-sub .exec-label{padding-left:34px}
+.workspace .exec-table tr.is-sub .exec-label span{font-weight:500;color:#4c6278}
+.workspace .exec-table tr.is-key td{background:#eef5fa;border-top-color:#d5e4ef}
+.workspace .exec-table tr.is-key .exec-label span{font-weight:700}
+.workspace .exec-table tr.is-key:hover td{background:#e6f0f7}
+.workspace .exec-table tr.is-final td{background:#fff3e8;border-top:2px solid #e7a272}
+.workspace .exec-table tr.is-final:hover td{background:#ffeedf}
+.workspace .exec-table tr.is-final .exec-amount{color:#a6430f;font-size:14px}
+.workspace .exec-table tbody tr:last-child td:first-child{border-bottom-left-radius:15px}
+.workspace .exec-table tbody tr:last-child td:last-child{border-bottom-right-radius:15px}
+.workspace .executive-report .exec-cashgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.workspace .executive-report .exec-cashgrid .v16-kpi strong{font-variant-numeric:tabular-nums}
+.workspace .executive-report .exec-footnote{font-variant-numeric:tabular-nums}
+@media (max-width:720px){
+ .workspace .executive-report .exec-filter>span{margin-left:0;width:100%}
+ .workspace .executive-report .exec-table-wrap{overflow:visible;background:transparent;border:0;box-shadow:none}
+ .workspace .exec-table{min-width:0;display:block}
+ .workspace .exec-table thead{display:none}
+ .workspace .exec-table tbody{display:grid;gap:10px}
+ .workspace .exec-table tbody tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:13px 14px;border:1px solid var(--line);border-radius:13px;background:#fff}
+ .workspace .exec-table tbody td{display:block;padding:0;border:0;background:transparent!important;border-radius:0!important}
+ .workspace .exec-table .exec-label{grid-column:1/-1;padding-left:0!important}
+ .workspace .exec-table td.num{text-align:left}
+ .workspace .exec-table td.num::before{content:attr(data-label);display:block;font-size:10px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:#8495a7}
+ .workspace .exec-table .exec-ratio{text-align:right}
+ .workspace .exec-table .exec-note{grid-column:1/-1;min-width:0;padding-top:6px!important;border-top:1px dashed #e3e9ef!important}
+ .workspace .exec-table tr.is-key{background:#eef5fa;border-color:#d5e4ef}
+ .workspace .exec-table tr.is-final{background:#fff3e8;border-color:#e7a272}
+ .workspace .exec-table tr.is-sub{margin-left:14px}
+ .workspace .executive-report .exec-cashgrid{grid-template-columns:1fr}
+}
+@media print{
+ .workspace .executive-report .exec-filter,.workspace .executive-report .v16-hero .v16-btn{display:none!important}
+ .workspace .executive-report .v16-hero{background:none!important;color:#111!important;border:0!important;box-shadow:none!important;padding:0 0 8px!important}
+ .workspace .executive-report .v16-hero :is(h2,p),.workspace .executive-report .v16-eyebrow{color:#111!important}
+ .workspace .executive-report .exec-table-wrap{overflow:visible;box-shadow:none;border:0}
+ .workspace .exec-table{min-width:0;font-size:9pt}
+ .workspace .exec-table thead th{position:static;background:#e9eef3!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .workspace .exec-table tbody td{padding:5px 8px}
+ .workspace .exec-table tr{break-inside:avoid}
+}
+
+/* ---------- Operations dashboard (v14/v15 legacy) ---------- */
+.workspace .ops-dashboard{font-variant-numeric:tabular-nums}
+.workspace :is(.v15-bar,.v15-panel,.v15-stat,.v15-reportblock,.v14-box){border-color:var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.workspace .v15-kicker{font-weight:700;color:#c65317}
+.workspace :is(.v15-topline h2,.v15-topline h3){font-weight:700;letter-spacing:-.4px;color:#1f3a54}
+.workspace .v15-topline p,.workspace .v15-panelhead p{color:#617185}
+.workspace .v15-field{font-weight:600;color:#566b80}
+.workspace :is(.v15-field input,.v15-field select,.ops-dashboard select){min-height:40px;border-radius:10px;border-color:#d6e0ea;background:#fff;transition:border-color .15s,box-shadow .15s}
+.workspace :is(.v15-field input,.v15-field select,.ops-dashboard select):focus{border-color:#7aa6c4;box-shadow:0 0 0 3px #347fa81a}
+.workspace :is(.v15-ghost,.v15-chipbtn){min-height:40px;border-radius:10px;font-weight:600;transition:background .15s,border-color .15s,color .15s}
+.workspace .v15-ghost:hover:not(:disabled){background:#f8fafc}
+.workspace :is(.v15-chipbtn.active,.ops-dashboard .ops-tabs button.active,.v8-tabs button.active){background:#c65317;border-color:#c65317;color:#fff;box-shadow:0 3px 10px #c6531722}
+.workspace :is(.ops-dashboard .ops-tabs button,.v8-tabs button){min-height:40px;border-radius:10px;font-weight:600;transition:background .15s,border-color .15s,color .15s}
+.workspace :is(.ops-dashboard .ops-tabs button,.v8-tabs button):hover:not(.active){border-color:#e4a57b;color:#8a3d10}
+.workspace .v15-range{font-weight:600}
+.workspace .v15-note{border-radius:12px}
+.workspace .v15-stat{padding:16px 16px 14px}
+.workspace .v15-stat small{font-weight:600;color:#566b80}
+.workspace .v15-stat strong{font-weight:700;letter-spacing:-.5px;color:#1b3550}
+.workspace .v15-stat.orange{border-top-color:#c65317}
+.workspace .v15-panelhead{padding:16px 18px 14px}
+.workspace .v15-panelhead h3{font-weight:700}
+.workspace :is(.v15-comparetable,.v14-table) th{font-size:11px;font-weight:600;letter-spacing:.2px;color:#566b80;background:#f4f7fa}
+.workspace :is(.v15-comparetable,.v14-table) tbody tr:hover td{background:#f8fafc}
+.workspace .v15-comparetable tr.highlight:hover td{background:#fff3e6}
+.workspace .v15-money,.workspace .v14-alignnum{font-weight:700}
+.workspace .v15-dot.is-prev{background:#a6bbcb}
+.workspace .v15-dot.is-now{background:#e77d31}
+.workspace .v15-barnow{background:linear-gradient(180deg,#ef8c45,#d9681f)}
+.workspace .v15-quick small,.workspace .v15-quick em,.workspace .v15-pill,.workspace .ops-dashboard .foodcost-unit,.workspace .ops-dashboard .ops-production-unit{font-size:11px}
+.workspace .v15-quick>div{border-radius:12px}
+.workspace .v15-quick b{font-weight:700}
+.workspace .v14-section-head h3{font-weight:700}
+.workspace .ops-dashboard :is(.foodcost-scroll,.ops-production-detail-scroll){border-color:var(--line)}
+.workspace .ops-dashboard :is(.foodcost-table,.ops-production-detail-table) tbody tr:hover td{background:#fff3e8}
+
+/* ---------- Strategy dashboard ---------- */
+.workspace .strategy-live{font-variant-numeric:tabular-nums}
+.workspace .strategy-live-hero{background:linear-gradient(110deg,#1c334c,#285570);border:1px solid #2a4c64;box-shadow:0 8px 24px #17324a0a}
+.workspace .strategy-live-hero h1{font-weight:700;letter-spacing:-.6px}
+.workspace .strategy-live-hero>div>span{font-weight:700;color:#fcb56d}
+.workspace :is(.strategy-live-filters,.strategy-live-panel,.strategy-live-stat){border-color:var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.workspace .strategy-live-filters :is(small,label){font-weight:600;color:#566b80}
+.workspace .strategy-live-filters input{border-radius:10px;border-color:#d6e0ea}
+.workspace .strategy-live-modes button{min-height:34px;font-weight:600;transition:background .15s,color .15s}
+.workspace .strategy-live-modes button.active{background:#c65317;color:#fff;box-shadow:0 2px 8px #c6531726}
+.workspace .strategy-live-modes button:hover:not(.active){color:#8a3d10}
+.workspace .strategy-live-today{min-height:40px;font-weight:600}
+.workspace .strategy-live-stat{border-top-color:#4b83b6}
+.workspace .strategy-live-stat small{font-weight:600;color:#566b80}
+.workspace .strategy-live-stat strong{font-weight:700;letter-spacing:-.5px;color:#1b3550}
+.workspace .strategy-live-stat.orange{border-top-color:#c65317}
+.workspace .strategy-live-panel>header h2{font-weight:700}
+.workspace .strategy-live-bar small{font-size:10px}
+.workspace .strategy-live-costs>div{border-radius:12px}
+.workspace .strategy-live-costs em{font-size:11px}
+.workspace .strategy-live-scroll th{font-weight:600;color:#566b80}
+.workspace .strategy-live-scroll tbody tr:hover td{background:#f8fafc}
+.workspace :is(.strategy-live-source,.strategy-live-period,.strategy-live-note){border-radius:12px}
+
+/* ---------- Overview dashboard (v16) ---------- */
+.workspace :is(.v16-executive-kpi strong,.v16-ratio-value strong,.v16-indicator b){font-variant-numeric:tabular-nums}
+.workspace .v16-executive-title small{font-weight:700}
+.workspace .v16-executive-ratio{font-weight:700}
+.workspace :is(.v16-panel){border-color:var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.workspace .v16-tools .v16-btn{display:inline-flex;align-items:center;justify-content:center}
+
+/* ---------- Activity log ---------- */
+.workspace .activity-log-table td{vertical-align:middle}
+.workspace .activity-log-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:#4c6278}
+.workspace .activity-log-ref{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:#617185}
+.workspace .activity-log-status{margin:12px 20px;padding:11px 14px;border:1px solid #cfe6db;background:#f1faf5;color:#1d6a4b;border-radius:10px;font-size:13px}
+.workspace .activity-log-pager{justify-content:center;gap:14px;padding:14px 20px}
+.workspace .activity-log-pager span{font-size:13px;color:#566b80;font-variant-numeric:tabular-nums}
+
+/* ---------- Portal shop (cổng đặt hàng điểm bán) ---------- */
+.portal-product-cell{display:flex;align-items:center;gap:12px}
+.portal-product-image{object-fit:cover;border-radius:10px;border:1px solid #e3e9ef;flex:none}
+.portal-product-meta{display:block}
+
+/* ---------- Classes that were referenced but never styled ---------- */
+.workspace .entry-tools-heading{text-align:right;white-space:nowrap;width:1%}
+.workspace .inventory-import-preview-table{min-width:760px}
+.workspace .inventory-import-preview-table th:nth-child(4),.workspace .inventory-import-preview-table th:nth-child(5){text-align:right}
+.workspace .inventory-import-number{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.workspace .material-stock-transition-field{border:1px solid #f0d6bf;background:#fffaf4;border-radius:12px;padding:12px 14px}
+.workspace .material-stock-transition-field>strong{color:#8a3d10}
+.workspace .order-link-store{display:grid;gap:6px;font-size:12px;font-weight:600;color:#566b80}
+.workspace .pm-order-needs{display:grid;gap:12px}
+.workspace .pm-order-needs>h2{margin:0;font-size:17px;font-weight:700;color:#1f3a54}

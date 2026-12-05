@@ -6,11 +6,16 @@ set local lock_timeout='5s';
 do $$declare definition text;old_fragment text;new_fragment text;begin
  select pg_get_functiondef('public.executive_finance_summary(date,date)'::regprocedure) into definition;
 
- old_fragment='food_cost numeric; staff_cost numeric; interest_paid numeric;';
- new_fragment='food_cost numeric; staff_cost numeric; staff_advance numeric; monthly_staff numeric; interest_paid numeric;';
- if position(new_fragment in definition)=0 then
-  if position(old_fragment in definition)=0 then raise exception 'ADVANCE_REPORT_DECLARATION_MISMATCH';end if;
-  definition=replace(definition,old_fragment,new_fragment);
+ -- pg_get_functiondef may preserve different whitespace from migrations run
+ -- through the Supabase SQL editor. Add each variable by its own declaration.
+ if position('staff_advance numeric;' in definition)=0 then
+  definition=regexp_replace(definition,'staff_cost\s+numeric\s*;','staff_cost numeric; staff_advance numeric;');
+ end if;
+ if position('monthly_staff numeric;' in definition)=0 then
+  definition=regexp_replace(definition,'staff_advance\s+numeric\s*;','staff_advance numeric; monthly_staff numeric;');
+ end if;
+ if position('staff_advance numeric;' in definition)=0 or position('monthly_staff numeric;' in definition)=0 then
+  raise exception 'ADVANCE_REPORT_DECLARATION_MISMATCH';
  end if;
 
  old_fragment=$old$select count(*)::integer,count(p.shift_id)::integer,

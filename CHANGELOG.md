@@ -1,3 +1,7 @@
+## 2026-12-05
+
+- KH-07/KH-08/KH-10/KH-12: Fixed corrupted Vietnamese UI strings; restyled the executive P&L report (no inline styles, mobile cards, print); aligned the legacy operations, strategy and overview dashboards with the polish tokens; replaced the activity-log browser confirm with the app dialog; moved the order review styled-jsx block into `review-orders.css`; and styled previously undefined classes. Typecheck, lint and build passed; tests and browser UAT are pending.
+
 ## 2026-12-04
 
 - KH-08/KH-10: Replaced the `/app/reports` placeholder with the executive P&L report matching the requested layout, date/week/month/quarter/year selectors, period label, separate cash/bank balances, and formatted Excel export.
@@ -1401,3 +1405,4 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 - Ki?m tra: DB types, typecheck, lint, diff check v? ghi nh?n tr?c ti?p trong PGlite; test runner v? Next.js build tr?n Windows v??ng `spawn EPERM`, UAT/cloud/deploy c?n ch?.
 - KH-02/KH-06/KH-07/KH-08/KH-10: Hiển thị khoản ứng lương trong Tổng quan điều hành, Dashboard vận hành và Báo cáo điều hành dưới chi phí nhân sự, là phần đã trả trước và không cộng lặp. Migration `202612050149_payroll_advance_reporting.sql` đồng bộ nguồn/kỳ báo cáo.
 - KH-02/KH-07/KH-08/KH-10: Điều chỉnh chi phí nhân sự có phụ cấp tháng cho kỳ trọn tháng; kỳ lẻ có phụ cấp tháng báo thiếu dữ liệu, không chia giả định. Thêm nút xem dẫn chứng ca ứng và đối chiếu Sổ chi, hiển thị số còn lại sau ứng/trừ. Migration `202612050150_payroll_advance_evidence.sql`.
+- Theo ảnh Supabase: migration 150 chạy thành công; migration 149 dừng ở `ADVANCE_REPORT_DECLARATION_MISMATCH` trên database Production. Đã làm phần khai báo biến của 149 tolerant với khác biệt whitespace và xác nhận toàn chuỗi trên PGlite; chưa chạy lại SQL Production. Migration 148 chưa rõ trạng thái.
