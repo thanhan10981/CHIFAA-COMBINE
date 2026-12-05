@@ -22,7 +22,7 @@ test('target actuals compare return and destroyed rates separately by sale unit'
   const item=(await db.query<{id:string}>("insert into delivery_items(delivery_id,product_id,quantity) values($1,$2,100) returning id",[delivery,product])).rows[0].id;
   for(const [disposition,quantity] of [['returned',10],['destroyed',5]] as const){
    const support=(await db.query<{id:string}>("insert into order_return_supports(delivery_id,returned_on,reason,status,disposition) values($1,'2026-11-19','confirmed target fixture','posted',$2) returning id",[delivery,disposition])).rows[0].id;
-   await db.query("insert into order_return_support_lines(support_id,delivery_item_id,quantity,support_unit_price_vnd,support_amount_vnd) values($1,$2,$3,100,($3*100)::bigint)",[support,item,quantity]);
+   await db.query("insert into order_return_support_lines(support_id,delivery_item_id,quantity,support_unit_price_vnd,support_amount_vnd) values($1,$2,$3::numeric,100,($3::numeric*100)::bigint)",[support,item,quantity]);
   }
   const box=(await db.query<{id:string}>("insert into products(code,name,sale_unit,published) values('TGT-BOX','Target box','hộp',true) returning id")).rows[0].id;
   const boxDelivery=(await db.query<{id:string}>("insert into deliveries(store_id,delivery_date,status) values($1,'2026-11-19','posted') returning id",[store])).rows[0].id;
