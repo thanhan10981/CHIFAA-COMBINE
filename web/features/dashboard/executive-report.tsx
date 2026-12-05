@@ -7,7 +7,7 @@ import {browserSupabase} from '@/lib/supabase/browser';
 import {formatNumber,formatVndCurrency} from '@/lib/format';
 import {createExecutiveFinanceWorkbook,downloadExecutiveFinanceWorkbook} from './executive-finance-excel';
 import {PayrollAdvanceEvidence} from './payroll-advance-evidence';
-import {formatWasteSupportEvidence,useWasteSupportEvidence} from './waste-support-evidence';
+import {formatWasteSupportEvidence,useWasteSupportEvidence,wasteSupportTotal} from './waste-support-evidence';
 
 type Mode='day'|'week'|'month'|'quarter'|'year';
 type FinanceRange={start:string;end:string;sales_revenue_vnd:string|null;cost_total_vnd:string|null;revenue_after_costs_vnd:string|null;costs_complete:boolean;costs:Record<string,string|null>;updated_at:string};
@@ -44,7 +44,7 @@ export function ExecutiveReport({userId}:{userId:string}){
   {label:'6. Chi phí văn phòng, quản lý · Admin Expenses',value:costs?.office_vnd??null,note:'Phiếu chi nhóm văn phòng'},
   {label:'7. Chi phí marketing · Marketing Expenses',value:costs?.marketing_vnd??null,note:'Phiếu chi nhóm marketing'},
   {label:'8. Chi phí vận chuyển, giao hàng · Delivery Expenses',value:null,note:'Chưa có nhóm chi phí giao hàng riêng'},
-  {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:costs?.recovery_vnd??null,note:formatWasteSupportEvidence(wasteEvidenceQuery.data,costs?.recovery_vnd)},
+  {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:wasteSupportTotal(wasteEvidenceQuery.data,costs?.recovery_vnd??null),note:formatWasteSupportEvidence(wasteEvidenceQuery.data,costs?.recovery_vnd)},
   {label:'10. Sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',value:costs?.depreciation_vnd??null,note:'Khấu hao đã ghi nhận; sửa chữa/bảo trì chưa tách riêng'},
   {label:'11. Lợi nhuận hoạt động · Operating Profit',value:operating,note:'PBT + lãi vay + chi phí khác đã ghi nhận'},
   {label:'12. Chi phí lãi vay và tài chính · Financial Expenses',value:costs?.interest_paid_vnd??null,note:'Lãi vay đã ghi nhận; không gồm trả gốc'},

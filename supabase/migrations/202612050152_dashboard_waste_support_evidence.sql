@@ -28,12 +28,6 @@ begin
    'production',can_production and can_products,
    'returns',can_returns and can_products and can_stores
   ),
-  'store_support_vnd',case when can_returns and can_stores then coalesce((
-   select sum(l.support_amount_vnd)::text
-   from public.order_return_supports s
-   join public.order_return_support_lines l on l.support_id=s.id
-   where s.status='posted' and s.returned_on between month_start and p_date
-  ),'0') else null end,
   'production_waste',case when can_production and can_products then coalesce((
    select jsonb_agg(jsonb_build_object(
     'product_id',x.product_id,'product',x.product,'unit',x.unit,'quantity',x.quantity::text

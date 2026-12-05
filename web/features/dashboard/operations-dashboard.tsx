@@ -8,7 +8,7 @@ import {formatNumber,formatVndCurrency} from '@/lib/format';
 import {ToastNotice} from '@/components/feedback';
 import {loadFoodCostReport,type FoodCostProduct} from './food-cost-report';
 import {PayrollAdvanceEvidence} from './payroll-advance-evidence';
-import {formatWasteSupportEvidence,useWasteSupportEvidence} from './waste-support-evidence';
+import {formatWasteSupportEvidence,useWasteSupportEvidence,wasteSupportTotal} from './waste-support-evidence';
 
 type Day={date:string;net_revenue_vnd:string|null;revenue_yesterday_vnd:string|null;received_vnd:string|null;produced:string|null;production_hours:string|null;cash_balance_vnd:string|null;order_cash_bank_vnd:string|null;food_cost_vnd:string|null;production_labor_estimate_vnd:string|null;management_labor_estimate_vnd:string|null;staff_cost_estimate_vnd:string|null;interest_paid_vnd:string|null;office_expense_vnd:string|null;fixed_expense_vnd:string|null;marketing_expense_vnd:string|null;recovery_expense_vnd:string|null;other_expense_vnd:string|null;depreciation_vnd:string|null;revenue_target_daily_vnd:string|null;targets:Record<string,string>;target_names?:Record<string,string|null>;inventory_low_count:number|null;inventory_unknown_count:number|null;completeness:string};
 type CashWorkspace={options:{balances:{kind:'cash'|'bank';balance_vnd:string|null}[]}};
@@ -168,7 +168,7 @@ export function OperationsDashboard({userId}:{userId:string}){
      {label:'6. Chi phí văn phòng, quản lý · Admin Expenses',value:costs?.office_vnd??null,kind:'cost',source:'Phiếu chi nhóm văn phòng'},
      {label:'7. Chi phí marketing · Marketing Expenses',value:costs?.marketing_vnd??null,kind:'cost',source:'Phiếu chi nhóm marketing'},
      {label:'8. Chi phí vận chuyển, giao hàng · Delivery Expenses',value:null,kind:'cost',source:'Chưa có nhóm chi phí giao hàng riêng trong dữ liệu hiện tại'},
-     {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:costs?.recovery_vnd??null,kind:'cost',source:formatWasteSupportEvidence(wasteEvidenceQuery.data,costs?.recovery_vnd)},
+     {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:wasteSupportTotal(wasteEvidenceQuery.data,costs?.recovery_vnd??null),kind:'cost',source:formatWasteSupportEvidence(wasteEvidenceQuery.data,costs?.recovery_vnd)},
      {label:'10. Sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',value:costs?.depreciation_vnd??null,kind:'cost',source:'Khấu hao đã ghi nhận; sửa chữa/bảo trì chưa tách riêng'},
      {label:'11. Lợi nhuận hoạt động · Operating Profit',value:operating,kind:'subtotal',source:'Chưa đủ nguồn để tách chính xác khỏi khoản chi phí khác'},
      {label:'12. Chi phí lãi vay và tài chính · Financial Expenses',value:costs?.interest_paid_vnd??null,kind:'cost',source:'Lãi vay đã ghi nhận; không gồm trả gốc'},

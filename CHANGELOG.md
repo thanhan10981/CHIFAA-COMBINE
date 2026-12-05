@@ -1414,3 +1414,4 @@ Sửa lỗi SQLSTATE 42702 do bí danh truy vấn topping trùng biến trong `r
 
 - 2026-12-05: Thẻ #9 Tổng quan điều hành hiển thị riêng giá trị hỗ trợ trên chứng từ hàng hủy tại điểm bán, drill-down sang Dashboard vận hành; không cộng vào chi phí Sổ quỹ để tránh tính trùng. KH-01/KH-07/KH-08/KH-10.
 - 2026-12-05: Hoàn thiện #9 đủ hao hụt sản xuất, lượng hủy điểm bán và hỗ trợ theo phiếu; số lượng giữ theo đơn vị, chi phí đã ghi Sổ quỹ giữ riêng. Thêm RPC `dashboard_waste_support_evidence` migration 152. KH-01/KH-03/KH-04/KH-07/KH-08/KH-10.
+- 2026-12-05: Theo yêu cầu người dùng, #9 cộng giá trị `support_amount_vnd` của phiếu hủy posted vào số hiển thị cùng recovery đã ghi Sổ quỹ; không đưa phiếu chưa xác nhận chi vào tổng P&L. KH-04/KH-07/KH-08/KH-10.
