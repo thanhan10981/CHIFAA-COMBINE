@@ -1,5 +1,7 @@
 # 2026-12-07
 
+- KH-06/KH-08/KH-10: Đăng ký công thức tỷ lệ tháng cho hai custom target bảo trì/thiết bị và vay/lãi; hiện phép thế số thực tế, doanh thu thuần làm mẫu số, và không tính gốc vay. Custom target không có alias đã đăng ký vẫn báo thiếu công thức. Test 3/3, typecheck, lint, build, diff check đạt; chưa UAT/deploy.
+
 - KH-02/KH-08/KH-10: Thẻ chi phí nhân sự điều hướng tới Bảng lương theo tháng; thêm tổng hợp lương, phụ cấp, ứng, khấu trừ và số còn phải trả theo nhân viên. Kiểm tra typecheck, lint, test tổng hợp lương, build và diff check đạt. Chưa UAT ứng dụng thật.
 - KH-08/KH-10: Các thẻ nguồn mở trang đã lọc theo kỳ để xem chứng từ cấu thành; các thẻ phép tính mở popup có công thức, phép thay số thực tế, thành phần và liên kết nguồn. Test công thức đạt 2/2; typecheck, lint, build và `git diff --check` đạt. Chưa UAT tài khoản thật.
 

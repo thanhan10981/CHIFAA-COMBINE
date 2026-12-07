@@ -1,3 +1,8 @@
+# 2026-12-07 — Công thức cho hai mục tiêu tùy chỉnh trên Dashboard vận hành (KH-06/KH-08/KH-10)
+
+- Đăng ký alias mục tiêu “Bảo trì, tân trang, bổ sung trang thiết bị (%)” thành `(chi phí sửa chữa/bảo trì + khấu hao) ÷ doanh thu thuần × 100%`; “Vay nợ, lãi vay (%)” thành `(lãi vay đã trả + chi phí tài chính) ÷ doanh thu thuần × 100%`. Lũy kế tháng tới ngày xem; không tính tiền vay nhận về/trả gốc. Nguyên giá mua thiết bị mới không có trong công thức P&L này.
+- Dashboard hiện công thức thay số thực tế dưới dòng tỷ lệ, sửa giới hạn thành `≤ x%` và đánh giá đạt/vượt trần. Custom target khác vẫn giữ “chưa có công thức/mẫu số”; thêm công thức mới cần đăng ký alias, nguồn tử số/mẫu số, kỳ và phép so sánh ở `custom-target-formulas.ts` và `operations-dashboard.tsx`. Không đổi schema/SQL.
+- Bằng chứng: test công thức mục tiêu 3/3, typecheck, lint, production build và `git diff --check` đạt. Chưa UAT tài khoản thật; chưa áp SQL hay deploy.
 # 2026-12-07 — Chi tiết thẻ chi phí nhân sự sang Bảng lương theo tháng (KH-02/KH-08/KH-10)
 
 - Thẻ #4 `Chi phí nhân sự` trên Tổng quan điều hành mở `/app/payroll` và giữ ngày chọn để vào đúng tháng lương.

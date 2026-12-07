@@ -299,6 +299,7 @@
 .workspace .exec-formula-content td a{color:#24689a;font-size:12px;font-weight:700;white-space:nowrap}
 .workspace .exec-formula-content tfoot th{background:#f2f6fa;color:#173c5c}
 .workspace .exec-formula-footnote{margin-top:14px!important}
+.workspace .ops-target-formula{display:block;max-width:440px;margin-top:3px;color:#6d8094;font-size:11px;line-height:1.35;font-variant-numeric:tabular-nums}
 .workspace .v16-executive-title small{font-weight:700}
 .workspace .v16-executive-ratio{font-weight:700}
 .workspace :is(.v16-panel){border-color:var(--line);border-radius:16px;box-shadow:var(--shadow)}
