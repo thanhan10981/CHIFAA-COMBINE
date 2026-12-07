@@ -1,5 +1,6 @@
 # 2026-12-07
 
+- KH-06/KH-08/KH-10: Form thêm mục tiêu tùy chỉnh hỗ trợ tự khai báo `(A ± B) ÷ C × hệ số`; gợi ý công thức cho bảo trì và vay/lãi; lưu cấu hình allowlist trong PostgreSQL + nhật ký, Dashboard tính theo số lũy kế tháng và hiện phép thay số thực tế. Migration 159 chỉ thêm cột/RPC, chưa áp cloud. Formula/RPC tests 3/3, typecheck, lint, build và diff check đạt; chưa UAT/deploy.
 - KH-06/KH-08/KH-10: Đăng ký công thức tỷ lệ tháng cho hai custom target bảo trì/thiết bị và vay/lãi; hiện phép thế số thực tế, doanh thu thuần làm mẫu số, và không tính gốc vay. Custom target không có alias đã đăng ký vẫn báo thiếu công thức. Test 3/3, typecheck, lint, build, diff check đạt; chưa UAT/deploy.
 
 - KH-02/KH-08/KH-10: Thẻ chi phí nhân sự điều hướng tới Bảng lương theo tháng; thêm tổng hợp lương, phụ cấp, ứng, khấu trừ và số còn phải trả theo nhân viên. Kiểm tra typecheck, lint, test tổng hợp lương, build và diff check đạt. Chưa UAT ứng dụng thật.

@@ -101,6 +101,15 @@ test('KH-06 custom named target saves values above 100, revisions keep history a
  assert.equal((await workspace('targets','2026-12-01')).rows.find(row=>row.metric==='custom:Chi phí tiện ích')?.value,'290.000000');
  const key=randomUUID();const once=await save('Chi phí khác','12.5',null,key);const replay=await save('Chi phí khác','12.5',null,key);assert.deepEqual(replay,once);
 });
+test('KH-06 custom target formula is allowlisted, audited and returned to the Dashboard',async()=>{
+ const formula={version:1,source_a:'maintenance_vnd',operator:'add',source_b:'depreciation_vnd',denominator:'sales_revenue_vnd',multiplier:'100'};
+ const save=(p_formula:unknown)=>asUser(db,identities.admin,async()=>(await db.query<{r:R}>("select public.save_custom_target('2026-12-01','Tỷ lệ thiết bị','3','Custom formula',$1,$2,$3) r",[null,randomUUID(),p_formula])).rows[0].r);
+ const result=await save(formula);assert.ok(result.journal_id);
+ const stored=await asUser(db,identities.admin,()=>db.query<{formulas:Record<string,unknown>}>("select public.operations_target_formulas('2026-12-07') formulas"));
+ assert.deepEqual(stored.rows[0].formulas['custom:Tỷ lệ thiết bị'],formula);
+ const journal=await db.query<{formula:unknown}>("select input->'formula_config' formula from entry_journal where id=$1",[result.journal_id]);assert.deepEqual(journal.rows[0].formula,formula);
+ await assert.rejects(save({...formula,source_a:'unapproved_sql'}),/INVALID_TARGET_FORMULA/);
+});
 test('Vietnamese numeric input strips thousands separators and preserves decimal values',()=>{
  assert.equal(normalizeNumericInput('10.000.000'),'10000000');
  assert.equal(normalizeNumericInput('32,2'),'32.2');

@@ -1,3 +1,11 @@
+# 2026-12-07 — Tự khai báo công thức cho mục tiêu tùy chỉnh (KH-06/KH-08/KH-10)
+
+- Form Kế hoạch & mục tiêu cho phép tạo công thức tỷ lệ `(A ± B) ÷ C × hệ số`; A/B/C lấy từ danh sách nguồn tài chính được kiểm soát, kỳ hiện hỗ trợ lũy kế tháng. Nhập tên có thể gợi ý cấu hình cho mục tiêu bảo trì/thiết bị và vay/lãi; người dùng chọn/điều chỉnh nguồn và hệ số trước khi lưu.
+- Lưu cấu hình ở `targets.formula_config`, ghi vào `entry_journal` qua RPC có kiểm quyền, version conflict, idempotency; `operations_target_formulas` chỉ trả cấu hình cho người có quyền dashboard + targets. Dashboard tự tính Decimal, hiện phép thế số, giữ N/A khi thiếu mẫu số/nguồn và so với trần phần trăm. SQL chỉ chấp nhận source keys allowlist; không nhận biểu thức SQL/tên cột tự do.
+- Migration mới `supabase/migrations/202612070159_custom_target_formulas.sql`; chưa áp lên Supabase cloud, chưa deploy hoặc UAT.
+- Kiểm tra: typecheck, lint, production build và `git diff --check` đạt; ba test chọn lọc về công thức/hệ số/RPC persistence/allowlist đạt 3/3. Toàn suite `connected-entry.test.ts` còn 2 lỗi có sẵn ngoài phạm vi (manual receivable note thiếu expected rejection; payroll test bị `PAYROLL_MONTH_POSTED`).
+- Giới hạn còn lại: công thức tự tạo hiện là tỷ lệ có dạng `(A ± B) ÷ C × hệ số`; chưa hỗ trợ số học tổng quát, nhiều toán tử hoặc kỳ khác tháng.
+
 # 2026-12-07 — Công thức cho hai mục tiêu tùy chỉnh trên Dashboard vận hành (KH-06/KH-08/KH-10)
 
 - Đăng ký alias mục tiêu “Bảo trì, tân trang, bổ sung trang thiết bị (%)” thành `(chi phí sửa chữa/bảo trì + khấu hao) ÷ doanh thu thuần × 100%`; “Vay nợ, lãi vay (%)” thành `(lãi vay đã trả + chi phí tài chính) ÷ doanh thu thuần × 100%`. Lũy kế tháng tới ngày xem; không tính tiền vay nhận về/trả gốc. Nguyên giá mua thiết bị mới không có trong công thức P&L này.

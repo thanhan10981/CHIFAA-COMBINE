@@ -11,7 +11,7 @@ import {Icon} from '@/components/icons';
 import {loadFoodCostReport,type FoodCostProduct} from './food-cost-report';
 import {PayrollAdvanceEvidence} from './payroll-advance-evidence';
 import {formatWasteSupportEvidence,useWasteSupportEvidence,wasteSupportTotal} from './waste-support-evidence';
-import {calculateTargetRate,resolveCustomTargetFormula} from './custom-target-formulas';
+import {calculateTargetRate,evaluateTargetFormula,resolveCustomTargetFormula,type TargetFormulaConfig} from './custom-target-formulas';
 
 type Day={date:string;net_revenue_vnd:string|null;revenue_yesterday_vnd:string|null;received_vnd:string|null;produced:string|null;production_hours:string|null;cash_balance_vnd:string|null;order_cash_bank_vnd:string|null;food_cost_vnd:string|null;production_labor_estimate_vnd:string|null;management_labor_estimate_vnd:string|null;staff_cost_estimate_vnd:string|null;interest_paid_vnd:string|null;office_expense_vnd:string|null;fixed_expense_vnd:string|null;marketing_expense_vnd:string|null;recovery_expense_vnd:string|null;other_expense_vnd:string|null;depreciation_vnd:string|null;revenue_target_daily_vnd:string|null;targets:Record<string,string>;target_names?:Record<string,string|null>;inventory_low_count:number|null;inventory_unknown_count:number|null;completeness:string};
 type CashWorkspace={options:{balances:{kind:'cash'|'bank';balance_vnd:string|null}[]}};
@@ -47,6 +47,7 @@ export function OperationsDashboard({userId}:{userId:string}){
  const range=useMemo(()=>period(date,mode),[date,mode]);const length=Math.round((Date.parse(`${range.end}T00:00:00Z`)-Date.parse(`${range.start}T00:00:00Z`))/86400000)+1;const previous={start:shift(range.start,-length),end:shift(range.end,-length)};
  const monthStart=date.slice(0,7)+'-01';
  const query=useQuery({queryKey:[userId,'dashboard-period',range.start,range.end,previous.start,monthStart,date],queryFn:async({signal})=>{const selectedWeek=period(date,'week'),selectedWeekPrev={start:shift(selectedWeek.start,-7),end:shift(selectedWeek.end,-7)};const [current,prior,weekData,weekPrevious,monthToDate]=await Promise.all([loadRange(range.start,range.end,signal),loadRange(previous.start,previous.end,signal),loadRange(selectedWeek.start,selectedWeek.end,signal),loadRange(selectedWeekPrev.start,selectedWeekPrev.end,signal),loadRange(monthStart,date,signal)]);return {current,prior,weekData,weekPrevious,monthToDate};},enabled:!!date,staleTime:30_000});
+ const targetFormulaQuery=useQuery({queryKey:[userId,'operations-target-formulas',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('operations_target_formulas',{p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được công thức mục tiêu tùy chỉnh.');return (data??{}) as Record<string,TargetFormulaConfig>;}});
  const financePeriodQuery=useQuery({queryKey:[userId,'executive-finance-period',range.start,range.end],enabled:(tab===3||tab===5)&&!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('executive_finance_summary',{p_start:range.start,p_end:range.end}).abortSignal(signal);if(error)throw new Error('Không tải được chi phí theo kỳ. Kiểm tra quyền Dashboard và Báo cáo điều hành.');return data as FinancePeriod;}});
  const current=query.data?.current.days??[],currentTotal=query.data?.current.sales_revenue_vnd??null,priorTotal=query.data?.prior.sales_revenue_vnd??null,afterCosts=query.data?.current.revenue_after_costs_vnd??null,received=sum(current,'received_vnd'),produced=sum(current,'produced'),hours=sum(current,'production_hours'),labor=sum(current,'production_labor_estimate_vnd'),target=sum(current,'revenue_target_daily_vnd');
  const costDisplay=(value:string|null)=>query.data?.current.costs_complete?money(value):'Chưa đủ dữ liệu';
@@ -231,12 +232,17 @@ export function OperationsDashboard({userId}:{userId:string}){
    ...targetRows.map(({metric,label,values})=>{
     const target=values.at(-1)??null;
      const customFormula=resolveCustomTargetFormula(metric,label);
+     const savedFormula=targetFormulaQuery.data?.[metric];
      let formulaText:string|undefined;
     const unitRates=['cancel','returnRate'].includes(metric)?(targetActuals?.by_unit??[]).filter(row=>(metric==='cancel'?row.cancellation_rate_percent:row.return_rate_percent)!=null):[];
     const rateRows=metric==='defect'?[...new Set(defectRows.map(row=>row.unit))].map(unitName=>{const rows=defectRows.filter(row=>row.unit===unitName);const numerator=rows.reduce((total,row)=>total.plus(row.defects_month!),new Decimal(0));const denominator=rows.reduce((total,row)=>total.plus(row.produced_month!),new Decimal(0));return denominator.gt(0)?{unit:unitName,rate:numerator.div(denominator).mul(100).toString()}:null;}).filter((row):row is NonNullable<typeof row>=>row!=null):unitRates.map(row=>({unit:row.unit,rate:metric==='cancel'?row.cancellation_rate_percent!:row.return_rate_percent!}));
     let actual:string|null=null,missing='Chưa có nguồn đối chiếu';
     let unit:'percent'|'money'='percent';
-    if(metric==='foodCost')actual=foodRate==null?null:String(foodRate);
+     if(savedFormula){
+      const formulaSources:Record<string,string|null>={sales_revenue_vnd:monthRevenue,food_vnd:monthCost('food_vnd'),staff_vnd:monthCost('staff_vnd'),interest_paid_vnd:monthCost('interest_paid_vnd'),office_vnd:monthCost('office_vnd'),fixed_vnd:monthCost('fixed_vnd'),marketing_vnd:monthCost('marketing_vnd'),delivery_vnd:monthCost('delivery_vnd'),recovery_vnd:monthCost('recovery_vnd'),maintenance_vnd:monthCost('maintenance_vnd'),financial_vnd:monthCost('financial_vnd'),other_vnd:monthCost('other_vnd'),depreciation_vnd:monthCost('depreciation_vnd')};
+      const computed=evaluateTargetFormula(savedFormula,formulaSources);actual=computed.value;formulaText=computed.formulaText;missing=targetFormulaQuery.isError?'Không tải được cấu hình công thức':'Chưa đủ dữ liệu nguồn hoặc doanh thu lũy kế tháng';
+     }
+    else if(metric==='foodCost')actual=foodRate==null?null:String(foodRate);
     else if(metric==='productionLabor')actual=laborRate==null?null:String(laborRate);
     else if(metric==='managementLabor'){
      actual=managementLaborRate==null?null:String(managementLaborRate);
@@ -275,12 +281,12 @@ export function OperationsDashboard({userId}:{userId:string}){
      }else if(metric==='custom'||metric.startsWith('custom:'))missing='Mục tiêu tùy chỉnh chưa có công thức/mẫu số';
     else if(metric==='fixedRate'||metric==='marketingRate'||metric==='depreciationRate')missing='Chưa đủ dữ liệu chi phí và doanh thu lũy kế tháng';
      if(metric==='revenue'||metric==='fixedBudget'||metric==='profit')unit='money';
-     const formulaMetric=customFormula??metric;
-     const percentageMetrics=['foodCost','productionLabor','managementLabor','fixedRate','depreciationRate','marketingRate','defect','cancel','returnRate','maintenanceAndDepreciationRate','loanInterestRate'];
-     const maximumMetric=['foodCost','productionLabor','managementLabor','fixedRate','depreciationRate','marketingRate','defect','cancel','returnRate','maintenanceAndDepreciationRate','loanInterestRate','fixedBudget'];
+     const formulaMetric=savedFormula?'savedCustomFormula':customFormula??metric;
+     const percentageMetrics=['foodCost','productionLabor','managementLabor','fixedRate','depreciationRate','marketingRate','defect','cancel','returnRate','maintenanceAndDepreciationRate','loanInterestRate','savedCustomFormula'];
+     const maximumMetric=['foodCost','productionLabor','managementLabor','fixedRate','depreciationRate','marketingRate','defect','cancel','returnRate','maintenanceAndDepreciationRate','loanInterestRate','savedCustomFormula','fixedBudget'];
      const displayLimit=(value:string)=>percentageMetrics.includes(formulaMetric)?`${maximumMetric.includes(formulaMetric)?'≤ ':''}${formatNumber(value,1)}%`:metric==='minCash'?`≥ ${money(value)}`:['revenue','fixedBudget','profit'].includes(metric)?money(value):formatNumber(value);
     const limit=values.map(displayLimit).join(' → ');
-     const monthMetrics=['revenue','fixedBudget','profit','fixedRate','marketingRate','depreciationRate','defect','cancel','returnRate','maintenanceAndDepreciationRate','loanInterestRate'];
+     const monthMetrics=['revenue','fixedBudget','profit','fixedRate','marketingRate','depreciationRate','defect','cancel','returnRate','maintenanceAndDepreciationRate','loanInterestRate','savedCustomFormula'];
     const byUnitValue=rateRows.map(row=>`${row.unit}: ${formatNumber(row.rate,1)}%`).join(' · ');
      const value=actual==null?(byUnitValue||`Chưa có dữ liệu · ${missing}`):unit==='money'?`${money(actual)}${['revenue','fixedBudget','profit'].includes(metric)?' · lũy kế tháng':''}`:`${formatNumber(actual,1)}%${monthMetrics.includes(formulaMetric)?' · lũy kế tháng':''}`;
     let status=actual==null?`Thiếu dữ liệu · ${missing}`:target==null?'Chưa đặt ngưỡng':'Chưa có quy tắc đối chiếu';
@@ -298,6 +304,6 @@ export function OperationsDashboard({userId}:{userId:string}){
    }),
     {name:'Vật tư dưới tối thiểu',value:low==null?'Chưa đủ dữ liệu':formatNumber(low),limit:'0 mặt hàng',status:low==null?'Thiếu dữ liệu':low===0?'Đạt':'Có vật tư dưới tối thiểu',formulaText:undefined}
   ].map(({name,value,limit,status,formulaText})=>{const tone=status.startsWith('Đạt')||status==='Trong ngân sách'?'good':status.startsWith('Vượt')||status==='Có vật tư dưới tối thiểu'?'bad':status.startsWith('Chưa đạt')?'warn':'muted';return <tr key={name}><td><b>{name}</b></td><td>{value}{formulaText&&<small className="ops-target-formula">{formulaText}</small>}</td><td>{limit}</td><td><span className={`ops-status-pill ${tone}`}>{status}</span></td></tr>;})}</tbody></table>{targetRows.length===0&&<p className="v15-mini">Chưa có mục tiêu hiệu lực trong kỳ đang xem.</p>}</div></section>
-  <div className="v15-note">Đối chiếu dùng dữ liệu PostgreSQL đã ghi: Food cost định mức ÷ doanh thu thuần sau chiết khấu; chi phí SX/VP, cố định, marketing, khấu hao ÷ doanh thu thuần; lỗi SX ÷ sản lượng; hủy/thu hồi ÷ lượng giao đã chốt (cùng đơn vị). Các mục tiêu tiền tháng so với số lũy kế tháng; số dư tối thiểu so với số dư cuối ngày đã xác nhận. Trạng thái tỷ lệ và ngân sách là “Đạt” khi không vượt trần; doanh thu/lợi nhuận là “Đạt mục tiêu” khi bằng hoặc vượt mức cài. Thiếu mẫu số, quyền hoặc nguồn thì hiện lý do thay vì 0. Mục tiêu tùy chỉnh “Bảo trì, tân trang, bổ sung trang thiết bị” = (chi phí sửa chữa/bảo trì + khấu hao) ÷ doanh thu thuần; “Vay nợ, lãi vay” = (lãi vay đã trả + chi phí tài chính) ÷ doanh thu thuần, lũy kế tháng. Không tính tiền vay nhận về hoặc trả gốc; nguyên giá mua mới thiết bị không có trong công thức P&L này. Tên mục tiêu tùy chỉnh khác cần đăng ký công thức trước khi tự đối chiếu.</div>
+  <div className="v15-note">Đối chiếu dùng dữ liệu PostgreSQL đã ghi: Food cost định mức ÷ doanh thu thuần sau chiết khấu; chi phí SX/VP, cố định, marketing, khấu hao ÷ doanh thu thuần; lỗi SX ÷ sản lượng; hủy/thu hồi ÷ lượng giao đã chốt (cùng đơn vị). Các mục tiêu tiền tháng so với số lũy kế tháng; số dư tối thiểu so với số dư cuối ngày đã xác nhận. Trạng thái tỷ lệ và ngân sách là “Đạt” khi không vượt trần; doanh thu/lợi nhuận là “Đạt mục tiêu” khi bằng hoặc vượt mức cài. Thiếu mẫu số, quyền hoặc nguồn thì hiện lý do thay vì 0. Mục tiêu tùy chỉnh “Bảo trì, tân trang, bổ sung trang thiết bị” = (chi phí sửa chữa/bảo trì + khấu hao) ÷ doanh thu thuần; “Vay nợ, lãi vay” = (lãi vay đã trả + chi phí tài chính) ÷ doanh thu thuần, lũy kế tháng. Không tính tiền vay nhận về hoặc trả gốc; nguyên giá mua mới thiết bị không có trong công thức P&L này. Mục tiêu tùy chỉnh có thể khai báo công thức ngay lúc thêm: (A ± B) ÷ C × hệ số, lấy nguồn lũy kế tháng từ sổ/báo cáo.</div>
  </section>;
 }

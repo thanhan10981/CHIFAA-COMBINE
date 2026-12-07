@@ -50,3 +50,6 @@
 .cash-group-summary-total{font-size:14px;color:#b24710}
 .cash-group-badge{display:inline-block;padding:3px 9px;border-radius:999px;background:#eef3f8;color:#324c64;font-size:12px;font-weight:600;white-space:nowrap}
 .entry-data tfoot th{background:#f2f6fa;color:#233d54;font-weight:700}
+.entry-target-formula-preview{grid-column:1/-1;display:grid;gap:5px;margin-top:2px;padding:12px 14px;border:1px solid #dce7f0;border-radius:10px;background:#f7fafc;color:#34516b;font-size:12px;line-height:1.5}
+.entry-target-formula-preview b{color:#173b5c}
+.entry-target-formula-preview small{color:#71869a;font-size:11px}
