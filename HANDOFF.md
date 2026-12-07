@@ -5,6 +5,7 @@
 - Migration mới `supabase/migrations/202612070159_custom_target_formulas.sql`; chưa áp lên Supabase cloud, chưa deploy hoặc UAT.
 - Kiểm tra: typecheck, lint, production build và `git diff --check` đạt; ba test chọn lọc về công thức/hệ số/RPC persistence/allowlist đạt 3/3. Toàn suite `connected-entry.test.ts` còn 2 lỗi có sẵn ngoài phạm vi (manual receivable note thiếu expected rejection; payroll test bị `PAYROLL_MONTH_POSTED`).
 - Giới hạn còn lại: công thức tự tạo hiện là tỷ lệ có dạng `(A ± B) ÷ C × hệ số`; chưa hỗ trợ số học tổng quát, nhiều toán tử hoặc kỳ khác tháng.
+- Sửa theo ảnh người dùng: thay chuỗi hướng dẫn bị lỗi mã hóa bằng HTML entities; khi sửa mục tiêu custom cũ chưa có `formula_config`, nạp gợi ý theo tên (gồm A/B/C, phép cộng và hệ số 100) để không mở form trống.
 
 # 2026-12-07 — Công thức cho hai mục tiêu tùy chỉnh trên Dashboard vận hành (KH-06/KH-08/KH-10)
 
