@@ -1,3 +1,16 @@
+# 2026-12-07 — Ẩn khung nhóm phụ trên Tổng quan điều hành & đồng bộ 7 nhóm chi phí chính Sổ thu – chi với thẻ P&L (KH-05/KH-07/KH-08/KH-10)
+
+- **Ẩn khung `Các nhóm chi phí chính · Sổ thu – chi` trên `/app`**: cập nhật `web/features/dashboard/dashboard.tsx` và `web/app/app/page.tsx` để bỏ phần hiển thị khối thẻ riêng bên dưới lưới 20 thẻ KPI chính; toàn bộ việc xem tổng & lọc chi tiết quay về 7 thẻ P&L chuẩn (5, 6, 7, 8, 10, 12, 13).
+- **Đồng bộ `expense_categories` và bổ sung 3 nhóm chi phí mới trong Sổ quỹ (`supabase/migrations/202612070157_cash_expense_groups_pnl_alignment.sql`)**:
+  - Mở rộng `report_bucket` hợp lệ lên 8 nhóm (`office`, `marketing`, `fixed`, `delivery`, `recovery`, `maintenance`, `financial`, `other`) và cập nhật hàm `public.create_expense_category`.
+  - Đổi tên 4 nhóm sẵn có sang tên tiếng Việt đồng nhất (không kèm tiếng Anh): `fixed` → `Chi phí cố định`, `office` → `Chi phí văn phòng, quản lý`, `marketing` → `Chi phí marketing`, `other` → `Thu nhập/chi phí khác`.
+  - Thêm 3 nhóm chính còn thiếu khớp thẻ P&L: `delivery` → `Chi phí vận chuyển, giao hàng`, `maintenance` → `Sửa chữa, bảo trì, khấu hao`, `financial` → `Chi phí lãi vay và tài chính`.
+  - Cập nhật `executive_finance_summary`, `dashboard_summary` và `dashboard_period_summary` để cộng `delivery`, `maintenance`, `financial` vào `costs`, `cost_total_vnd` và `revenue_after_costs_vnd` (giữ `null` khi thiếu quyền `expenses:view`).
+- **Liên kết đồng bộ Tổng quan điều hành / Báo cáo điều hành / Dashboard vận hành / Sổ quỹ (`dashboard.tsx`, `executive-report.tsx`, `operations-dashboard.tsx`, `entry-workspace.tsx`)**:
+  - Mục `8` đọc từ nhóm `delivery`; mục `10` cộng `depreciation_vnd + maintenance_vnd`; mục `12` cộng `interest_paid_vnd + financial_vnd`; mục `11` dùng `PBT + tài chính + thu/chi khác`.
+  - Bấm `Xem chi tiết →` trên tất cả 7 thẻ (5, 6, 7, 8, 10, 12, 13) đều nhảy sang `/app/cash?bucket=...&start=...&end=...`, hiển thị danh sách từng phiếu chi cấu thành nên tổng tiền nhóm và bảng Sổ quỹ tương ứng; mục `10` và `12` kèm thêm liên kết dẫn tới chi tiết khấu hao / lãi vay. Bộ lọc `Lọc nhóm chính` trên Sổ quỹ ghi đè được `?bucket=` nếu người dùng đổi nhóm lọc trực tiếp.
+- **Kiểm thử & bằng chứng**: chạy `npm --prefix web run db:types` (107 bảng / 146 RPC); thêm test trong `web/tests/cash-expense-categories.test.ts`. Sau chỉnh sửa cuối cùng đã chạy đạt: `npx --prefix web tsx --test --test-name-pattern="aligned 7 P&L primary expense groups" tests/cash-expense-categories.test.ts` (1/1 đạt), `npx --prefix web tsx --test tests/expense-groups.test.ts tests/executive-dashboard.test.ts tests/domain.test.ts` (16/16 đạt), `npm --prefix web run typecheck`, `npm --prefix web run lint` (`--max-warnings=0`), `npm --prefix web run build` và `git diff --check`. Lưu ý test cũ dòng 6 trong `cash-expense-categories.test.ts` vẫn fail sẵn trước đó do `submit_entry('expense')` trả về `expense_id` thay vì `id`. Chưa áp SQL `202612070157` lên Supabase cloud và chưa commit/push/deploy.
+
 # 2026-12-05 — Lọc & tổng tiền theo nhóm chính ở Sổ quỹ thu – chi và thẻ nhóm tự động trên Tổng quan điều hành (KH-05/KH-07/KH-08/KH-10)
 
 - Không cần SQL migration mới: tái sử dụng trực tiếp bảng `public.expense_categories` và `public.expenses` với RLS `expenses:view`.

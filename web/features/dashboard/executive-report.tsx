@@ -41,7 +41,12 @@ export function ExecutiveReport({userId}:{userId:string}){
  const cashQuery=useQuery({queryKey:[userId,'executive-report-cash',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('entry_workspace',{p_module:'cash',p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được số dư Sổ quỹ.');return data as CashWorkspace;}});
  const report=query.data,revenue=report?.sales_revenue_vnd??null,costs=report?.costs;
  const pbt=report?.costs_complete?report.revenue_after_costs_vnd:null;
- const operating=pbt!=null&&costs?.interest_paid_vnd!=null&&costs.other_vnd!=null?new Decimal(pbt).plus(costs.interest_paid_vnd).plus(costs.other_vnd).toString():null;
+ const deliveryCost=costs?.delivery_vnd??null;
+ const hasMaintenanceField=costs!=null&&'maintenance_vnd' in costs;
+ const maintenanceAndDepreciation=costs?.depreciation_vnd==null||(hasMaintenanceField&&costs.maintenance_vnd==null)?null:new Decimal(costs.depreciation_vnd).plus(costs.maintenance_vnd??'0').toString();
+ const hasFinancialField=costs!=null&&'financial_vnd' in costs;
+ const financialExpenses=costs?.interest_paid_vnd==null||(hasFinancialField&&costs.financial_vnd==null)?null:new Decimal(costs.interest_paid_vnd).plus(costs.financial_vnd??'0').toString();
+ const operating=pbt!=null&&financialExpenses!=null&&costs?.other_vnd!=null?new Decimal(pbt).plus(financialExpenses).plus(costs.other_vnd).toString():null;
  const gross=revenue!=null&&costs?.food_vnd!=null?new Decimal(revenue).minus(costs.food_vnd).toString():null;
  const vat=pbt==null?null:new Decimal(pbt).mul('0.03').toDecimalPlaces(0).toString();
  const afterVat=pbt==null||vat==null?null:new Decimal(pbt).minus(vat).toString();
@@ -56,11 +61,11 @@ export function ExecutiveReport({userId}:{userId:string}){
   {label:'5. Chi phí mặt bằng, điện, nước, gas, internet · Fixed Expenses',value:costs?.fixed_vnd??null,note:'Phiếu chi nhóm cố định'},
   {label:'6. Chi phí văn phòng, quản lý · Admin Expenses',value:costs?.office_vnd??null,note:'Phiếu chi nhóm văn phòng'},
   {label:'7. Chi phí marketing · Marketing Expenses',value:costs?.marketing_vnd??null,note:'Phiếu chi nhóm marketing'},
-  {label:'8. Chi phí vận chuyển, giao hàng · Delivery Expenses',value:null,note:'Chưa có nhóm chi phí giao hàng riêng'},
+  {label:'8. Chi phí vận chuyển, giao hàng · Delivery Expenses',value:deliveryCost,note:'Phiếu chi nhóm vận chuyển, giao hàng'},
   {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:wasteSupportTotal(wasteEvidenceQuery.data,costs?.recovery_vnd??null),note:formatWasteSupportEvidence(wasteEvidenceQuery.data,costs?.recovery_vnd)},
-  {label:'10. Sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',value:costs?.depreciation_vnd??null,note:'Khấu hao đã ghi nhận; sửa chữa/bảo trì chưa tách riêng'},
-  {label:'11. Lợi nhuận hoạt động · Operating Profit',value:operating,note:'PBT + lãi vay + chi phí khác đã ghi nhận'},
-  {label:'12. Chi phí lãi vay và tài chính · Financial Expenses',value:costs?.interest_paid_vnd??null,note:'Lãi vay đã ghi nhận; không gồm trả gốc'},
+  {label:'10. Sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',value:maintenanceAndDepreciation,note:'Phiếu chi sửa chữa, bảo trì + khấu hao đã ghi nhận'},
+  {label:'11. Lợi nhuận hoạt động · Operating Profit',value:operating,note:'PBT + tài chính + thu/chi khác đã ghi nhận'},
+  {label:'12. Chi phí lãi vay và tài chính · Financial Expenses',value:financialExpenses,note:'Lãi vay + phiếu chi tài chính; không gồm trả gốc'},
   {label:'13. Thu nhập/chi phí khác · Other Income/Expenses',value:costs?.other_vnd??null,note:'Chi phí khác; chưa có nguồn thu nhập khác riêng'},
   {label:'14. Lợi nhuận trước thuế · PBT',value:pbt,note:'Doanh thu thuần − toàn bộ chi phí đã ghi nhận, gồm lãi vay'},
   {label:'15. Thuế giá trị gia tăng · GTGT (3%)',value:vat,note:'PBT × 3% theo phương pháp tính trên doanh thu đã chọn'},
