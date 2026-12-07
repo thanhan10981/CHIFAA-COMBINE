@@ -87,9 +87,16 @@ test('executive staff cost includes monthly payroll allowance only for complete 
   const shift=(await db.query<{id:string}>("insert into attendance_shifts(employee_id,starts_at,ends_at,break_minutes,department_snapshot,status) values($1,'2026-11-18T00:00:00+07:00','2026-11-18T08:00:00+07:00',0,'SX','posted') returning id",[employee])).rows[0].id;
   await db.query('insert into attendance_pay_snapshots(shift_id,hourly_rate_vnd,default_daily_allowance_vnd) values($1,15000,0)',[shift]);
   await db.query("insert into employee_monthly_allowances(employee_id,month,amount_vnd,note) values($1,'2026-11-01',30000,'Synthetic monthly allowance')",[employee]);
+  const unit=(await db.query<{id:string}>("insert into material_units(code,name,dimension) values('MONTH-UNIT','portion','count') returning id")).rows[0].id;
+  const product=(await db.query<{id:string}>("insert into products(code,name,sale_unit) values('MONTH-PRODUCT','Monthly allowance fixture','portion') returning id")).rows[0].id;
+  const warehouse=(await db.query<{id:string}>("insert into warehouses(code,name,kind) values('MONTH-WH','Monthly allowance fixture','ingredient') returning id")).rows[0].id;
+  const recipe=(await db.query<{id:string}>("insert into recipes(code,name,kind) values('MONTH-RECIPE','Monthly allowance fixture','product') returning id")).rows[0].id;
+  const version=(await db.query<{id:string}>("insert into recipe_versions(recipe_id,revision,effective_from,output_quantity,output_unit_id,status) values($1,1,'2026-11-01',1,$2,'published') returning id",[recipe,unit])).rows[0].id;
+  const batch=(await db.query<{id:string}>("insert into production_batches(produced_on,warehouse_id,status) values('2026-11-19',$1,'posted') returning id",[warehouse])).rows[0].id;
+  await db.query("insert into production_batch_lines(batch_id,product_id,recipe_version_id,main_quantity,extra_quantity,rejected_quantity) values($1,$2,$3,1,0,0)",[batch,product,version]);
   const full=(await asUser(db,identities.admin,()=>db.query<{summary:{costs:Record<string,string|null>}}>('select executive_finance_summary($1,$2) summary',['2026-11-01','2026-11-30']))).rows[0].summary;
   const partial=(await asUser(db,identities.admin,()=>db.query<{summary:{costs:Record<string,string|null>}}>('select executive_finance_summary($1,$2) summary',['2026-11-18','2026-11-18']))).rows[0].summary;
-  assert.equal(full.costs.staff_vnd,'150000');
+  assert.equal(full.costs.staff_vnd,'150000','a production day without an attendance shift does not erase recorded payroll elsewhere in the month');
   assert.equal(partial.costs.staff_vnd,null,'monthly allowance is not arbitrarily prorated into a partial month');
  }finally{await db.close();}
 });

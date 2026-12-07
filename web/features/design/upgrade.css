@@ -287,6 +287,18 @@
 
 /* ---------- Overview dashboard (v16) ---------- */
 .workspace :is(.v16-executive-kpi strong,.v16-ratio-value strong,.v16-indicator b){font-variant-numeric:tabular-nums}
+.workspace .v16-executive-detail-button{font-size:10px;color:#24689a;font-weight:750;margin-top:auto;padding:8px 0 0;border:0;background:transparent;text-align:left}
+.workspace .v16-executive-detail-button:hover{text-decoration:underline}
+.workspace .exec-formula-dialog{width:min(900px,calc(100vw - 32px));max-width:900px;max-height:calc(100vh - 32px);overflow-y:auto}
+.workspace .exec-formula-content>p{margin:0 0 12px}
+.workspace .exec-formula-example{padding:12px 14px;border:1px solid #dce8f1;border-radius:10px;background:#f3f8fc;color:#173c5c;font-size:15px;font-variant-numeric:tabular-nums}
+.workspace .exec-formula-period,.workspace .exec-formula-footnote{font-size:12px}
+.workspace .exec-formula-content table{width:100%;border-collapse:collapse}
+.workspace .exec-formula-content th,.workspace .exec-formula-content td{padding:10px;border-bottom:1px solid #e8edf2;text-align:left}
+.workspace .exec-formula-content .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.workspace .exec-formula-content td a{color:#24689a;font-size:12px;font-weight:700;white-space:nowrap}
+.workspace .exec-formula-content tfoot th{background:#f2f6fa;color:#173c5c}
+.workspace .exec-formula-footnote{margin-top:14px!important}
 .workspace .v16-executive-title small{font-weight:700}
 .workspace .v16-executive-ratio{font-weight:700}
 .workspace :is(.v16-panel){border-color:var(--line);border-radius:16px;box-shadow:var(--shadow)}

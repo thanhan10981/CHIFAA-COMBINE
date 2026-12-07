@@ -1,3 +1,12 @@
+# 2026-12-07
+
+- KH-02/KH-08/KH-10: Thẻ chi phí nhân sự điều hướng tới Bảng lương theo tháng; thêm tổng hợp lương, phụ cấp, ứng, khấu trừ và số còn phải trả theo nhân viên. Kiểm tra typecheck, lint, test tổng hợp lương, build và diff check đạt. Chưa UAT ứng dụng thật.
+- KH-08/KH-10: Các thẻ nguồn mở trang đã lọc theo kỳ để xem chứng từ cấu thành; các thẻ phép tính mở popup có công thức, phép thay số thực tế, thành phần và liên kết nguồn. Test công thức đạt 2/2; typecheck, lint, build và `git diff --check` đạt. Chưa UAT tài khoản thật.
+
+## 2026-12-07 (Recorded payroll no longer hidden by a production day without attendance)
+
+- KH-02/KH-07/KH-08: Added migration `202612070158_payroll_cost_survives_unattended_production_day.sql`. It removes the period-wide rule that nulled all recorded staff cost when a posted production batch had no posted attendance shift on that date. Existing payroll, allowances and advances remain the only cost inputs; no wages are fabricated for the missing shift day. Added a regression fixture to `web/tests/executive-dashboard.test.ts`. `git diff --check` passed; PGlite test execution was blocked by Windows `spawn EPERM` from esbuild. Cloud application and dashboard confirmation remain pending.
+
 ## 2026-12-07 (P&L expense groups alignment & Executive Overview cleanup)
 
 - KH-05/KH-07/KH-08/KH-10: Hid the separate `Các nhóm chi phí chính · Sổ thu – chi` grid from `web/features/dashboard/dashboard.tsx` (`web/app/app/page.tsx`). Added `supabase/migrations/202612070157_cash_expense_groups_pnl_alignment.sql` aligning built-in `expense_categories` to the 7 Vietnamese P&L expense names (adding `delivery`, `maintenance`, `financial`) and wiring those buckets into `executive_finance_summary`, `dashboard_summary`, and `dashboard_period_summary`. Updated `dashboard.tsx`, `executive-report.tsx`, `operations-dashboard.tsx`, and `entry-workspace.tsx` so cards 5, 6, 7, 8, 10, 12, 13 all calculate live totals and link via `Xem chi tiết →` directly to filtered `/app/cash` drilldown rows. Regenerated `web/lib/database/generated.ts` (107 tables, 146 RPCs); targeted test in `cash-expense-categories.test.ts` (1/1), `expense-groups.test.ts` + `executive-dashboard.test.ts` + `domain.test.ts` (16/16), `typecheck`, `lint`, `build`, and `git diff --check` passed after final edit (note: legacy test at line 6 of `cash-expense-categories.test.ts` still fails as `submit_entry('expense')` returns `expense_id` rather than `id`). Cloud SQL and deployment remain pending.

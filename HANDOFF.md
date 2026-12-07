@@ -1,3 +1,18 @@
+# 2026-12-07 — Chi tiết thẻ chi phí nhân sự sang Bảng lương theo tháng (KH-02/KH-08/KH-10)
+
+- Thẻ #4 `Chi phí nhân sự` trên Tổng quan điều hành mở `/app/payroll` và giữ ngày chọn để vào đúng tháng lương.
+- Bảng lương thêm báo cáo gộp theo nhân viên: lương + phụ cấp, ứng lương, khấu trừ và còn phải trả; nhân viên có ca ở nhiều bộ phận được gộp một dòng, cộng tiền bằng Decimal. Thêm tổng kỳ cùng bốn chỉ tiêu trên.
+- Giữ nguyên bảng chi tiết theo ca/bộ phận và danh sách phiếu ứng lương hiện có. Kiểm tra phép tính hồi quy trong `web/tests/payroll-summary.test.ts`.
+- Bằng chứng tại checkpoint hiện tại: typecheck, lint, payroll summary test, executive card formula tests, production build và `git diff --check` đạt. Chưa có browser UAT trên ứng dụng thật.
+
+# 2026-12-07 — Tính chi phí nhân sự khi ngày sản xuất chưa có ca chấm công (KH-02/KH-07/KH-08)
+
+- Người dùng đã áp dụng migrations 156 và 157. Đối chiếu ảnh SQL Editor xác nhận tháng 12 có lô sản xuất ngày 07/12 nhưng không có ca chấm công đã chốt cùng ngày; truy vấn ca thiếu snapshot đơn giá trả về 0 dòng.
+- Nguyên nhân: `executive_finance_summary` đặt `staff_cost = null` cho cả kỳ nếu tồn tại bất kỳ ngày sản xuất nào không có attendance shift. Điều này làm mất khoản lương/phụ cấp/ứng lương đã ghi nhận ở các ngày khác và chặn PBT cùng các dòng thuế/PAT.
+- Thêm migration `supabase/migrations/202612070158_payroll_cost_survives_unattended_production_day.sql` để bỏ điều kiện xóa toàn bộ chi phí nhân sự; vẫn chỉ cộng lương, phụ cấp và ứng lương có chứng từ, không tự tạo lương cho ngày thiếu ca. Hai lần chạy trên cloud đều dừng an toàn trước khi cập nhật hàm vì cách khớp chuỗi/regex chưa phù hợp `pg_get_functiondef`; migration hiện định vị khối bằng mốc nguồn và câu gán `staff_cost=null` để tránh phụ thuộc khoảng trắng. Người dùng cần chạy lại toàn bộ file 158; chưa có bằng chứng cloud thành công.
+- Thêm hồi quy vào `web/tests/executive-dashboard.test.ts` với một ngày sản xuất không có ca trong kỳ và lương tháng có chứng từ.
+- Kiểm tra: `git diff --check` đạt. PGlite suite chưa chạy được ở checkpoint này do Windows `spawn EPERM` khi esbuild khởi chạy; cần chạy lại. Chưa áp migration 158 lên cloud hoặc deploy. Cần người dùng áp dụng migration 158 rồi refresh Báo cáo điều hành để xác nhận giá trị nguồn thực tế.
+
 # 2026-12-07 — Ẩn khung nhóm phụ trên Tổng quan điều hành & đồng bộ 7 nhóm chi phí chính Sổ thu – chi với thẻ P&L (KH-05/KH-07/KH-08/KH-10)
 
 - **Ẩn khung `Các nhóm chi phí chính · Sổ thu – chi` trên `/app`**: cập nhật `web/features/dashboard/dashboard.tsx` và `web/app/app/page.tsx` để bỏ phần hiển thị khối thẻ riêng bên dưới lưới 20 thẻ KPI chính; toàn bộ việc xem tổng & lọc chi tiết quay về 7 thẻ P&L chuẩn (5, 6, 7, 8, 10, 12, 13).
@@ -2316,3 +2331,12 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Bằng chứng: PGlite kiểm tra số đếm 12 kg × 1.000 đ, 3 cái × 500 đ = 13.500 đ; số dư sổ sau ngày kiểm không thay số đếm đã chọn; mặt hàng chưa kiểm không thành tồn 0; dẫn chứng giữ ID phiếu và đơn giá. `operations-inventory-overview.test.ts` đạt 2/2 sau cập nhật dẫn chứng. `db:types` đạt (106 bảng/146 RPC), typecheck, lint, build và `git diff --check` đạt.
 - Toàn suite tại checkpoint đạt 278/290; 12 test lỗi nằm ở các suite `cash-expense-categories`, `commercial-catalogs`, `connected-entry`, `database`, `deploy-package`, `kiosk-workflow`, `recipe-formula-flow` và `workflows`. Chưa chạy lại toàn suite sau khi thêm payload dẫn chứng; regression kho chạy riêng sau thay đổi và đạt.
 - Chưa xác nhận số liệu thật/phiếu thật trên Production, chưa áp migration `202612050154_operations_inventory_latest_count.sql` lên Supabase và chưa deploy frontend. Cần phát hành đồng bộ rồi kiểm tra tab Kho bằng quyền và dữ liệu thật; giá trị mẫu trong yêu cầu không được hard-code.
+# 2026-12-07 — Chi tiết chi phí nhân sự sang Bảng lương tháng (KH-02/KH-08/KH-10)
+
+- Thẻ chi phí nhân sự mở `/app/payroll` và giữ ngày/tháng đang xem. Bổ sung báo cáo tổng theo nhân viên: lương + phụ cấp, ứng, khấu trừ, còn phải trả; gom ca ở nhiều bộ phận vào cùng nhân viên. Giữ bảng dòng lương và danh sách phiếu ứng lương sẵn có.
+- Kiểm tra: typecheck, lint, focused payroll summary test, production build và `git diff --check` đạt. Chưa UAT trên ứng dụng thật. SQL migration 158 về ngày sản xuất không có ca là phần độc lập, chưa áp dụng lên cloud.
+# 2026-12-07 — Chi tiết đủ nguồn cho 20 thẻ điều hành (KH-08/KH-10)
+
+- Các thẻ chứng từ #1, #2, #4–10, #12–13, #19–20 giữ/đưa tới phân hệ nguồn, với bộ lọc kỳ và bảng dòng liên quan (doanh thu, phiếu xuất SX, lương, phiếu chi, hao hụt/hủy, số dư). #10 có link tiếp sang bút toán khấu hao; #12 có link khoản trả lãi vay.
+- Các thẻ phép tính #3, #11, #14–18 mở popup, thay số tiền thực tế vào công thức, liệt kê thành phần và link tới nguồn mỗi khoản. Thiếu đầu vào vẫn hiện “Chưa đủ dữ liệu”, không thay bằng 0. Tách phép tính thành `executive-card-formulas.ts`; hồi quy `executive-card-formulas.test.ts` đạt 2/2.
+- Bằng chứng: typecheck, lint, test công thức, production build và `git diff --check` đạt. Chưa UAT bằng tài khoản thật.

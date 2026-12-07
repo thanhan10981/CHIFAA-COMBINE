@@ -27,6 +27,17 @@
 .attendance-rate-tag{display:block;margin-top:2px;color:#6d8094;font-size:11px;font-weight:500}
 .attendance-roster tfoot th,.payroll-advances-section tfoot th{background:#f2f6fa;color:#233d54;font-weight:700}
 .payroll-advances-section{margin-top:4px}
+.payroll-report{margin:4px 0 14px;overflow:hidden}
+.payroll-report-head{padding:16px 18px;border-bottom:1px solid #edf1f6}
+.payroll-report-head h2{margin:0;color:#1b354d;font-size:17px}
+.payroll-report-head p{margin:5px 0 0;color:#6d8094;font-size:12px}
+.payroll-report-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 18px}
+.payroll-report-totals article{display:grid;gap:6px;padding:13px 14px;border:1px solid #e3eaf1;border-radius:11px;background:#f9fbfd}
+.payroll-report-totals small{color:#6d8094;font-size:11px}
+.payroll-report-totals strong{color:#193b5b;font-size:20px}
+.payroll-report-payable{font-weight:700;color:#193b5b}
+.payroll-report tfoot th{background:#f2f6fa;color:#233d54;font-weight:700}
+@media(max-width:760px){.payroll-report-totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .payroll-advances-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 18px;border-bottom:1px solid #edf1f6;flex-wrap:wrap}
 .payroll-advances-head h3{margin:0;font-size:16px;color:#1b354d}
 .payroll-advances-head p{margin:4px 0 0;font-size:12px;color:#6d8094}
