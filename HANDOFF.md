@@ -2386,3 +2386,8 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Nguyên nhân: các phép tính số dư ở `private.entry_workspace`, `cash_count_workspace` và `create_cash_count` cộng cả dòng `cash_ledger.effective=false`; bút toán đã đảo vẫn làm số dư sổ và chênh lệch sai.
 - Thêm migration `202612100161_cash_balance_effective_entries.sql` để chỉ tính dòng còn hiệu lực ở Sổ quỹ, popup kiểm tiền và lúc xác nhận; yêu cầu số dư đầu kỳ chưa bị hoàn tác. Kiểm thử thêm dòng sổ đã hoàn tác và xác minh các số dư đều bỏ qua dòng đó.
 - Bằng chứng: `cash-count.test.ts` đạt 3/3 sau migration; typecheck, lint và production build đạt. Các phiếu kiểm tiền sai đã ghi trên database thật cần được đối chiếu và điều chỉnh có tham chiếu/audit riêng; không xóa hoặc tự sửa chứng từ lịch sử. Chưa áp migration lên Supabase.
+
+# 2026-12-10 — Hoàn tác phiếu điều chỉnh kiểm quỹ sai (KH-05/KH-08)
+- Bổ sung RPC `reverse_cash_count_adjustment` và migration `202612100162_reverse_cash_count_adjustment.sql`; không xóa vật lý. Người có quyền ghi/duyệt Sổ quỹ nhập lý do, hệ thống đánh dấu dòng điều chỉnh cũ không còn hiệu lực, ghi dòng đảo không hiệu lực để lưu dấu vết/audit, và giữ biên bản kiểm tiền bất biến.
+- Bổ sung nút hoàn tác tại dòng sổ quỹ được liên kết với lần kiểm và tại bảng lịch sử kiểm quỹ; đã hoàn tác thì không hiện lại thao tác. Sau khi hoàn tác các phiếu sai, kiểm tiền lại với số thực tế hiện tại.
+- Bằng chứng: PGlite `cash-count.test.ts` đạt 3/3 (tính số dư đúng, hoàn tác/idempotency, kiểm tra stale preview và số đếm khớp); typecheck, full lint và production build đạt. Chưa áp migrations 161/162 lên Supabase; không tự ghi lên DB thật.
