@@ -2381,3 +2381,8 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Dashboard vận hành giữ nguyên dữ liệu PostgreSQL từ RPC `operations_store_performance`; báo lỗi kèm mã, message, hint Supabase và tên migration `202612010119_operations_store_performance_report.sql` để phân biệt thiếu quyền với function/migration chưa có trên database.
 - Đối chiếu source: migration tồn tại và kiểm tra `private.can('dashboard','view')`; test PGlite của báo cáo đạt. Chưa có bằng chứng kết nối/trạng thái migration trên Supabase production, nên chưa xác nhận được nguyên nhân môi trường chụp ảnh và không tự áp SQL cloud.
 - Bằng chứng: `npx tsx --test --test-isolation=none tests/operations-store-performance.test.ts` đạt 1/1. Việc còn lại: xem lỗi chi tiết mới sau khi frontend được phát hành và đối chiếu quyền Dashboard/migration trên DB đích.
+
+# 2026-12-10 — Sửa số dư kiểm tiền tính cả bút toán đã hoàn tác (KH-05/KH-08)
+- Nguyên nhân: các phép tính số dư ở `private.entry_workspace`, `cash_count_workspace` và `create_cash_count` cộng cả dòng `cash_ledger.effective=false`; bút toán đã đảo vẫn làm số dư sổ và chênh lệch sai.
+- Thêm migration `202612100161_cash_balance_effective_entries.sql` để chỉ tính dòng còn hiệu lực ở Sổ quỹ, popup kiểm tiền và lúc xác nhận; yêu cầu số dư đầu kỳ chưa bị hoàn tác. Kiểm thử thêm dòng sổ đã hoàn tác và xác minh các số dư đều bỏ qua dòng đó.
+- Bằng chứng: `cash-count.test.ts` đạt 3/3 sau migration; typecheck, lint và production build đạt. Các phiếu kiểm tiền sai đã ghi trên database thật cần được đối chiếu và điều chỉnh có tham chiếu/audit riêng; không xóa hoặc tự sửa chứng từ lịch sử. Chưa áp migration lên Supabase.
