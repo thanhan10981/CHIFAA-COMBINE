@@ -4,6 +4,9 @@ import {recipeIssues} from './store-production-errors';
 export type ProductionInput={main:string;extra:string;defect:string};
 export type ProductionProduct={id:string;code:string;name:string;recipe_version_id:string|null;recipe_issue?:string|null};
 export const emptyProductionInput:ProductionInput={main:'',extra:'',defect:''};
+export function defaultStoreProductionInputs(items:{product_id:string;quantity:number}[]):Record<string,ProductionInput>{
+ return Object.fromEntries(items.map(item=>[item.product_id,{main:String(item.quantity),extra:'0',defect:'0'}]));
+}
 export function isValidFinishedGoodsQuantity(value:string){
  const raw=value.trim();if(!/^\d+$/.test(raw))return false;
  const quantity=Number(raw);

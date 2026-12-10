@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {database,asUser,identities} from './database-fixture';
-import {storeProductionLines,storeProductionInputsAreZero,isValidFinishedGoodsQuantity} from '../features/operations/store-production-input';
+import {storeProductionLines,storeProductionInputsAreZero,isValidFinishedGoodsQuantity,defaultStoreProductionInputs} from '../features/operations/store-production-input';
 import {storeProductionError,type FinishedStockCheck} from '../features/operations/store-production-errors';
 
 test('store production requires explicit actual quantities and reports recipe and input errors separately',()=>{
@@ -19,6 +19,15 @@ test('store production requires explicit actual quantities and reports recipe an
  assert.equal(storeProductionInputsAreZero(items,zero),true);
  assert.equal(storeProductionInputsAreZero(items),false,'blank inputs are not treated as zero');
  assert.deepEqual(storeProductionLines([{product_id:'p',name:'Món thử'},{product_id:'q',name:'Món khác'}],[products[0],{...products[0],id:'q'}],{...zero,q:{main:'2',extra:'0',defect:'0'}},{allowZeroProduction:true}),[{product_id:'q',recipe_version_id:'v',main_quantity:'2',extra_quantity:'0',rejected_quantity:'0'}],'zero rows are omitted from mixed production requests');
+});
+
+test('bulk store production defaults main output to approved order quantities with no extra or defects',()=>{
+ const items=[{product_id:'p',quantity:6},{product_id:'q',quantity:2.5}],defaults=defaultStoreProductionInputs(items),products=[{id:'p',name:'Món P',code:'P',recipe_version_id:'v'},{id:'q',name:'Món Q',code:'Q',recipe_version_id:'v'}];
+ assert.deepEqual(defaults,{p:{main:'6',extra:'0',defect:'0'},q:{main:'2.5',extra:'0',defect:'0'}});
+ assert.deepEqual(storeProductionLines(items.map(item=>({product_id:item.product_id,name:item.product_id})),products,defaults),[
+  {product_id:'p',recipe_version_id:'v',main_quantity:'6',extra_quantity:'0',rejected_quantity:'0'},
+  {product_id:'q',recipe_version_id:'v',main_quantity:'2.5',extra_quantity:'0',rejected_quantity:'0'},
+ ]);
 });
 
 test('store production errors explain finished goods, raw materials and unavailable schema without inventing shortages',()=>{

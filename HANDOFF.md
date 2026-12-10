@@ -1,3 +1,13 @@
+# 2026-12-10 — Đồng nhất duyệt hàng loạt với thao tác từng điểm (KH-03/KH-10)
+
+- Phản hồi người dùng: duyệt từng điểm được nhưng duyệt tất cả không được. Tách chung hàm completeStore để cả nút từng điểm và hàng loạt dùng đúng cùng RPC, payload, khóa idempotency và xử lý trường hợp không cần sản xuất. Hàng loạt gọi từng điểm tuần tự; dùng số đã nhập nếu người dùng đã xác nhận điểm đó, nếu chưa thì áp dụng mặc định như checkbox hoàn tất của từng điểm; lỗi một điểm không dừng các điểm sau.
+- Bằng chứng sau chỉnh: 5 kiểm thử store-production đạt; typecheck, lint và production build đạt. Chưa UAT trình duyệt.
+# 2026-12-10 — Duyệt ghi sản xuất hàng loạt theo điểm bán (KH-03/KH-07/KH-09/KH-10)
+
+- Phân biệt thao tác “xác nhận đủ tồn” cũ (chỉ sẵn sàng giao) với thao tác mới “Duyệt & sản xuất tất cả”. Chỉ hiện khi có quyền ghi sản xuất và duyệt.
+- Tác vụ mới lấy các điểm bán có đơn đã duyệt và chưa sẵn sàng; mở bước xác nhận, ghi sản lượng chính theo lượng đơn, mặc định sản xuất thêm/lỗi bằng 0, sau đó gọi RPC hoàn tất theo từng điểm để giữ liên kết đơn, phiếu sản xuất, nguyên liệu và trạng thái sẵn sàng.
+- Mỗi điểm bán là một giao dịch riêng. Thiếu công thức/nguyên liệu ở điểm nào thì điểm đó được báo lỗi; những điểm đã ghi thành công vẫn giữ nguyên và kết quả liệt kê phần chưa duyệt.
+- Bằng chứng: 5 kiểm thử store-production đạt (gồm mặc định số lượng bulk và kiểm thử PGlite tồn kho/audit); typecheck, lint và production build đạt. Chưa UAT trên trình duyệt.
 # 2026-12-10 — Kiểm quỹ thực tế và phiếu điều chỉnh có liên kết (KH-05/KH-09/KH-10)
 
 - Thêm khu vực kiểm quỹ trong Sổ quỹ: chọn tài khoản có số dư đầu kỳ đã xác minh, nhập tiền đếm, xem chênh lệch `thực tế − sổ`; yêu cầu ghi chú và ngày kiểm là hôm nay.
