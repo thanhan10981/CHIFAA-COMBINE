@@ -2376,3 +2376,8 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Các thẻ chứng từ #1, #2, #4–10, #12–13, #19–20 giữ/đưa tới phân hệ nguồn, với bộ lọc kỳ và bảng dòng liên quan (doanh thu, phiếu xuất SX, lương, phiếu chi, hao hụt/hủy, số dư). #10 có link tiếp sang bút toán khấu hao; #12 có link khoản trả lãi vay.
 - Các thẻ phép tính #3, #11, #14–18 mở popup, thay số tiền thực tế vào công thức, liệt kê thành phần và link tới nguồn mỗi khoản. Thiếu đầu vào vẫn hiện “Chưa đủ dữ liệu”, không thay bằng 0. Tách phép tính thành `executive-card-formulas.ts`; hồi quy `executive-card-formulas.test.ts` đạt 2/2.
 - Bằng chứng: typecheck, lint, test công thức, production build và `git diff --check` đạt. Chưa UAT bằng tài khoản thật.
+
+# 2026-12-10 — Chẩn đoán tải hiệu quả điểm bán trên Dashboard (KH-08)
+- Dashboard vận hành giữ nguyên dữ liệu PostgreSQL từ RPC `operations_store_performance`; báo lỗi kèm mã, message, hint Supabase và tên migration `202612010119_operations_store_performance_report.sql` để phân biệt thiếu quyền với function/migration chưa có trên database.
+- Đối chiếu source: migration tồn tại và kiểm tra `private.can('dashboard','view')`; test PGlite của báo cáo đạt. Chưa có bằng chứng kết nối/trạng thái migration trên Supabase production, nên chưa xác nhận được nguyên nhân môi trường chụp ảnh và không tự áp SQL cloud.
+- Bằng chứng: `npx tsx --test --test-isolation=none tests/operations-store-performance.test.ts` đạt 1/1. Việc còn lại: xem lỗi chi tiết mới sau khi frontend được phát hành và đối chiếu quyền Dashboard/migration trên DB đích.
