@@ -49,6 +49,20 @@
 .cash-group-summary-main .button{min-height:32px;padding:4px 10px;font-size:12px}
 .cash-group-summary-total{font-size:14px;color:#b24710}
 .cash-group-badge{display:inline-block;padding:3px 9px;border-radius:999px;background:#eef3f8;color:#324c64;font-size:12px;font-weight:600;white-space:nowrap}
+.cash-count-panel{overflow:hidden}
+.cash-count-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:16px 18px;border-bottom:1px solid #edf1f6;flex-wrap:wrap}
+.cash-count-heading h3{margin:0;color:#1b354d;font-size:16px}
+.cash-count-heading p,.cash-count-form>p,.cash-count-result>p{margin:5px 0 0;color:#6d8094;font-size:12px;line-height:1.55}
+.cash-count-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;padding:12px;border:1px solid #dbe6f0;border-radius:10px;background:#f7fafc;color:#435d74;font-size:12px}
+.cash-count-preview span{display:grid;gap:6px}
+.cash-count-preview b{color:#1b354d;font-size:15px}
+.cash-count-form{display:grid;gap:14px;min-width:min(540px,82vw)}
+.cash-count-form>label{display:grid;gap:7px;color:#405a72;font-size:12px;font-weight:600}
+.cash-count-form input,.cash-count-form select,.cash-count-form textarea{width:100%;min-height:40px;padding:9px 12px;border:1px solid #cfdae5;border-radius:9px;background:#fff;color:#243b53;font:inherit}
+.cash-count-result dl{display:grid;grid-template-columns:1fr auto;gap:10px 20px;padding:14px;margin:14px 0;border:1px solid #dbe6f0;border-radius:10px;background:#f7fafc;font-size:13px}
+.cash-count-result dt{color:#667d93}.cash-count-result dd{margin:0;color:#1b354d;font-weight:700;text-align:right}
+.cash-count-positive{color:#078456!important;font-weight:700}.cash-count-negative{color:#c24130!important;font-weight:700}
+@media(max-width:640px){.cash-count-preview{grid-template-columns:1fr}.cash-count-form{min-width:0}}
 .entry-data tfoot th{background:#f2f6fa;color:#233d54;font-weight:700}
 .entry-target-formula-preview{grid-column:1/-1;display:grid;gap:5px;margin-top:2px;padding:12px 14px;border:1px solid #dce7f0;border-radius:10px;background:#f7fafc;color:#34516b;font-size:12px;line-height:1.5}
 .entry-target-formula-preview b{color:#173b5c}

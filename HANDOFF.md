@@ -1,3 +1,14 @@
+# 2026-12-10 — Kiểm quỹ thực tế và phiếu điều chỉnh có liên kết (KH-05/KH-09/KH-10)
+
+- Thêm khu vực kiểm quỹ trong Sổ quỹ: chọn tài khoản có số dư đầu kỳ đã xác minh, nhập tiền đếm, xem chênh lệch `thực tế − sổ`; yêu cầu ghi chú và ngày kiểm là hôm nay.
+- Khi xác nhận, RPC khóa theo tài khoản, kiểm lại số dư xem trước, kiểm tra quyền/kỳ mở, lưu bản ghi kiểm quỹ bất biến và cùng giao dịch tạo phiếu quỹ chiều Thu khác hoặc Chi khác bằng số dương. Phiếu liên kết trực tiếp với bản ghi kiểm; trường hợp khớp chỉ lưu kết quả, không tạo giao dịch. Không tạo expense nên không ảnh hưởng lợi nhuận. Lịch sử kiểm quỹ hôm nay hiển thị trong Sổ quỹ.
+- Migration: `supabase/migrations/202612100160_cash_count_reconciliation.sql`; chưa áp lên Supabase cloud hay production. Cập nhật generated DB types và chọn overload public RPC có nhiều tham số nhất để tránh trùng khóa `save_custom_target`.
+- Bằng chứng: chạy generator DB types đạt; typecheck đạt; lint đạt; 3 kiểm thử PGlite kiểm tra chênh lệch/phiếu liên kết/idempotency, phát hiện preview lỗi thời và kiểm quỹ khớp đều đạt. Production build bị môi trường chặn bởi `spawn EPERM`; chưa UAT trình duyệt.
+# 2026-12-10 — Sửa placeholder phiếu chi bị hiện mã HTML (KH-05/KH-08/KH-10)
+
+- Thay chuỗi entity HTML đặt trong biểu thức JavaScript của placeholder `<option>` bằng chuỗi Unicode escape để React hiển thị “Chọn...” / “Không cộng thêm” thay vì nguyên văn `&#...;`.
+- Đối chiếu `submit_entry` và schema: số tiền được parse từ chữ số không dấu; khoản chi ghi `cash_ledger` theo chiều `out` với số tiền dương. Không cho nhập khoản chi âm để bù chênh lệch. Nhóm chi phí “tiền chênh lệch” chỉ dùng phân loại chi phí thực tế; chênh lệch kiểm quỹ cần dùng phiếu điều chỉnh/thu chi đúng chiều và diễn giải, không đảo dấu khoản chi.
+- Bằng chứng: typecheck chạy riêng đạt; lint đạt; git diff --check đạt. Toàn bộ npm test không đạt: có nhiều test file không tải được do spawn EPERM, cùng một số assertion lỗi ngoài phạm vi (expense-category, receivable description, payroll advance, kiosk/production). Production build cũng dừng với spawn EPERM. Chưa thể xác nhận UAT trình duyệt; chưa thay đổi SQL/database hay triển khai.
 # 2026-12-07 — Tự khai báo công thức cho mục tiêu tùy chỉnh (KH-06/KH-08/KH-10)
 
 - Form Kế hoạch & mục tiêu cho phép tạo công thức tỷ lệ `(A ± B) ÷ C × hệ số`; A/B/C lấy từ danh sách nguồn tài chính được kiểm soát, kỳ hiện hỗ trợ lũy kế tháng. Nhập tên có thể gợi ý cấu hình cho mục tiêu bảo trì/thiết bị và vay/lãi; người dùng chọn/điều chỉnh nguồn và hệ số trước khi lưu.
