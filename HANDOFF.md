@@ -2392,3 +2392,7 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 - Bổ sung nút hoàn tác tại dòng sổ quỹ được liên kết với lần kiểm và tại bảng lịch sử kiểm quỹ; đã hoàn tác thì không hiện lại thao tác. Sau khi hoàn tác các phiếu sai, kiểm tiền lại với số thực tế hiện tại.
 - Bằng chứng: PGlite `cash-count.test.ts` đạt 3/3 (tính số dư đúng, hoàn tác/idempotency, kiểm tra stale preview và số đếm khớp); typecheck, full lint và production build đạt. Chưa áp migrations 161/162 lên Supabase; không tự ghi lên DB thật.
 - Sửa nhãn nút xác nhận hoàn tác: chuỗi entity HTML trong biểu thức JavaScript được React in nguyên văn; dùng chuỗi Unicode để nút hiển thị “Hoàn tác phiếu”/“Đang hoàn tác…”. Sau sửa đạt typecheck, lint file và production build.
+
+# 2026-12-11 — Đồng nhất số dư chip Sổ quỹ và popup kiểm tiền (KH-05/KH-08)
+- Migration `202612110163_cash_count_use_ledger_balance.sql` đổi `cash_count_workspace` và `create_cash_count` sang dùng `private.entry_workspace('cash', today)` làm nguồn số dư; tránh hai truy vấn cộng sổ độc lập. Chip trên trang ghi rõ ngày đang chọn; popup luôn dùng ngày hiện tại.
+- Bằng chứng: PGlite `cash-count.test.ts` đạt 3/3, gồm số dư và RPC xác nhận bỏ qua dòng sổ đã hoàn tác. Chưa áp migration 163 lên Supabase; kiểm tra UAT cần so chip và popup khi ngày lọc là hôm nay.
