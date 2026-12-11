@@ -1,4 +1,7 @@
-# 2026-12-10 — Đồng nhất duyệt hàng loạt với thao tác từng điểm (KH-03/KH-10)
+# 2026-12-11 — Sửa nhãn tài khoản và lỗi chữ trong kiểm quỹ (KH-05/KH-09/KH-10)
+
+- Ảnh người dùng cho thấy nhãn `undefined · Tiền mặt` do UI đọc `row.code` trong khi `cash_count_workspace` chỉ trả trường `id/name/balance_vnd/kind`; nhãn nay chỉ hiện mã nếu có, nếu không hiển thị tên tài khoản. Sửa phần hướng dẫn Sổ quỹ bị lưu thành dấu `?`, và thay HTML entity/chuỗi mất dấu trong nút, lịch sử và hộp thoại hoàn tác bằng tiếng Việt Unicode.
+- Kiểm tra: `npm run typecheck` đạt; `npm run lint` đạt; `npx tsx --test --test-isolation=none tests/cash-count.test.ts` đạt 3/3; `git diff --check` đạt. Chưa UAT trình duyệt, chưa commit/push/deploy.# 2026-12-10 — Đồng nhất duyệt hàng loạt với thao tác từng điểm (KH-03/KH-10)
 
 - Phản hồi người dùng: duyệt từng điểm được nhưng duyệt tất cả không được. Tách chung hàm completeStore để cả nút từng điểm và hàng loạt dùng đúng cùng RPC, payload, khóa idempotency và xử lý trường hợp không cần sản xuất. Hàng loạt gọi từng điểm tuần tự; dùng số đã nhập nếu người dùng đã xác nhận điểm đó, nếu chưa thì áp dụng mặc định như checkbox hoàn tất của từng điểm; lỗi một điểm không dừng các điểm sau.
 - Bằng chứng sau chỉnh: 5 kiểm thử store-production đạt; typecheck, lint và production build đạt. Chưa UAT trình duyệt.
