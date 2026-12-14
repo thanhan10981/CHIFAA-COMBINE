@@ -256,3 +256,30 @@ test('finished goods quantity corrections create audited immutable deltas with i
  await db.query("insert into accounting_periods(starts_on,ends_on,status) values($1,$1,'closed')",[date]);
  await assert.rejects(()=>rpc('adjust_finished_goods_stock',[ids.product,date,first.quantity,'20','Closed period correction',randomUUID()]),/PERIOD_CLOSED/);
 });
+
+test('KH-04 onsite destruction support carries to the next order without stock or original revenue reduction',async()=>{
+ const today=(await db.query<{d:string}>("select (now() at time zone 'Asia/Ho_Chi_Minh')::date::text d")).rows[0].d;
+ const tomorrow=(await db.query<{d:string}>("select ((now() at time zone 'Asia/Ho_Chi_Minh')::date+1)::text d")).rows[0].d;
+ const store=randomUUID();await db.query("insert into stores(id,code,name) values($1,'ONSITE-SUPPORT','Synthetic onsite support')",[store]);
+ await db.query('insert into store_users(store_id,user_id) values($1,$2)',[store,identities.a]);
+ await db.query("insert into store_product_prices(store_id,product_id,price_vnd,effective_from) values($1,$2,15000,'2020-01-01')",[store,ids.product]);
+ for(const date of [today,tomorrow]){const batch=(await db.query<{id:string}>("insert into production_batches(warehouse_id,produced_on,delivery_date,status) values($1,$2,$2,'posted') returning id",[ids.warehouse,date])).rows[0].id;await db.query('insert into production_batch_lines(batch_id,product_id,recipe_version_id,main_quantity,extra_quantity,rejected_quantity) values($1,$2,$3,10,0,0)',[batch,ids.product,productVersion]);}
+ const order=async(date:string)=>{const id=String((await rpc('submit_order',[store,date,'AM',[{product_id:ids.product,quantity:10}],'Synthetic onsite support',randomUUID()],identities.a)).rows[0].result.order_id);await rpc('review_order',[id,1,true,'',randomUUID()]);const version=(await db.query<{version:number}>('select version from customer_orders where id=$1',[id])).rows[0].version;return {id,version};};
+ const first=await order(today);const fulfilled=(await rpc('fulfill_order_delivery_settle',[first.id,first.version,'receivable',null,0,randomUUID()])).rows[0].result;
+ const line=(await db.query<{id:string}>('select id from delivery_items where delivery_id=$1',[fulfilled.delivery_id])).rows[0].id;
+ const key=randomUUID(),args=[fulfilled.delivery_id,today,'destroyed_credit',null,[{delivery_item_id:line,quantity:'5',pricing_mode:'unit_price',unit_price_vnd:'12000'}],'Synthetic onsite support',key];
+ const support=(await rpc('record_order_return_event_for_store',args)).rows[0].result;
+ assert.equal(support.total_support_vnd,'60000');assert.equal(support.credit_next_order,true);assert.equal(support.inventory_received,false);
+ assert.deepEqual((await rpc('record_order_return_event_for_store',args)).rows[0].result,support);
+ assert.equal((await db.query('select * from kiosk_return_lots where order_return_support_line_id in(select id from order_return_support_lines where support_id=$1)',[support.support_id])).rows.length,0);
+ assert.equal((await db.query('select * from debt_adjustments where receivable_id=$1',[fulfilled.receivable_id])).rows.length,0);
+ assert.equal((await db.query('select * from order_revenue_adjustments where support_line_id in(select id from order_return_support_lines where support_id=$1)',[support.support_id])).rows.length,0);
+ const destroyed=(await rpc('record_order_return_event_for_store',[fulfilled.delivery_id,today,'destroyed',null,[{delivery_item_id:line,quantity:'1'}],'Synthetic kiosk destruction',randomUUID()])).rows[0].result;
+ assert.equal(destroyed.total_support_vnd,'15000');assert.equal(destroyed.credit_next_order,false);
+ const reduction=await db.query<{amount:string;business_date:string}>("select amount_vnd::text amount,business_date::text business_date from order_revenue_adjustments where support_line_id in(select id from order_return_support_lines where support_id=$1)",[destroyed.support_id]);
+ assert.deepEqual(reduction.rows,[{amount:'-15000',business_date:today}]);
+ const next=await order(tomorrow);assert.equal((await rpc('order_delivery_detail',[next.id])).rows[0].result.return_credit_available_vnd,'60000');
+ const settled=(await rpc('fulfill_order_delivery_settle',[next.id,next.version,'receivable',null,0,randomUUID()])).rows[0].result;
+ assert.equal(settled.old_deduction_vnd,'60000');
+ await assert.rejects(()=>rpc('reverse_order_return_event',[support.support_id,1,today,'Cannot undo applied credit',randomUUID()]),/ORDER_RETURN_CREDIT_APPLIED/);
+});

@@ -1,3 +1,10 @@
+# 2026-12-13 — Hỗ trợ hủy tại điểm cấn đơn kế tiếp (KH-04/KH-05/KH-09/KH-10)
+
+- Người dùng chốt hai chính sách: hủy hỗ trợ tại điểm dùng giá thu hồi riêng, cấn đơn tiếp; hủy ki-ốt dùng giá bán, giảm doanh thu ngày hủy. Ghi quy tắc vào tài liệu yêu cầu.
+- Migration 164 thêm loại `destroyed_credit`: dùng cơ chế snapshot giá thu hồi trên từng dòng và cấn trừ có liên kết hiện có; không nhập kho, không điều chỉnh công nợ/doanh thu đơn gốc. Bổ sung nguồn credit trong chi tiết đơn và RPC giao hàng; số lượng hủy vào đối chiếu mục tiêu. Giao diện Đơn hàng có hai nút hủy với mô tả chính sách. Giá hỗ trợ hiện được người dùng nhập/xác nhận cho từng phiếu, chưa có danh mục giá hỗ trợ riêng tự điền.
+- Kiểm tra: typecheck, lint, production build, git diff --check đạt. PGlite hồi quy chọn lọc đạt 2/2 (gồm setup công thức và kiểm tra hỗ trợ 5 × 12.000, không nhập kho/giảm đơn gốc, idempotency, cấn 60.000 vào đơn kế tiếp, chặn đảo khoản đã cấn; hủy ki-ốt giảm doanh thu đúng ngày). Suite workflows đầy đủ đạt 15/17; còn assertion kiosk_return_quantity_totals và FINISHED_GOODS_VERSION_CONFLICT ngoài kịch bản mới.
+- Chưa áp SQL cloud, chưa deploy/UAT, chưa commit/push. Không tự chuyển phiếu hủy cũ sang chính sách mới. Các công nợ âm/phiếu thu đã ghi trước lúc hủy trong ảnh vẫn cần đối chiếu tiền thực thu và điều chỉnh có tham chiếu; tính năng này không tự sửa tiền mặt của các phiếu cũ.
+
 # 2026-12-11 — Sửa nhãn tài khoản và lỗi chữ trong kiểm quỹ (KH-05/KH-09/KH-10)
 
 - Ảnh người dùng cho thấy nhãn `undefined · Tiền mặt` do UI đọc `row.code` trong khi `cash_count_workspace` chỉ trả trường `id/name/balance_vnd/kind`; nhãn nay chỉ hiện mã nếu có, nếu không hiển thị tên tài khoản. Sửa phần hướng dẫn Sổ quỹ bị lưu thành dấu `?`, và thay HTML entity/chuỗi mất dấu trong nút, lịch sử và hộp thoại hoàn tác bằng tiếng Việt Unicode.

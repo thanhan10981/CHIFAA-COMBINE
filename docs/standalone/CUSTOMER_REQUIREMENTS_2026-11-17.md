@@ -75,6 +75,12 @@ Nghiệm thu: ví dụ 100/80/10/10 giữ đủ bốn lượng; kiosk chỉ tăn
 
 ## KH-05 — Doanh thu ngày, tiền thu và công nợ
 
+### Chốt bổ sung 13/12/2026 — hai chính sách hủy (KH-04/KH-05/KH-09/KH-10)
+
+- Hủy tại điểm bán theo chính sách hỗ trợ khi không thể nhận hàng về: số lượng hủy × giá hỗ trợ thu hồi thỏa thuận riêng cho điểm bán; giữ khoản hỗ trợ để cấn vào đơn giao kế tiếp. Ví dụ 5 phần × 12.000 đ = 60.000 đ. Không nhập kho ki-ốt, không giảm khoản phải thu của đơn gốc ngay lúc hủy.
+- Hủy tại ki-ốt: số lượng hủy × giá bán trên chứng từ; giảm doanh thu ngày ghi nhận hủy, không tạo khoản cấn cho đơn sau.
+- Phân biệt điều chỉnh doanh thu với tiền thực thu/hoàn tiền. Không tự suy phiếu hủy là tiền đã chi. Phiếu cũ đã chốt cần xử lý bằng chứng từ đảo/điều chỉnh liên kết, không viết lại snapshot theo quy tắc mới.
+
 - Nhập/xem theo điểm bán, món, ngày: lượng giao/bán, giá, chiết khấu, hàng thu hồi được chấp thuận, khoản hỗ trợ, nghĩa vụ thanh toán và tiền còn thiếu.
 - Bổ sung hai cột **Tiền mặt** và **Chuyển khoản**; giữ liên kết tới khoản thu thực tế. Khách thường thanh toán trong ngày nhưng không được giả định mọi đơn đã thanh toán.
 - Khách gọi “doanh thu thuần” là tiền thực nhận từ đơn trong ngày sau xử lý chiết khấu, khoản thu hồi và công nợ. Dashboard cần cho thấy đúng dòng tiền chủ muốn theo dõi, đồng thời tách doanh thu sau giảm trừ, thực thu đơn trong ngày, thu nợ cũ và công nợ còn lại.
