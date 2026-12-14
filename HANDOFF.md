@@ -1,3 +1,8 @@
+# 2026-12-14 — Không hiển thị khoản thu dư trong danh sách thu nợ (KH-05/KH-10)
+
+- Form Thu tiền / thu nợ chỉ liệt kê khoản phải thu có số dư dương, loại khoản đã tất toán, âm hoặc chưa rõ số dư; kiểm tra lại điều kiện trước khi gửi RPC. Bảng Công nợ giữ dòng âm để đối soát nhưng đổi loại thành “Thu dư / cần đối soát”, hiển thị giá trị tuyệt đối cùng nhãn rõ ràng. Không thay đổi chứng từ/số dư PostgreSQL, không tự tạo hoàn tiền hoặc điều chỉnh tiền mặt.
+- Thêm helper Decimal dùng chung cho bộ lọc/nhãn và kiểm thử số âm -195000, số dương 84250, 0, null, sai định dạng và số vượt giới hạn integer chính xác của JavaScript. Typecheck, lint, production build, git diff --check và 2/2 kiểm thử đạt. Chưa UAT trình duyệt, chưa commit/push/deploy; thay đổi này không cần migration mới.
+
 # 2026-12-13 — Hỗ trợ hủy tại điểm cấn đơn kế tiếp (KH-04/KH-05/KH-09/KH-10)
 
 - Người dùng chốt hai chính sách: hủy hỗ trợ tại điểm dùng giá thu hồi riêng, cấn đơn tiếp; hủy ki-ốt dùng giá bán, giảm doanh thu ngày hủy. Ghi quy tắc vào tài liệu yêu cầu.
