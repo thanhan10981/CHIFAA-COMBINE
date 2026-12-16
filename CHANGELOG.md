@@ -1,3 +1,11 @@
+# 2026-12-16
+
+- KH-04/KH-05/KH-09/KH-10: Xóa vật lý điểm bán khỏi danh mục và giữ danh tính lịch sử trong schema private. Migration 165 chuyển FK lịch sử, bảo toàn chứng từ/số tiền/version/snapshot, thu hồi truy cập/link đặt hàng và giữ tên cũ trên báo cáo; giữ kho/cửa hàng con, thu được công nợ cũ và tách UUID khi dùng lại mã. Hộp thoại xóa mô tả đúng hành vi. 3/3 kiểm thử tích hợp xóa/ki-ốt/quyền, 6/6 hồi quy tài chính/báo cáo và 3/3 hồi quy danh mục đạt; typecheck/lint/build/db:types đạt. Chưa áp SQL cloud hoặc deploy/UAT; xem HANDOFF.md.
+
+# 2026-12-15
+
+- KH-04/KH-09/KH-10: Hộp thoại xóa điểm bán có lối mở form Ngừng hoạt động, hướng dẫn xử lý STORE_REFERENCED và chặn thử xóa lại khi đã biết có liên kết. Giữ RPC xóa vật lý chỉ dành cho điểm không có tham chiếu. PGlite danh mục 7/8 đạt (ca discount đặt ngày cũ báo INVALID_ORDER); kiểm thử ngừng hoạt động xác nhận giữ liên kết, audit, quyền, idempotency và version. Chưa thay đổi dữ liệu cloud/deploy/UAT; xem HANDOFF.md.
+
 # 2026-12-07
 
 - KH-06/KH-08/KH-10: Form thêm mục tiêu tùy chỉnh mặc định cho chọn khoản chi chính/khoản cộng thêm, tự chia doanh thu thuần và nhân 100%; công thức tùy chọn nằm trong chế độ nâng cao. Gợi ý công thức khi sửa mục tiêu bảo trì cũ; sửa hướng dẫn tiếng Việt lỗi mã hóa. Lưu cấu hình allowlist trong PostgreSQL + nhật ký, Dashboard tính theo tháng và hiện phép thế số. Migration 159 chưa áp cloud. Typecheck/lint/build/diff check và 3 test công thức/RPC đạt; chưa UAT/deploy.

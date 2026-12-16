@@ -145,6 +145,12 @@ Nghiệm thu: nhập sáng + bổ sung chiều cộng đúng; thay thế toàn n
 
 ## KH-10 — Nguyên tắc xuyên suốt và thứ tự triển khai
 
+### Chốt bổ sung 16/12/2026 — Xóa vĩnh viễn điểm bán, giữ lịch sử (KH-04/KH-05/KH-09/KH-10)
+
+- Owner chọn xóa bản ghi điểm bán khỏi danh mục hiện hành, ngắt quyền sử dụng và link đặt hàng. Giữ chứng từ, số tiền, công nợ, kho và tên điểm bán cũ trong lịch sử/báo cáo; không xóa dây chuyền chứng từ.
+- Tham chiếu lịch sử cần tách khỏi bản ghi danh mục; dùng lại mã điểm bán phải có danh tính mới và không nhận chứng từ/công nợ cũ. Vẫn thu và điều chỉnh được công nợ cũ qua workflow có quyền/audit.
+- Đây là quyết định nghiệp vụ, không phải bằng chứng đã triển khai hoặc cho phép tự áp SQL cloud/deploy. Bằng chứng nằm ở HANDOFF.md và kiểm thử riêng.
+
 - PostgreSQL/Supabase là nguồn chuẩn; hai workbook gốc chỉ là nguồn tham chiếu được giữ nguyên.
 - Nhãn nghiệp vụ tiếng Việt, số tiền format VND, responsive điện thoại/tablet/desktop. Không dùng số demo làm số thật.
 - Mọi số liệu báo cáo phải có kỳ, nguồn, mức đầy đủ và đường truy chứng từ. Tiền, sản lượng, luồng kho và công nợ không được tính trùng khi liên thông.

@@ -31,15 +31,15 @@ test('default prices and store overrides apply by date; decimal money strings an
  const catalogue=await rpc('commercial_catalog',['products','2026-11-18','','',0,25]);const rows=catalogue.rows as Record<string,unknown>[];assert.equal(rows.find(r=>r.id===ids.product)?.price_vnd,'15000');
  await assert.rejects(()=>asUser(db,identities.b,()=>db.query("select * from portal_catalog($1,'2026-11-18')",[ids.store])),/FORBIDDEN/);
 });
-test('store delete is hard when unreferenced and is blocked without removing linked records',async()=>{
- const referencedVersion=await version('stores',ids.store);
- await assert.rejects(()=>rpc('delete_store',[ids.store,referencedVersion,randomUUID()]),/STORE_REFERENCED/);
- assert.equal((await db.query<{id:string}>('select id from stores where id=$1',[ids.store])).rows[0].id,ids.store);
- const id=randomUUID();await db.query("insert into stores(id,code,name) values($1,'COMM-DELETE','Unreferenced synthetic store')",[id]);
+test('store delete physically removes the catalog row and retains referenced identities',async()=>{
+ const id=randomUUID();await db.query("insert into stores(id,code,name) values($1,'COMM-DELETE','Synthetic linked store')",[id]);
+ await db.query('insert into store_users(store_id,user_id) values($1,$2)',[id,identities.a]);
  const key=randomUUID(),ver=await version('stores',id),deleted=await rpc('delete_store',[id,ver,key]);
  assert.deepEqual(await rpc('delete_store',[id,ver,key]),deleted);
- assert.deepEqual(deleted,{id,deleted:true});
+ assert.deepEqual(deleted,{id,deleted:true,history_preserved:true});
  assert.equal((await db.query('select id from stores where id=$1',[id])).rows.length,0);
+ assert.equal((await db.query<{active:boolean}>('select active from store_users where store_id=$1',[id])).rows[0].active,false);
+ assert.equal((await db.query('select id from private.store_identities where id=$1 and deleted_at is not null',[id])).rows.length,1);
  await assert.rejects(()=>rpc('delete_store',[id,ver,randomUUID()]),/STORE_NOT_FOUND/);
 });
 test('discount matrix uses explicit false as zero, appends dates, requires complete products and never rewrites existing orders',async()=>{

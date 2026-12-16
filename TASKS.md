@@ -1,3 +1,15 @@
+## Xóa điểm bán và giữ lịch sử — 2026-12-16 (KH-04/KH-05/KH-09/KH-10)
+
+- [x] Chốt yêu cầu giữ chứng từ/số tiền/tên cũ; migration 165 tách danh tính lịch sử khỏi danh mục, giữ FK và số liệu, thu hồi quyền/link, bảo toàn kho/cửa hàng con; cập nhật RPC báo cáo và hộp thoại xóa.
+- [x] Kiểm thử xóa/rollback/idempotency/version/quyền, giữ số liệu báo cáo/công nợ/ki-ốt, mã dùng lại và private access; hồi quy danh mục/giá, typecheck/lint/build/db:types đạt. Chi tiết và giới hạn ở HANDOFF.md.
+- [ ] Áp migration 165 lên cloud đã backup và phát hành frontend khi được phép; UAT ĐB10 trên dữ liệu thật. Chưa tự áp SQL/deploy/xóa dữ liệu thật.
+
+## Xóa / ngừng hoạt động điểm bán — 2026-12-15 (KH-04/KH-09/KH-10)
+
+- [x] Bổ sung lối mở form ngừng hoạt động từ hộp thoại xóa; hướng dẫn và chặn xóa lại sau STORE_REFERENCED, giữ bảo vệ lịch sử.
+- [x] Kiểm thử PGlite xóa/ngừng hoạt động giữ liên kết, audit, quyền, idempotency và version đạt; typecheck/lint/build/diff check đạt. Suite danh mục 7/8: còn INVALID_ORDER khi test discount đặt ngày cũ.
+- [ ] UAT trình duyệt, xác định FK cụ thể trên điểm bán thật và phát hành frontend khi được cho phép; chưa đổi dữ liệu cloud, không cần SQL mới.
+
 ## Giao diện Chi tiết trang 04 Sản xuất theo điểm bán — 2026-11-27 (KH-01/KH-03/KH-10/KH-12)
 
 - [x] Bỏ khoảng trống do chiều cao tối thiểu chung khi mở `Chi tiết`; phần chi tiết mở ngay dưới điểm bán.
