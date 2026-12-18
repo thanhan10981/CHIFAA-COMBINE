@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import type {PGlite} from '@electric-sql/pglite';
 import {database,asUser,identities} from './database-fixture';
+import {kioskSubmitError} from '../features/operations/kiosk-submit-error';
 let db:PGlite;
 const ids={store:randomUUID(),destination:randomUUID(),product:randomUUID(),warehouse:randomUUID(),cash:randomUUID(),bank:randomUUID()};
 type Item={id:string;version:number;document_version:number;lot_id:string;lot_version:number;status:string;balance:string;issued?:string;origin_kind?:string};
@@ -218,4 +219,36 @@ test('kiosk POS approval issues only source lots once, rolls back shortages, res
  await rpc('fulfill_order_delivery_settle',[next,(await state(next)).version,'receivable',null,0,randomUUID()]);
  assert.equal((await state(next)).status,'fulfilled');assert.equal(await issued(),14);assert.equal(await balance(),beforeDelivery);
  assert.equal((await db.query('select id from kiosk_return_lots where warehouse_id=$1',[wh])).rows.length,2,'delivery must not replenish the source');
+});
+
+test('legacy kiosk tabs can submit only with an unambiguous warehouse and safely retry',async()=>{
+ const day=(await db.query<{d:string}>("select (now() at time zone 'Asia/Ho_Chi_Minh')::date::text as d")).rows[0].d;
+ await db.query("update stores set address='Test address',contact='0900000000' where id=$1",[ids.destination]);
+ await db.query("update products set published=true where id=$1",[ids.product]);
+ const args=[ids.destination,day,'AM',[{product_id:ids.product,quantity:'1',price_vnd:'25',toppings:[]}],'',randomUUID()];
+ const submit=(params:unknown[])=>rpc('kiosk_submit_internal_order',params);
+ await assert.rejects(rpc('kiosk_submit_internal_order',args,identities.a),/FORBIDDEN/);
+ await assert.rejects(submit(args),/KIOSK_SOURCE_REQUIRED/);
+ await assert.rejects(submit([...args,randomUUID()]),/KIOSK_SOURCE_REQUIRED/);
+ const disabled=await db.query<{id:string}>("update warehouses set active=false where kind='kiosk' and active and id<>$1 returning id",[ids.warehouse]);
+ try{
+  const result=await submit(args);
+  assert.equal(result.status,'submitted');
+  const row=await db.query('select order_source,kiosk_source_warehouse_id,plan_id from customer_orders where id=$1',[result.order_id]);
+  assert.deepEqual(row.rows,[{order_source:'kiosk_internal',kiosk_source_warehouse_id:ids.warehouse,plan_id:null}]);
+  assert.equal((await db.query('select id from kiosk_stock_issues where customer_order_id=$1',[result.order_id])).rows.length,0);
+  await db.query('update warehouses set active=true where id=$1',[disabled.rows[0].id]);
+  assert.deepEqual(await submit(args),result);
+  await assert.rejects(submit([...args,ids.warehouse]),/IDEMPOTENCY_CONFLICT/);
+ }finally{
+  for(const row of disabled.rows)await db.query('update warehouses set active=true where id=$1',[row.id]);
+ }
+});
+
+test('rejected orders unlock the cart while uncertain network retries keep the original request',()=>{
+ assert.match(kioskSubmitError({code:'PGRST202'}).message,/PGRST202/);
+ assert.equal(kioskSubmitError({code:'P0001',message:'RATE_LIMIT'}).retrySame,false);
+ assert.match(kioskSubmitError({code:'P0001',message:'INVALID_ORDER_ITEMS'}).message,/giỏ hàng/);
+ assert.equal(kioskSubmitError({code:'',message:'Failed to fetch'}).retrySame,true);
+ assert.doesNotMatch(kioskSubmitError({code:'23505',message:'private data'}).message,/private data/);
 });

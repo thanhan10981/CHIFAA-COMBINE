@@ -1,3 +1,9 @@
+# 2026-12-18 — Tương thích gửi đơn ki-ốt (KH-04/05/10/12)
+
+- Tái hiện trên PGlite sau 166, gọi 6 tham số từ web cũ báo 42883. Ảnh chỉ có thông báo chung, chưa xác minh mã lỗi cloud. Migration 167 sau 166 dùng một RPC với p_warehouse tùy chọn. Chỉ suy ra kho nếu đúng một kho ki-ốt hoạt động. Nếu có nhiều kho cần tải web mới và chọn kho. Giữ quyền, khóa chống trùng và xuất tồn khi duyệt.
+- Hộp xác nhận hiển thị kho xuất và điểm nhận. Lỗi máy chủ từ chối cho phép sửa giỏ, lỗi mạng chưa rõ kết quả giữ yêu cầu và mã cũ để thử lại.
+- 11/11 kiosk-workflow đạt, gồm gửi 6 và 7 tham số, thiếu kho, nhiều kho, quyền, gửi lại và kiểm tra xuất tồn. db:types, typecheck, lint và build đạt. Chưa chạy toàn bộ suite, chưa kiểm tra trình duyệt thực tế hoặc áp SQL cloud, chưa triển khai.
+
 # 2026-12-18 — Xuất kho khi duyệt đơn POS ki-ốt (KH-01/03/04/05/09/10/12)
 
 - Theo yêu cầu mới, migration 202612180166_kiosk_order_stock.sql lưu kho nguồn tách khỏi điểm nhận. Duyệt tại Khách hàng xuất các lô theo ngày nhận rồi UUID, ngày xuất là ngày duyệt tại Việt Nam. Thiếu tồn thì rollback toàn đơn. Hủy trước giao đảo phiếu liên kết, muốn sửa lượng sau duyệt cần hủy và đặt lại. Giữ bước giao và thanh toán/công nợ, không tự nhập ngược vào cùng kho. Loại đơn này khỏi kế hoạch, bàn sản xuất, nhu cầu nguyên liệu và trừ tồn thành phẩm.
