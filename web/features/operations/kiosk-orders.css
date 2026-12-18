@@ -6,7 +6,7 @@
 .kiosk-order-header,.kiosk-internal-receipt-toolbar,.kiosk-order-confirm header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
 .kiosk-order-header h2,.kiosk-order-confirm h2{margin:.1rem 0 .35rem}
 .kiosk-order-header p:last-child,.kiosk-order-confirm>p{color:var(--muted,#667085);margin:.25rem 0 0}
-.kiosk-order-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;padding:1rem 0}
+.kiosk-order-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;padding:1rem 0}
 .kiosk-order-filters label,.kiosk-order-cart>label,.kiosk-order-confirm>label{display:grid;gap:.35rem;font-weight:600}
 .kiosk-order-filters select,.kiosk-order-filters input,.kiosk-order-cart textarea,.kiosk-order-confirm input{width:100%;min-height:2.7rem;border:1px solid var(--border,#d8dee8);border-radius:.65rem;padding:.55rem .7rem;background:var(--surface,#fff);color:inherit}
 .kiosk-order-discount-note{padding:.65rem .8rem;border-radius:.6rem;background:#fff7ed;color:#8a4314;font-size:.88rem}

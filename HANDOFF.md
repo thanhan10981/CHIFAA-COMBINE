@@ -1,3 +1,10 @@
+# 2026-12-18 — Xuất kho khi duyệt đơn POS ki-ốt (KH-01/03/04/05/09/10/12)
+
+- Theo yêu cầu mới, migration 202612180166_kiosk_order_stock.sql lưu kho nguồn tách khỏi điểm nhận. Duyệt tại Khách hàng xuất các lô theo ngày nhận rồi UUID, ngày xuất là ngày duyệt tại Việt Nam. Thiếu tồn thì rollback toàn đơn. Hủy trước giao đảo phiếu liên kết, muốn sửa lượng sau duyệt cần hủy và đặt lại. Giữ bước giao và thanh toán/công nợ, không tự nhập ngược vào cùng kho. Loại đơn này khỏi kế hoạch, bàn sản xuất, nhu cầu nguyên liệu và trừ tồn thành phẩm.
+- Không chuyển đơn đã duyệt theo luồng cũ. Đơn POS cũ chờ duyệt thiếu kho chỉ tự chọn nếu có một kho ki-ốt hoạt động, nếu nhiều kho cần từ chối và tạo lại đúng nguồn. Đơn portal thường giữ luồng cũ.
+- Đạt 29/29 ca trong kiosk-workflow, approved-order-management, store-production, order-requirements, production-planning-sources và order-summary trên môi trường cục bộ. Có ca PGlite kiểm tra thiếu tồn, từ chối, quyền, duyệt lặp, xuất nhiều lô, hủy, chặn đảo rời, giao ghi nợ không giảm thành phẩm hoặc tự nhập lại. Sửa ca tổng trả cũ để gọi đúng vai trò và đọc kết quả dạng bảng. Đã tạo lại DB types, typecheck, lint và build đạt. Sau chỉnh cache chi tiết đơn đã kiểm tra lại tsc và ESLint tệp liên quan.
+- Chưa chạy toàn bộ suite hoặc UAT trình duyệt, chưa áp SQL cloud hay deploy. Khi được phép cần áp 166 sau 165 và triển khai web đồng bộ vì RPC tạo đơn thêm p_warehouse.
+
 # 2026-12-16 — Xóa điểm bán khỏi danh mục, giữ chứng từ và tên cũ (KH-04/KH-05/KH-09/KH-10)
 
 - Owner chốt xóa vĩnh viễn bản ghi danh mục, giữ chứng từ/số tiền/tên cũ trong lịch sử. Luồng này thay phương án chỉ ngừng hoạt động của checkpoint 15/12 bên dưới.

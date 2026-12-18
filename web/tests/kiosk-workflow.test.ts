@@ -73,7 +73,7 @@ test('daily kiosk ledger treats the first received delivery as opening stock and
 
 test('legacy 100/80/10/10: approval has no stock/revenue, receipt adds 10, sale consumes once and posts exact finance',async()=>{
  const {src,lot}=await approved();assert.equal((await report()).inventory.length,0);assert.equal((await db.query<Record<string,unknown>>('select id from kiosk_sales')).rows.length,0);
- const totals=(await db.query<{result:{unit:string;quantity:string}}>('select public.kiosk_return_quantity_totals($1,$2) result',['2026-11-17','2026-11-17'])).rows[0].result;assert.deepEqual(totals,{unit:'portion',quantity:'10.000000'},'sum listed return quantity before the kiosk receives the goods');
+ const totals=(await asUser(db,identities.admin,()=>db.query('select * from public.kiosk_return_quantity_totals($1,$2)',['2026-11-17','2026-11-17']))).rows[0];assert.deepEqual(totals,{unit:'portion',quantity:'10.000000'},'sum listed return quantity before the kiosk receives the goods');
  const key=randomUUID();assert.deepEqual(await action('receive',lot,1,{warehouse_id:ids.warehouse},key),await action('receive',lot,1,{warehouse_id:ids.warehouse},key));
  await assert.rejects(()=>action('receive',lot,2,{warehouse_id:ids.warehouse}),/KIOSK_INVALID_STATUS/);
  assert.equal((await report()).inventory.find(row=>row.id===lot)?.balance,'10.000000');
@@ -179,4 +179,43 @@ test('kiosk read/write scope, closed periods and source changes remain enforced 
  await db.query<Record<string,unknown>>('update sales_lines set returned=9 where id=$1',[src.line]);
  await assert.rejects(()=>action('receive',lot,1,{warehouse_id:ids.warehouse}),/KIOSK_SOURCE_CHANGED/);
  await assert.rejects(()=>report(),/KIOSK_SOURCE_CHANGED/);
+});
+
+test('kiosk POS approval issues only source lots once, rolls back shortages, restores cancellation and bypasses production at delivery',async()=>{
+ const wh=randomUUID();
+ await db.query("insert into warehouses(id,code,name,kind) values($1,'POS-SOURCE','POS source','kiosk')",[wh]);
+ await db.query("update stores set address='Test address',contact='0900000000' where id=$1",[ids.destination]);
+ await db.query("update products set published=true where id=$1",[ids.product]);
+ const day=(await db.query<{day:string}>("select (now() at time zone 'Asia/Ho_Chi_Minh')::date::text as day")).rows[0].day;
+ for(let i=0;i<2;i++){const {lot}=await approved();await action('receive',lot,1,{warehouse_id:wh});}
+ const submit=async(q:number)=>String((await rpc('kiosk_submit_internal_order',[ids.destination,day,'AM',[{product_id:ids.product,quantity:String(q),price_vnd:'25',toppings:[]}],'',randomUUID(),wh])).order_id);
+ const state=async(id:string)=>(await db.query<{version:number;status:string;plan_id:string|null}>('select version,status,plan_id from customer_orders where id=$1',[id])).rows[0];
+ const issued=async()=>(await db.query<{q:number}>("select coalesce(sum(i.quantity),0)::int q from kiosk_stock_issues i join kiosk_return_lots l on l.id=i.lot_id where l.warehouse_id=$1 and i.status='posted'",[wh])).rows[0].q;
+ const review=async(id:string,approve=true)=>[id,(await state(id)).version,ids.destination,approve,true,'Test review',randomUUID()];
+ const short=await submit(21);
+ await assert.rejects(rpc('review_order_with_credit',await review(short)),/KIOSK_INSUFFICIENT_STOCK/);
+ assert.equal((await state(short)).status,'submitted');assert.equal(await issued(),0);
+ await rpc('review_order_with_credit',await review(short,false));assert.equal(await issued(),0);
+ const first=await submit(12),args=await review(first);
+ await assert.rejects(rpc('review_order_with_credit',args,identities.a),/FORBIDDEN/);
+ assert.equal((await rpc('review_order_with_credit',args)).kiosk_issued,true);
+ await rpc('review_order_with_credit',args);
+ assert.equal(await issued(),12);assert.equal((await state(first)).plan_id,null);
+ assert.equal((await state(first)).status,'approved');
+ const issue=(await db.query<{id:string;version:number}>('select id,version from kiosk_stock_issues where customer_order_id=$1',[first])).rows[0];
+ await assert.rejects(issueAction('reverse',issue.id,issue.version,{note:'Manual reversal'},randomUUID(),day),/KIOSK_CANCEL_ORDER_REQUIRED/);
+ await rpc('cancel_approved_order',[first,(await state(first)).version,'Cancelled order',randomUUID()]);
+ assert.equal(await issued(),0);
+ await db.query('update stores set kiosk_stock_destination=true,kiosk_stock_warehouse_id=$2 where id=$1',[ids.destination,wh]);
+ const next=await submit(14);await rpc('review_order_with_credit',await review(next));
+ const detail=await rpc('order_delivery_detail',[next]);assert.equal(detail.kiosk_order,true);assert.equal(detail.kiosk_source_name,'POS source');
+ assert.equal(Number((detail.items as {available_quantity:string}[])[0].available_quantity),14);
+ const balance=async()=>Number((await db.query<{q:string}>('select private.finished_goods_balance($1,$2) q',[ids.product,day])).rows[0].q);
+ const beforeDelivery=await balance();
+ const summary=await rpc('order_customer_summary',[day]);
+ assert.ok((summary.orders as {id:string;kiosk_issued:boolean}[]).some(o=>o.id===next&&o.kiosk_issued));
+ assert.equal((await db.query('select id from private.production_orders where id=$1',[next])).rows.length,0);
+ await rpc('fulfill_order_delivery_settle',[next,(await state(next)).version,'receivable',null,0,randomUUID()]);
+ assert.equal((await state(next)).status,'fulfilled');assert.equal(await issued(),14);assert.equal(await balance(),beforeDelivery);
+ assert.equal((await db.query('select id from kiosk_return_lots where warehouse_id=$1',[wh])).rows.length,2,'delivery must not replenish the source');
 });
