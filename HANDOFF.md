@@ -1,3 +1,8 @@
+# 2026-12-23 — Dashboard điểm bán quá thời gian (KH-01/04/05/07/10)
+
+- Migration 174 gom yêu cầu giá vốn theo phiên bản, ngày và lượng chính xác trong một lần gọi báo cáo, giữ lịch sử 165, quyền và giá chưa biết. Chỉ tải khi mở tab Điểm bán, hiện lỗi 57014 tại bảng và cho thử lại.
+- Typecheck, lint, build và 5 kiểm thử PGlite điểm bán/lịch sử đạt. 20 điểm × 2 ngày với 2 mức lượng chỉ cần 4 lần tính, tổng 51.250 đ theo giá từng ngày. Chưa chạy toàn bộ suite. Chưa áp cloud, cần kiểm tra thời gian trên kỳ thực sau migration 174.
+
 # 2026-12-23 — Chạy lại gói báo cáo khi đã có cost_on (KH-05/07/08/09/10)
 
 - Tái hiện lỗi 42701 khi chạy lại SQL 172 cũ. Bản 172 và 173 mới cùng khóa cài đặt, kiểm tra cột, hàm và đối tượng đã có, bỏ qua phiên bản đã đủ và dừng nếu cấu trúc không tương thích. Không ghi đè công thức 173 khi chạy lại 172.
