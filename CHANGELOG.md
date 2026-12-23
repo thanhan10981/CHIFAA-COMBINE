@@ -1,3 +1,19 @@
+# 2026-12-23 — Sửa gói cài 171 (KH-10)
+
+- Bật RLS private.health_probe, giữ REVOKE. Đổi hàm thay chuỗi để giữ nguyên dấu $$ trong khối DO. Đã tạo lại output/chifaa-idle-health.sql.
+- PGlite 1/1 đạt gồm RLS và quyền đọc anon/authenticated. Gói thật đi đến chặn thiếu pg_cron như dự kiến, giả lập cron và bỏ chặn trong bộ nhớ xác nhận 1 cấu hình. Typecheck, lint, build đạt. Chưa áp cloud hoặc kiểm thử lịch thật.
+
+# 2026-12-23 — Kiểm tra API khi không hoạt động 72 giờ (KH-10)
+
+- Migration 171 tạo RPC chỉ đọc chifaa_health và cron chifaa-idle-health mỗi giờ phút 17. Dựa vào đăng nhập, tạo/cập nhật phiên và audit trừ dọn tự động. Chỉ xem trang có thể không được ghi nhận. Thành công đợi 72 giờ, lỗi thử lại giờ sau. Không ghi chứng từ.
+- Trong web chạy node --env-file=.env.local scripts/package-idle-health.mjs để tạo output/chifaa-idle-health.sql ngoài Git. Dùng file này đúng dự án vì migration riêng chưa có URL và publishable key. Kiểm tra active, cron.job_run_details và private.health_probe.last_success sau khi áp.
+- PGlite 2/2 idle-health và audit-retention đạt, HTTP giả lập. db:types, typecheck, lint, build đạt. Chưa chạy toàn bộ suite, chưa áp cloud, chưa xác minh pg_cron/HTTP thật. Không bảo đảm dự án Free tránh bị tạm dừng.
+
+# 2026-12-23 — Giữ nhật ký hoạt động 7 ngày (KH-09/KH-10)
+
+- Migration 170 thay lịch 30 ngày bằng lịch hằng ngày 03:15 UTC khi có pg_cron. Dọn tự động và thủ công chỉ xóa audit_logs cũ hơn 7 ngày. Không dọn ngay khi áp migration, không sửa chứng từ. Đồng bộ giao diện /app/audit.
+- PGlite audit-retention.test.ts đạt 1/1 (quyền, mốc đúng 7 ngày, chạy lại, sự kiện dọn). Typecheck, lint và build đạt. Chưa chạy toàn bộ suite. Chưa áp SQL cloud hoặc deploy. Sau khi áp cần xác minh cron.job và lần chạy đầu trên Supabase.
+
 # 2026-12-16
 
 - KH-04/KH-05/KH-09/KH-10: Xóa vật lý điểm bán khỏi danh mục và giữ danh tính lịch sử trong schema private. Migration 165 chuyển FK lịch sử, bảo toàn chứng từ/số tiền/version/snapshot, thu hồi truy cập/link đặt hàng và giữ tên cũ trên báo cáo; giữ kho/cửa hàng con, thu được công nợ cũ và tách UUID khi dùng lại mã. Hộp thoại xóa mô tả đúng hành vi. 3/3 kiểm thử tích hợp xóa/ki-ốt/quyền, 6/6 hồi quy tài chính/báo cáo và 3/3 hồi quy danh mục đạt; typecheck/lint/build/db:types đạt. Chưa áp SQL cloud hoặc deploy/UAT; xem HANDOFF.md.
