@@ -7,7 +7,7 @@ export async function createExecutiveFinanceWorkbook(input:{start:string;end:str
  workbook.subject='Báo cáo kết quả kinh doanh';
  workbook.created=new Date();
  const sheet=workbook.addWorksheet('Kết quả kinh doanh',{views:[{state:'frozen',ySplit:5,showGridLines:false}]});
- sheet.columns=[{width:64},{width:24,style:{numFmt:'#,##0;[Red](#,##0);–'}},{width:22,style:{numFmt:'0.0%;[Red](0.0%);–'}},{width:72}];
+ sheet.columns=[{width:64},{width:24,style:{numFmt:'#,##0;[Red](#,##0);–'}},{width:22,style:{numFmt:'0.00%;[Red](0.00%);0.00%'}},{width:72}];
  sheet.mergeCells('A1:D1');sheet.getCell('A1').value='CHIFAA FOOD | BÁO CÁO KẾT QUẢ KINH DOANH';
  sheet.getCell('A1').font={bold:true,size:16,color:{argb:'FFFFFFFF'}};sheet.getCell('A1').fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF167A43'}};sheet.getRow(1).height=30;
  sheet.mergeCells('A2:D2');sheet.getCell('A2').value=`Kỳ báo cáo: ${input.start} — ${input.end}`;sheet.getCell('A2').font={bold:true,color:{argb:'FF173349'}};

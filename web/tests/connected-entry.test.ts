@@ -49,15 +49,15 @@ test('KH-02/09 overnight8hours, correction replaces shift; daily/month allowance
  await assert.rejects(submit('attendance','2026-11-17',a),/PAYROLL_MONTH_POSTED/);
 });
 test('KH-02 advance paid from attendance is recorded once in cash and deducted from remaining payroll; corrections reverse the old movement',async()=>{
- const shift=await submit('attendance','2026-11-18',{employee_id:employee,starts_at:'2026-11-18T00:00:00+07:00',ends_at:'2026-11-18T08:00:00+07:00',break_minutes:'0',department:'SX',daily:'0',support:'0',advance:'50000',account_id:account,deduction:'0'});
- let cash=await workspace('cash','2026-11-18');assert.equal(cash.rows.filter(r=>String(r.note).includes('Ứng lương')).length,1);assert.equal(cash.rows.find(r=>String(r.note).includes('Ứng lương'))?.amount_vnd,'50000');
- let payroll=await workspace('payroll','2026-11-18');assert.equal(payroll.rows[0].advance_vnd,'50000');assert.equal(payroll.rows[0].payable_vnd,'70000');
- const revised=await submit('attendance','2026-11-18',{employee_id:employee,starts_at:'2026-11-18T00:00:00+07:00',ends_at:'2026-11-18T08:00:00+07:00',break_minutes:'0',department:'SX',daily:'0',support:'0',advance:'60000',account_id:account,deduction:'0'},String(shift.journal_id));
- cash=await workspace('cash','2026-11-18');assert.equal(cash.rows.filter(r=>String(r.note).includes('Ứng lương')).length,1);assert.equal(cash.rows.find(r=>String(r.note).includes('Ứng lương'))?.amount_vnd,'60000');
- payroll=await workspace('payroll','2026-11-18');assert.equal(payroll.rows[0].advance_vnd,'60000');assert.equal(payroll.rows[0].payable_vnd,'60000');
- const movements=(await db.query<{direction:string;amount_vnd:string;effective:boolean}>('select direction,amount_vnd::text,effective from cash_ledger where attendance_shift_id is not null order by created_at')).rows;assert.deepEqual(movements.map(m=>[m.direction,m.amount_vnd,m.effective]),[['out','50000',false],['in','50000',true],['out','60000',true]]);
+ const shift=await submit('attendance','2026-10-18',{employee_id:employee,starts_at:'2026-10-18T00:00:00+07:00',ends_at:'2026-10-18T08:00:00+07:00',break_minutes:'0',department:'SX',daily:'0',support:'0',advance:'50000',account_id:account,deduction:'0'});
+ let cash=await workspace('cash','2026-10-18');assert.equal(cash.rows.filter(r=>String(r.note).includes('Ứng lương')).length,1);assert.equal(cash.rows.find(r=>String(r.note).includes('Ứng lương'))?.amount_vnd,'50000');
+ let payroll=await workspace('payroll','2026-10-18');assert.equal(payroll.rows[0].advance_vnd,'50000');assert.equal(payroll.rows[0].payable_vnd,'70000');
+ const revised=await submit('attendance','2026-10-18',{employee_id:employee,starts_at:'2026-10-18T00:00:00+07:00',ends_at:'2026-10-18T08:00:00+07:00',break_minutes:'0',department:'SX',daily:'0',support:'0',advance:'60000',account_id:account,deduction:'0'},String(shift.journal_id));
+ cash=await workspace('cash','2026-10-18');assert.equal(cash.rows.filter(r=>String(r.note).includes('Ứng lương')).length,1);assert.equal(cash.rows.find(r=>String(r.note).includes('Ứng lương'))?.amount_vnd,'60000');
+ payroll=await workspace('payroll','2026-10-18');assert.equal(payroll.rows[0].advance_vnd,'60000');assert.equal(payroll.rows[0].payable_vnd,'60000');
+ const movements=(await db.query<{direction:string;amount_vnd:string;effective:boolean}>('select direction,amount_vnd::text,effective from cash_ledger where attendance_shift_id is not null or reverses_id in (select id from cash_ledger where attendance_shift_id is not null) order by created_at, direction')).rows;assert.deepEqual(movements.map(m=>[m.direction,m.amount_vnd,m.effective]),[['out','50000',false],['in','50000',false],['out','60000',true]]);
  await asUser(db,identities.admin,()=>db.query('select public.delete_entry($1,$2)',[revised.journal_id,randomUUID()]));
- assert.equal((await db.query<{n:string}>('select sum(amount_vnd)::text n from cash_ledger where attendance_shift_id is not null and effective and direction=\'out\'')).rows[0].n,'0');
+ assert.equal((await db.query<{n:string}>('select coalesce(sum(amount_vnd),0)::text n from cash_ledger where attendance_shift_id is not null and effective and direction=\'out\'')).rows[0].n,'0');
 });
 test('KH-05 loan and payable settlements link cash, prevent principal/debt overpayment and keep interest manual',async()=>{
  const loan=await submit('loan','2026-11-18',{name:'Synthetic loan',lender:'Synthetic lender',amount:'1000000',receive_cash:false});assert.equal((await workspace('loans')).rows[0].balance_vnd,'1000000');
@@ -133,7 +133,7 @@ test('KH-10 attendance-only source and history never reveal wages or allowances'
 });
 
 
-test('KH-02/05/08/09 standalone payroll advances post cash expense, show early in staff cost without double-counting, deduct payroll payable, and reverse cleanly',async()=>{
+test('KH-02/05/08/09 standalone payroll advances post cash expense, leave earned staff cost unchanged, deduct payroll payable, and reverse cleanly',async()=>{
  const adv=await submit('payroll_advance','2026-12-03',{employee_id:employee,payroll_month:'2026-12-01',account_id:account,amount:'500000',note:'Ứng lương đầu tháng 12'});
  const cashAfterCreate=await workspace('cash','2026-12-03');
  assert.ok(cashAfterCreate.rows.some(r=>r.direction==='out'&&r.amount_vnd==='500000'&&String(r.note).includes('Ứng lương · Synthetic staff')));
@@ -146,18 +146,18 @@ test('KH-02/05/08/09 standalone payroll advances post cash expense, show early i
  const earlyExec=(await asUser(db,identities.admin,()=>db.query<{s:{costs:Record<string,string|null>}}>("select executive_finance_summary('2026-12-01','2026-12-05') s"))).rows[0].s;
  const earlyOps=(await asUser(db,identities.admin,()=>db.query<{s:{costs:Record<string,string|null>}}>("select dashboard_period_summary('2026-12-01','2026-12-05') s"))).rows[0].s;
  assert.equal(earlyExec.costs.advance_vnd,'500000');
- assert.equal(earlyExec.costs.staff_vnd,'500000');
+ assert.equal(earlyExec.costs.staff_vnd,'0');
  assert.equal(earlyOps.costs.advance_vnd,'500000');
- assert.equal(earlyOps.costs.staff_vnd,'500000');
+ assert.equal(earlyOps.costs.staff_vnd,'0');
 
- // Record 8h shift (120.000 đ < 500.000 đ): staff_vnd remains max(120.000, 500.000) = 500.000 đ
+ // Record 8h shift (120.000 đ < 500.000 đ): staff cost follows 120.000 earned, independently of cash advanced
  await submit('attendance','2026-12-04',{employee_id:employee,department:'SX',starts_at:'2026-12-04T08:00:00+07:00',ends_at:'2026-12-04T16:00:00+07:00',break_minutes:'0',daily:'0',support:'0',advance:'0',deduction:'0'});
  payroll=await workspace('payroll','2026-12-01');
  assert.equal(payroll.rows.find(r=>r.employee_id===employee)?.payable_vnd,'-380000');
  const afterShiftExec=(await asUser(db,identities.admin,()=>db.query<{s:{costs:Record<string,string|null>}}>("select executive_finance_summary('2026-12-01','2026-12-05') s"))).rows[0].s;
- assert.equal(afterShiftExec.costs.staff_vnd,'500000');
+ assert.equal(afterShiftExec.costs.staff_vnd,'120000');
 
- // Revise advance down to 100.000 đ: cash-out updates to 100.000 đ, payable becomes 20.000 đ, staff cost updates to earned 120.000 đ
+ // Revise advance down to 100.000 đ: cash-out updates to 100.000 đ, payable becomes 20.000 đ, staff cost stays at earned 120.000 đ
  const edited=await submit('payroll_advance','2026-12-05',{employee_id:employee,payroll_month:'2026-12-01',account_id:account,amount:'100000',note:'Điều chỉnh mức ứng tháng 12'},String(adv.journal_id));
  payroll=await workspace('payroll','2026-12-01');
  assert.equal(payroll.rows.find(r=>r.employee_id===employee)?.advance_vnd,'100000');

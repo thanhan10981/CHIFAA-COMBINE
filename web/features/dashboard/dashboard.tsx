@@ -1,4 +1,5 @@
 'use client';
+import {PeriodComparison,type PeriodFigures} from './period-comparison';
 import {ActionDialog,ToastNotice} from '@/components/feedback';
 import Link from 'next/link';
 import {useQuery} from '@tanstack/react-query';
@@ -8,7 +9,6 @@ import {Icon} from '@/components/icons';
 import {browserSupabase} from '@/lib/supabase/browser';
 import {formatNumber,formatVndCurrency} from '@/lib/format';
 import {loadFoodCostReport} from './food-cost-report';
-import {useWasteSupportEvidence,wasteSupportTotal} from './waste-support-evidence';
 import {buildExecutiveFormula,calculateExecutiveFinanceValues,type ExecutiveFormulaKey} from './executive-card-formulas';
 
 type Snapshot={
@@ -19,7 +19,7 @@ type Snapshot={
  cost_total_vnd:string|null;revenue_after_costs_vnd:string|null;costs_complete:boolean;
  targets:Record<string,string>;inventory_low_count:number|null;inventory_unknown_count:number|null;updated_at:string;completeness:string;
 };
-type FinanceRange={start:string;end:string;sales_revenue_vnd:string|null;cost_total_vnd:string|null;revenue_after_costs_vnd:string|null;costs_complete:boolean;costs:Record<string,string|null>};
+type FinanceRange=PeriodFigures & {start:string;end:string;sales_revenue_vnd:string|null;cost_total_vnd:string|null;revenue_after_costs_vnd:string|null;costs_complete:boolean;costs:Record<string,string|null>};
 type CashWorkspace={options:{balances:{kind:'cash'|'bank';balance_vnd:string|null}[]}};
 type Mode='day'|'week'|'month'|'quarter'|'year';
 const shiftDate=(date:string,days:number)=>{const d=new Date(`${date}T00:00:00Z`);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
@@ -42,7 +42,6 @@ export function Dashboard({userId}:{userId:string}) {
  }});
  const foodQuery=useQuery({queryKey:[userId,'food-cost-report',date,date],enabled:!!date,queryFn:({signal})=>loadFoodCostReport(date,date,signal),staleTime:30_000});
  const financeQuery=useQuery({queryKey:[userId,'executive-finance-period',range.start,range.end],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('executive_finance_summary',{p_start:range.start,p_end:range.end}).abortSignal(signal);if(error)throw new Error('Không tải được báo cáo kết quả kinh doanh theo kỳ.');return data as FinanceRange;}});
- const wasteEvidenceQuery=useWasteSupportEvidence(userId,range.start,range.end);
  const cashWorkspaceQuery=useQuery({queryKey:[userId,'executive-cash-balances',date],enabled:!!date,staleTime:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('entry_workspace',{p_module:'cash',p_date:date}).abortSignal(signal);if(error)throw new Error('Không tải được số dư theo tài khoản.');return data as CashWorkspace;}});
  const data=query.data;
  const food=foodQuery.data?.totals;
@@ -51,9 +50,9 @@ export function Dashboard({userId}:{userId:string}) {
  const revenueTarget=data?.revenue_target_daily_vnd;
  const revenueProgress=percent(data?.net_revenue_vnd,revenueTarget);
  const finance=financeQuery.data,financeRevenue=finance?.sales_revenue_vnd??null,financeCosts=finance?.costs,financeComplete=finance?.costs_complete===true;
- const recoveryTotal=wasteSupportTotal(wasteEvidenceQuery.data,financeCosts?.recovery_vnd??null);
+ const recoveryTotal=financeCosts?.recovery_vnd??null;
  const detailUrl=(path:string,extra:Record<string,string>={})=>`${path}?${new URLSearchParams({date,mode,start:range.start,end:range.end,...extra})}`;
- const formulaInput={revenue:financeRevenue,totalCosts:finance?.cost_total_vnd??null,costsComplete:financeComplete,costs:financeCosts};
+ const formulaInput={taxMonths:finance?.tax_months,revenue:financeRevenue,totalCosts:finance?.cost_total_vnd??null,costsComplete:financeComplete,costs:financeCosts};
  const financeValues=calculateExecutiveFinanceValues(formulaInput);
  const grossProfit=financeValues.grossProfit;
  const pbt=financeValues.pbt;
@@ -65,27 +64,27 @@ export function Dashboard({userId}:{userId:string}) {
  const vatTax=financeValues.vat;
  const personalIncomeTax=financeValues.personalIncomeTax;
  const pat=financeValues.pat;
- const financeRatio=(value:string|null)=>value==null||financeRevenue==null||new Decimal(financeRevenue).lte(0)?null:new Decimal(value).div(financeRevenue).mul(100).toDecimalPlaces(1).toString();
+ const financeRatio=(value:string|null)=>value==null||financeRevenue==null||new Decimal(financeRevenue).lte(0)?null:new Decimal(value).div(financeRevenue).mul(100).toDecimalPlaces(2).toString();
  const financeRatioNumber=(value:string|null)=>{const ratio=financeRatio(value);return ratio==null?null:Number(ratio);};
  const balances=cashWorkspaceQuery.data?.options.balances??[];
  const balanceByKind=(kind:'cash'|'bank')=>{if(cashWorkspaceQuery.isError||!balances.length)return null;const rows=balances.filter(account=>account.kind===kind);return rows.length&&rows.every(account=>account.balance_vnd!=null)?rows.reduce((total,account)=>total.plus(account.balance_vnd!),new Decimal(0)).toString():null;};
  const metrics=[
   {label:'1. Doanh thu thuần · Net Revenue',value:financeRevenue,ratio:financeRevenue==null?null:'100',note:'Phiếu bán đã chốt',icon:'chart',href:detailUrl('/app/sales'),tone:'orange'},
-  {label:'2. Giá vốn hàng bán · COGS',value:financeCosts?.food_vnd??null,ratio:financeRatio(financeCosts?.food_vnd??null),note:'Giá vốn theo kỳ',icon:'box',href:detailUrl('/app/opsdashboard',{tab:'3'}),tone:'orange'},
-  {label:'3. Lợi nhuận gộp · Gross Profit',value:grossProfit,ratio:financeRatio(grossProfit),note:'Doanh thu − giá vốn',icon:'cash',formulaKey:'3' as const,tone:'green'},
+  {label:'2. Giá vốn theo sản xuất',value:financeCosts?.food_vnd??null,ratio:financeRatio(financeCosts?.food_vnd??null),note:'Số lượng xuất sản xuất × đơn giá đã chốt',icon:'box',href:'#period-production',tone:'orange'},
+  {label:'3. Lợi nhuận gộp',value:grossProfit,ratio:financeRatio(grossProfit),note:'Doanh thu − giá vốn sản xuất',icon:'cash',formulaKey:'3' as const,tone:'green'},
   {label:'4. Chi phí nhân sự · Labor Cost',value:financeCosts?.staff_vnd??null,ratio:financeRatio(financeCosts?.staff_vnd??null),note:'Lương SX, văn phòng, bán hàng',icon:'people',href:detailUrl('/app/payroll'),tone:'orange'},
-  {label:'5. Chi phí cố định · Fixed Expenses',value:financeCosts?.fixed_vnd??null,ratio:financeRatio(financeCosts?.fixed_vnd??null),note:'Phiếu chi · Chi phí cố định',icon:'store',href:detailUrl('/app/cash',{bucket:'fixed'}),tone:'orange'},
+  {label:'5. Chi phí cố định · Fixed Expenses',value:financeCosts?.fixed_vnd??null,ratio:financeRatio(financeCosts?.fixed_vnd??null),note:'Phiếu đã phân loại và khoản phân bổ tháng',icon:'store',href:detailUrl('/app/cash',{bucket:'fixed'}),tone:'orange'},
   {label:'6. Chi phí văn phòng, quản lý · Admin Expenses',value:financeCosts?.office_vnd??null,ratio:financeRatio(financeCosts?.office_vnd??null),note:'Phiếu chi · Văn phòng, quản lý',icon:'recipe',href:detailUrl('/app/cash',{bucket:'office'}),tone:'blue'},
   {label:'7. Chi phí marketing · Marketing Expenses',value:financeCosts?.marketing_vnd??null,ratio:financeRatio(financeCosts?.marketing_vnd??null),note:'Phiếu chi · Marketing',icon:'chart',href:detailUrl('/app/cash',{bucket:'marketing'}),tone:'orange'},
   {label:'8. Chi phí vận chuyển, giao hàng · Delivery Expenses',value:deliveryCost,ratio:financeRatio(deliveryCost),note:'Phiếu chi · Vận chuyển, giao hàng',icon:'delivery',href:detailUrl('/app/cash',{bucket:'delivery'}),tone:'orange'},
-  {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:recoveryTotal,ratio:financeRatio(recoveryTotal),note:'Hao hụt SX · Hủy điểm bán · Hỗ trợ',icon:'return',href:detailUrl('/app/opsdashboard',{tab:'5',focus:'waste-support'}),tone:'orange'},
-  {label:'10. Sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',value:maintenanceAndDepreciation,ratio:financeRatio(maintenanceAndDepreciation),note:'Phiếu chi sửa chữa, bảo trì + khấu hao',icon:'settings',href:detailUrl('/app/cash',{bucket:'maintenance'}),tone:'orange'},
+  {label:'9. Hao hụt, hủy hàng, hỗ trợ điểm bán · Waste & Support',value:recoveryTotal,ratio:financeRatio(recoveryTotal),note:'Chỉ gồm chi phí riêng chưa giảm doanh thu',icon:'return',href:detailUrl('/app/opsdashboard',{tab:'5',focus:'waste-support'}),tone:'orange'},
+  {label:'10. Thiết bị, sửa chữa, bảo trì, khấu hao · Maintenance & Depreciation',value:maintenanceAndDepreciation,ratio:financeRatio(maintenanceAndDepreciation),note:'Phiếu chi sửa chữa, bảo trì + khấu hao',icon:'settings',href:detailUrl('/app/cash',{bucket:'maintenance'}),tone:'orange'},
   {label:'11. Lợi nhuận hoạt động · Operating Profit',value:operatingProfit,ratio:financeRatio(operatingProfit),note:'PBT + tài chính + thu/chi khác',icon:'chart',formulaKey:'11' as const,tone:'green'},
   {label:'12. Chi phí lãi vay và tài chính · Financial Expenses',value:financialExpenses,ratio:financeRatio(financialExpenses),note:'Lãi vay + phiếu chi tài chính',icon:'bank',href:detailUrl('/app/cash',{bucket:'financial'}),tone:'blue'},
-  {label:'13. Thu nhập/chi phí khác · Other Income/Expenses',value:financeCosts?.other_vnd??null,ratio:financeRatio(financeCosts?.other_vnd??null),note:'Phiếu chi · Thu nhập/chi phí khác',icon:'box',href:detailUrl('/app/cash',{bucket:'other'}),tone:'blue'},
+  {label:'13. Thu nhập/chi phí khác · Other Income/Expenses',value:financeCosts?.other_vnd??null,ratio:financeRatio(financeCosts?.other_vnd??null),note:'Không gồm tiền nhập hàng',icon:'box',href:detailUrl('/app/cash',{bucket:'other',pnl:'1'}),tone:'blue'},
   {label:'14. Lợi nhuận trước thuế · PBT',value:pbt,ratio:financeRatio(pbt),note:'Sau chi phí đã ghi nhận',icon:'chart',formulaKey:'14' as const,tone:'blue'},
-  {label:'15. Thuế giá trị gia tăng · GTGT (3%)',value:vatTax,ratio:financeRatio(vatTax),note:'PBT × 3%',icon:'order',formulaKey:'15' as const,tone:'orange'},
-  {label:'16. Thuế thu nhập cá nhân · TNCN (1,5%)',value:personalIncomeTax,ratio:financeRatio(personalIncomeTax),note:'(PBT − GTGT) × 1,5%',icon:'order',formulaKey:'16' as const,tone:'orange'},
+  {label:'15. Thuế giá trị gia tăng · GTGT tạm tính',value:vatTax,ratio:financeRatio(vatTax),note:'Doanh thu × 3% sau miễn, giảm',icon:'order',formulaKey:'15' as const,tone:'orange'},
+  {label:'16. Thuế thu nhập cá nhân · TNCN tạm tính',value:personalIncomeTax,ratio:financeRatio(personalIncomeTax),note:'Phần doanh thu vượt ngưỡng × 1,5% sau giảm',icon:'order',formulaKey:'16' as const,tone:'orange'},
   {label:'17. Lợi nhuận sau thuế · PAT / Net Profit',value:pat,ratio:financeRatio(pat),note:'PBT − GTGT − TNCN',icon:'target',formulaKey:'17' as const,tone:'green'},
   {label:'18. Tỷ suất lợi nhuận sau thuế · Net Profit Margin',value:financeValues.netMargin,ratio:null,note:'PAT ÷ doanh thu',icon:'chart',formulaKey:'18' as const,tone:'green',asPercent:true},
   {label:'19. Số dư tiền mặt hiện tại',value:balanceByKind('cash'),ratio:null,note:'Số dư quỹ đến ngày chọn',icon:'cash',href:detailUrl('/app/cash',{accountKind:'cash'}),tone:'blue'},
@@ -94,7 +93,7 @@ export function Dashboard({userId}:{userId:string}) {
  const formulaDetail=openFormula?buildExecutiveFormula(openFormula,formulaInput):null;
  const formulaSource=(label:string)=>{
   if(label.includes('Doanh thu thuần'))return detailUrl('/app/sales');
-  if(label.includes('Giá vốn'))return detailUrl('/app/opsdashboard',{tab:'3'});
+  if(label.includes('Giá vốn theo sản xuất'))return '#period-production';
   if(label.includes('nhân sự'))return detailUrl('/app/payroll');
   if(label.includes('lãi vay'))return `/app/loans?date=${date}&start=${range.start}&end=${range.end}`;
   if(label.includes('Chi phí tài chính'))return detailUrl('/app/cash',{bucket:'financial'});
@@ -110,7 +109,7 @@ export function Dashboard({userId}:{userId:string}) {
   if(label.includes('PBT'))return detailUrl('/app/reports')+'#pbt';
   if(label.includes('PAT'))return detailUrl('/app/reports')+'#pat';
   if(label.includes('Tỷ suất'))return detailUrl('/app/reports')+'#net-profit-margin';
-  if(label.includes('khác'))return detailUrl('/app/cash',{bucket:'other'});
+  if(label.includes('khác'))return detailUrl('/app/cash',{bucket:'other',pnl:'1'});
   return null;
  };
  const ratios=[
@@ -139,18 +138,19 @@ export function Dashboard({userId}:{userId:string}) {
   <div className="v16-hero"><div><div className="v16-eyebrow">CHIFAA COMBINE / BÁO CÁO ĐIỀU HÀNH</div><h2>Tổng quan điều hành</h2><p>Dữ liệu thực tế từ chứng từ đã ghi nhận · Thiếu nguồn sẽ hiện chưa đủ dữ liệu</p></div><Link className="v16-btn" href="/app/entry"><Icon name="plus" size={15}/> Nhập liệu</Link></div>
   <div className="v16-filter"><label>Ngày tham chiếu <input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><div className="v16-filtergroup" aria-label="Kỳ báo cáo">{(['day','week','month','quarter','year'] as Mode[]).map((value,index)=><button key={value} className={`v16-btn${mode===value?' selected':''}`} onClick={()=>setMode(value)}>{['Ngày','Tuần','Tháng','Quý','Năm'][index]}</button>)}</div><span>Kỳ: <b>{range.start.split('-').reverse().join('/')} — {range.end.split('-').reverse().join('/')}</b></span></div>
   {query.isError?<ToastNotice message={query.error.message} tone="error"/>:<div className="v16-banner"><b>DỮ LIỆU TRỰC TIẾP TỪ CÁC PHÂN HỆ</b><br/>{query.isFetching?'Đang đối chiếu chứng từ…':data?.completeness??'Chưa xác nhận dữ liệu'} · Cập nhật {data?.updated_at?new Date(data.updated_at).toLocaleTimeString('vi-VN'):'—'}</div>}
-  <div className="v16-section"><div><h3>Các chỉ số điều hành trọng yếu</h3><p>Xếp theo trình tự doanh thu → giá vốn → lợi nhuận → chi phí → thuế → dòng tiền.</p></div><div className="v16-tools"><Link className="v16-btn" href="/app/reports">Báo cáo điều hành chi tiết →</Link><Link className="v16-btn" href="/app/targets"><Icon name="settings" size={15}/> Kế hoạch &amp; mục tiêu</Link></div></div>
+  <PeriodComparison key={range.start+range.end} userId={userId} start={range.start} end={range.end} report={finance}/>
+  <div className="v16-section"><div><h3>Các chỉ số điều hành trọng yếu</h3><p>Đối chiếu doanh thu, giá vốn, chi phí, lợi nhuận, thuế và số dư.</p></div><div className="v16-tools"><Link className="v16-btn" href="/app/reports">Báo cáo điều hành chi tiết →</Link><Link className="v16-btn" href="/app/targets"><Icon name="settings" size={15}/> Kế hoạch &amp; mục tiêu</Link></div></div>
   <div className="v16-executive-grid">{metrics.map(metric=><article className={`v16-kpi v16-executive-kpi ${metric.tone}${metric.value==null?' unknown':''}`} key={metric.label}><div className="v16-executive-title"><span className={`v16-executive-icon ${metric.tone}`}><Icon name={metric.icon} size={19}/></span><small>{metric.label}</small></div><strong>{financeQuery.isPending||cashWorkspaceQuery.isPending?<span className="skeleton-value"/>:metric.asPercent?(metric.value==null?'—':`${formatNumber(metric.value)}%`):money(metric.value)??'Chưa đủ dữ liệu'}</strong>{metric.ratio!=null&&<span className="v16-executive-ratio">{formatNumber(metric.ratio,1)}%</span>}<p>{metric.note}</p>{metric.formulaKey?<button type="button" className="v16-executive-detail-button" onClick={()=>setOpenFormula(metric.formulaKey!)}>Xem công thức →</button>:metric.href?<Link href={metric.href}>Xem mục liên quan →</Link>:null}</article>)}</div>
   {formulaDetail&&<ActionDialog title={formulaDetail.title} onClose={()=>setOpenFormula(null)} className="exec-formula-dialog"><div className="exec-formula-content"><p><b>Công thức:</b> {formulaDetail.equation}</p><p className="exec-formula-example"><b>Thay số thực tế:</b> {formulaDetail.example??'Chưa đủ dữ liệu để thay số thực tế vào công thức.'}</p><p className="exec-formula-period">Kỳ {range.start.split('-').reverse().join('/')} — {range.end.split('-').reverse().join('/')}</p><div className="table-wrap"><table><thead><tr><th>Khoản cấu thành</th><th className="num">Số thực tế</th><th>Nguồn</th></tr></thead><tbody>{formulaDetail.lines.map((line,index)=><tr key={`${line.label}-${index}`}><td>{line.label}</td><td className="num">{line.value==null?'Chưa đủ dữ liệu':line.kind==='percent'?`${formatNumber(line.value)}%`:`${money(line.value)}`}</td><td>{formulaSource(line.label)&&<Link href={formulaSource(line.label)!}>Xem mục nguồn →</Link>}</td></tr>)}</tbody><tfoot><tr><th>Kết quả trên thẻ</th><th className="num">{formulaDetail.result==null?'Chưa đủ dữ liệu':formulaDetail.resultKind==='percent'?`${formatNumber(formulaDetail.result)}%`:`${money(formulaDetail.result)}`}</th><th/></tr></tfoot></table></div><p className="exec-formula-footnote">Số liệu lấy từ chứng từ đã ghi nhận trong kỳ. Nếu thiếu quyền hoặc thiếu nguồn, phần đó được giữ là “Chưa đủ dữ liệu”, không thay bằng 0.</p></div></ActionDialog>}  <div className="v16-section"><div><h3>Cơ cấu chi phí &amp; ngưỡng kiểm soát</h3><p>Tỷ lệ Food cost dùng doanh thu món sau chiết khấu và định mức hiệu lực ngày bán; ngưỡng lấy từ Kế hoạch &amp; mục tiêu.</p></div></div>
   <div className="v16-ratio-grid">{ratios.map(item=>{const exceeded=item.value!=null&&item.target!=null&&item.value>item.target;return <article className={'v16-ratio'+(item.value==null?' unknown':exceeded?' bad':' good')} key={item.label}><div className="v16-ratio-top"><h4>{item.label}</h4><span className={'v16-flag'+(item.value==null?' unknown':exceeded?' bad':' good')}>{item.value==null?'Thiếu dữ liệu':item.target==null?'Chưa đặt ngưỡng':exceeded?'Vượt ngưỡng':'Đang trong ngưỡng'}</span></div><div className="v16-ratio-value"><strong>{showPercent(item.value)}</strong><small>{item.target==null?'Chưa đặt trần':`Trần ${showPercent(item.target)}`}</small></div><div className="v16-progress"><span style={{width:`${item.value==null?'0':Math.min(item.value,100)}%`}}/></div><p>{item.note}</p></article>;})}</div>
   <div className="v16-section"><div><h3>Sản xuất &amp; dòng tiền trong ngày</h3><p>Thu nợ cũ không được cộng vào doanh thu bán hàng trong ngày xem.</p></div></div>
   <div className="stats">{[
-   ['Tiền thực nhận',money(data?.received_vnd)],['Sản lượng sản xuất',data?.produced==null?null:`${formatNumber(data.produced)} phần`],
+   ['Thu từ khách hàng',money(data?.received_vnd)],['Sản lượng sản xuất',data?.produced==null?null:`${formatNumber(data.produced)} phần`],
    ['Giờ công sản xuất',data?.production_hours==null?null:`${formatNumber(data.production_hours)} giờ`],
    ['Chi phí nguyên liệu theo phiếu SX',money(data?.food_cost_vnd)],['Lương SX ước tính theo ca',money(data?.production_labor_estimate_vnd)],
   ].map(([label,value])=><article className="stat" key={label}><div><small>{label}</small><strong>{query.isPending?<span className="skeleton-value"/>:value??'—'}</strong><span>{value==null?'Chưa đủ dữ liệu':'Nguồn chứng từ đã ghi nhận'}</span></div></article>)}</div>
   <div className="v16-lower"><section className="v16-panel"><div className="v16-panel-title"><div><h3>Bảng theo dõi chỉ tiêu</h3><small>Theo dữ liệu đã lưu trong ngày xem</small></div></div><div className="v16-indicators">{indicators.map(item=><div className="v16-indicator" key={item.label}><div><b>{item.label}</b><small>Mục tiêu: {item.target??'—'}</small></div><div><b>{item.actual??'—'}</b><span className="v16-flag">{item.state}</span></div></div>)}</div></section>
    <section className="v16-panel"><div className="v16-panel-title"><div><h3>Ưu tiên xử lý &amp; cảnh báo vận hành</h3><small>{alerts.length} mục cần xem</small></div></div>{alerts.length===0?<div className="v16-note">Chưa có cảnh báo từ dữ liệu ngày đang xem.</div>:<div className="v16-alerts">{alerts.map((alert,index)=><div className="v16-alert" key={`${alert.title}-${index}`}><div><b>{alert.title}</b><p>{alert.detail}</p></div><Link className="v16-btn" href={alert.href}>Xem</Link></div>)}</div>}</section></div>
-  <div className="v16-note">Food cost trên trang này là giá vốn ước tính từ công thức đã công bố và giá vật tư hiệu lực từng ngày bán, nhân số lượng bán cộng số điểm bán chịu; phần hàng trả không được cộng vào lượng tính giá vốn. Giá vốn xuất sản xuất đã ghi nhận vẫn hiển thị riêng ở trên. Doanh thu, tiền thực nhận, số dư và chi phí là các chỉ tiêu riêng; thiếu nguồn không thay bằng 0.</div>
+  <div className="v16-note">Food cost trên trang này là giá vốn ước tính từ công thức đã công bố và giá vật tư hiệu lực từng ngày bán, nhân số lượng bán cộng số điểm bán chịu; phần hàng trả không được cộng vào lượng tính giá vốn. Giá vốn trên báo cáo lấy từ phiếu xuất sản xuất đã chốt. Nhập kho và thanh toán nguyên liệu được theo dõi riêng. Doanh thu, tiền thực nhận, số dư và chi phí là các chỉ tiêu riêng; thiếu nguồn không thay bằng 0.</div>
  </section>;
 }

@@ -12,9 +12,32 @@ after(async()=>{await db?.close();});
 test('multi-item bank purchase atomically records receipt, expense and one cash outflow; retries replay once',async()=>{
  const key=randomUUID(),lines=[{material_id:first,unit_id:kg,quantity:'2',unit_cost:'500'},{material_id:second,unit_id:kg,quantity:'1',unit_cost:'300'}],args=[warehouse,'2026-11-18',lines,'bank',bank,'',null, 'Nhập nguyên liệu theo đơn NCC',key];
  const result=await rpc('post_inventory_purchase',args);assert.equal(result.amount_vnd,'1300');assert.deepEqual(await rpc('post_inventory_purchase',args),result);
+ const report=await rpc('executive_finance_summary',['2026-11-18','2026-11-18']);
+ const costs=report.costs as Record<string,string>;
+ assert.equal(costs.other_vnd,'0');
+ assert.equal(costs.food_vnd,'0');
+ assert.equal(costs.purchases_vnd,'1300');
+ assert.equal(report.cost_total_vnd,'0');
+ assert.equal(report.cash_out_vnd,'1300');
  const stocks=(await db.query<{n:number}>('select count(*)::int n from inventory_movements where kind=\'receipt\' and note like \'Nhập hàng ·%\'')).rows[0].n;assert.equal(stocks,1);
  const expenses=await db.query<{amount_vnd:string;category:string;note:string}>('select amount_vnd::text,category,note from expenses where category=\'purchase\'');assert.deepEqual(expenses.rows,[{amount_vnd:'1300',category:'purchase',note:'Nhập hàng kho nguyên liệu · Nhập nguyên liệu theo đơn NCC'}]);
  const ledger=await db.query<{amount_vnd:string;direction:string;account_id:string}>('select amount_vnd::text,direction,account_id from cash_ledger where expense_id is not null');assert.deepEqual(ledger.rows,[{amount_vnd:'1300',direction:'out',account_id:bank}]);
+});
+
+test('KH-08 only production consumption enters cost, purchases are inventory',async()=>{
+ const day='2026-11-21';
+ await rpc('post_inventory_purchase',[warehouse,day,[{material_id:first,unit_id:kg,quantity:'10',unit_cost:'500'}],'cash',cash,'',null,'Synthetic partial issue',randomUUID()]);
+ const batch=(await db.query<{id:string}>("insert into production_batches(produced_on,warehouse_id,status) values($1,$2,'posted') returning id",[day,warehouse])).rows[0].id;
+ const issue=(await db.query<{id:string}>("insert into inventory_movements(warehouse_id,moved_on,kind,note,source_batch_id,status) values($1,$2,'issue','Synthetic production issue',$3,'posted') returning id",[warehouse,day,batch])).rows[0].id;
+ await db.query("insert into inventory_movement_lines(movement_id,material_id,unit_id,quantity,unit_cost) values($1,$2,$3,-4,500)",[issue,first,kg]);
+ const report=await rpc('executive_finance_summary',[day,day]);
+ const costs=report.costs as Record<string,string>;
+ assert.match(costs.food_vnd,/^2000(?:\.0+)?$/);
+ assert.equal(costs.purchases_vnd,'5000');
+ const production=await rpc('finance_period_documents',[day,day,'production',0]);
+ assert.equal(Number((production as unknown as {amount_vnd:string}[])[0].amount_vnd),2000);
+ assert.equal(Number(report.cost_total_vnd),2000);
+ assert.equal(costs.other_vnd,'0');
 });
 
 test('credit purchase records one payable with supplier and does not create a cash expense',async()=>{
@@ -22,4 +45,12 @@ test('credit purchase records one payable with supplier and does not create a ca
  const result=await rpc('post_inventory_purchase',args);assert.equal(result.amount_vnd,'2100');
  const payable=(await db.query<{code:string;partner:string;amount_vnd:string;note:string}>('select code,partner,amount_vnd::text,note from entry_payables where partner=\'Synthetic supplier\'')).rows[0];assert.match(payable.code,/^NH-20261119-[0-9A-F]{6}$/);assert.equal(payable.amount_vnd,'2100');assert.match(payable.note,/NCC: Synthetic supplier/);
  assert.equal((await db.query('select id from expenses where spent_on=\'2026-11-19\'')).rows.length,0);assert.equal((await db.query('select id from cash_ledger where occurred_on=\'2026-11-19\'')).rows.length,0);
+ const payableId=(result.finance as {id:string}).id;
+ await rpc('submit_entry',['payable_payment','2026-12-15',{payable_id:payableId,amount:'2100',account_id:bank,note:'Thanh toán nợ nguyên liệu tháng 11'},null,randomUUID()]);
+ const bought=await rpc('executive_finance_summary',['2026-11-19','2026-11-19']);
+ const paid=await rpc('executive_finance_summary',['2026-12-15','2026-12-15']);
+ assert.equal(bought.cost_total_vnd,'0');assert.equal(bought.cash_out_vnd,'0');
+ assert.equal(paid.cost_total_vnd,'0');assert.equal(paid.cash_out_vnd,'2100');
+ const sources=await rpc('finance_period_documents',['2026-12-15','2026-12-15','out',0]);
+ assert.match(String((sources[0] as {origin:string}).origin),/19\/11\/2026/);
 });

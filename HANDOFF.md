@@ -1,3 +1,26 @@
+# 2026-12-23 — Chạy lại gói báo cáo khi đã có cost_on (KH-05/07/08/09/10)
+
+- Tái hiện lỗi 42701 khi chạy lại SQL 172 cũ. Bản 172 và 173 mới cùng khóa cài đặt, kiểm tra cột, hàm và đối tượng đã có, bỏ qua phiên bản đã đủ và dừng nếu cấu trúc không tương thích. Không ghi đè công thức 173 khi chạy lại 172.
+- Trong web chạy `node --import tsx scripts/package-finance-update.ts` để tạo `output/chifaa-finance-172-173.sql`. Gói cài trong một giao dịch trên nền 171, tự bỏ qua bước đã có, kiểm tra công thức giá vốn và trả `FINANCE_173_READY` sau commit. Khi thấy INCOMPLETE hoặc COLUMN_MISMATCH cần đối chiếu schema, không xóa cột hay chứng từ.
+- PGlite đạt 16/16 trong 5 tệp và chạy lại 3/3 ca cài đặt. Thử trực tiếp file gộp hai lần trên cấu trúc 172 cũ đều thành công. Giả lập xung đột khi cài 173 xác nhận rollback cả phần 172 và giữ nguyên hàm có sẵn. Typecheck, lint, build và git diff --check đạt. Chưa áp cloud hay xác định phiên bản đang có trên Supabase thật.
+
+# 2026-12-23 — Áp dụng mô hình lãi lỗ khách gửi (KH-01/02/04/05/06/07/08/09/10)
+
+- Thứ tự migration 171 → 172 → 173. Mốc 173 thay quy tắc nhập mua ở 172. Lấy giá vốn từ xuất sản xuất đã ghi sổ, tách nhập kho và trả nợ. Thống nhất Tổng quan, Dashboard vận hành, Báo cáo kết quả kinh doanh, nguồn truy chứng từ và phần xuất báo cáo.
+- Khi ghi chi có thể phân loại ngay hoặc phân loại lại theo ngày chi ở phần Lợi nhuận và dòng tiền. Lưu phiên bản có tham chiếu, lý do, quyền, chống ghi trùng và khóa kỳ. Phân biệt hủy đã giảm doanh thu, khoản cá nhân, tiền trả lương, trả nguyên liệu, trả trước, chi một lần, lãi đã tách và nợ chờ tách. Không suy diễn nội dung từ ghi chú cũ.
+- Ở chế độ tháng, nhập phần tiền thuê của từng tháng, điện nước và chi định kỳ. Ưu tiên phiếu khớp khoản và tháng, rồi số thật, rồi tạm tính. Với khoản trả gộp phải chọn đã phân bổ riêng và ghi từng tháng. Thuế quản trị theo doanh thu và phần vượt ngưỡng, làm tròn từng tháng. Khi kỳ lẻ thiếu doanh thu năm hoặc mô hình chưa có tỷ lệ thì để trống TNCN. Cần kế toán xác nhận.
+- Bổ sung đối chiếu quỹ, chi phí và số dư, bộ phận theo dữ liệu chấm công, so sánh vận hành theo 6 khoảng thời gian, mô phỏng tỷ lệ, chi một lần, chi cố định/biến đổi, hòa vốn và doanh thu mục tiêu. Giả định dự báo chỉnh trong phiên, không ghi thành chỉ tiêu chính thức. Dữ liệu gốc chỉ có ba nhóm SX/BH/VP, chưa suy ra đủ năm nhóm theo mẫu.
+- Kiểm chứng cục bộ với 17 tệp kiểm thử, 64/64 đạt, thêm lần kiểm tra lại 5/5 công thức sau chỉnh độ chính xác. Đã chạy db:types, typecheck, lint, build và git diff --check. Đọc workbook ở chế độ chỉ đọc, đối chiếu 66 dòng chi, 7 kết quả lãi lỗ, 14 mốc hòa vốn/mục tiêu và 16 kịch bản doanh thu bằng đầu vào mẫu. Kết quả khớp trong 0,01 đồng cho mô phỏng. Không lưu workbook hoặc chứng từ riêng vào Git.
+- Chưa áp cloud, triển khai, kiểm tra giao diện với tài khoản thật hoặc sửa dữ liệu thật. Cần rà soát phiếu cũ, khoản vay chưa tách, hóa đơn thực tế, lệch danh sách xuất sản xuất L05 và ngày bắt đầu theo dõi quỹ. Thiếu đơn giá hoặc nguồn cần đối chiếu theo chứng từ. Các tỷ lệ trong file là mô hình quản trị.
+
+# 2026-12-23 — Tách chi phí thuộc kỳ và dòng tiền thực tế (KH-01/02/05/07/08/09/10)
+
+- Migration 172 sau 171 dùng chung cách tính cho Tổng quan điều hành, Dashboard vận hành và Báo cáo kết quả kinh doanh. Sáu số liệu tách doanh thu, chi phí, lợi nhuận trước thuế khỏi thực thu, thực chi và chênh lệch thu chi. Có danh sách chứng từ phân trang và các dòng đối chiếu trong tệp xuất.
+- Theo yêu cầu quản trị ngày 23/12, chi phí nguyên liệu dùng ngày nhập mua đã ghi sổ, gồm mua chịu. Quy tắc này thay cách tính trước ở 168. Xuất sản xuất vẫn dùng để đối chiếu tiêu hao. Thanh toán nhà cung cấp chỉ tác động dòng tiền. Chi phí nhân sự theo kỳ làm việc, dùng bảng lương chốt khi xem trọn kỳ. Ứng lương và trả lương không cộng chi phí lần nữa.
+- Phiếu chi và lãi vay có ngày ghi nhận riêng. Kiểm tra khóa kỳ giao dịch và kỳ chi phí khi ghi hoặc điều chỉnh. Sổ quỹ giữ ngày thực thu chi, diễn giải và kỳ nguồn theo quyền. Loại số dư đầu kỳ, kiểm quỹ và giao dịch đã đảo khỏi tổng thu chi.
+- Kiểm tra cục bộ đạt 51/51 trong 11 tệp kiểm thử, gồm PGlite nâng cấp 171 → 172, điện 05/12, lương 10/12, mua chịu tháng 11 trả tháng 12, chi trả trước, hai kỳ trái dấu, 100 phiếu, phân quyền, khóa kỳ, điều chỉnh và gửi trùng. Đã tạo lại kiểu dữ liệu, chạy typecheck, lint và build thành công.
+- Chưa áp SQL cloud, triển khai hay đối soát dữ liệu thật. Phiếu chi và lãi vay cũ thiếu kỳ dùng ngày thanh toán. Có cảnh báo số phiếu chi chưa tách kỳ và phiếu nhập thiếu liên kết. Chỉ liên kết nhập mua cũ khi có mã chứng từ trong kết quả giao dịch gốc. Cần đối chiếu các ngoại lệ và bản mô phỏng khi khách cung cấp. Giữ nguyên chứng từ đã chốt.
+
 # 2026-12-23 — Sửa gói cài 171 (KH-10)
 
 - Bật RLS private.health_probe, giữ REVOKE. Đổi hàm thay chuỗi để giữ nguyên dấu $$ trong khối DO. Đã tạo lại output/chifaa-idle-health.sql.
@@ -13,6 +36,19 @@
 
 - Migration 170 thay lịch 30 ngày bằng lịch hằng ngày 03:15 UTC khi có pg_cron. Dọn tự động và thủ công chỉ xóa audit_logs cũ hơn 7 ngày. Không dọn ngay khi áp migration, không sửa chứng từ. Đồng bộ giao diện /app/audit.
 - PGlite audit-retention.test.ts đạt 1/1 (quyền, mốc đúng 7 ngày, chạy lại, sự kiện dọn). Typecheck, lint và build đạt. Chưa chạy toàn bộ suite. Chưa áp SQL cloud hoặc deploy. Sau khi áp cần xác minh cron.job và lần chạy đầu trên Supabase.
+
+# 2026-12-20 — Đối chiếu lợi nhuận tháng 12 (KH-02/04/05/07/08/10)
+
+- Kiểm tra chỉ đọc mục 2, 9, 10, 12, 13. Truy vấn cục bộ output/doi-chieu-loi-nhuan-2026-12.sql trả 9 nhóm trên PGlite. Dữ liệu giả tái hiện lãi 200 cộng phiếu tài chính 200, mua tài sản 1.200 cộng khấu hao 100, loại purchase và giữ other. Không kết luận phiếu thật trùng chỉ vì trùng tiền.
+- Chưa đọc được chứng từ production do thiếu kết nối. Cần đối chiếu kết quả với kỳ của ảnh trước khi đề xuất điều chỉnh. Không thay đổi ứng dụng, schema hoặc dữ liệu.
+
+# 2026-12-20 — Tránh trừ tiền nhập nguyên liệu hai lần (KH-05/KH-07/KH-08/KH-10)
+
+- Migration 202612200168 lọc đúng mã purchase trong executive_finance_summary và dashboard_summary. dashboard_period_summary lấy tổng theo ngày. Không sửa chứng từ, tồn kho, giá xuất, dòng tiền hoặc công nợ. Khi mở mục 13 từ Tổng quan, bộ lọc riêng pnl=1 bỏ purchase. Sổ quỹ thông thường vẫn có đầy đủ phiếu.
+- Trên Tổng quan, Dashboard vận hành và Báo cáo điều hành, mục 9 chỉ lấy recovery_vnd như PBT. Hỗ trợ phiếu hủy hiển thị riêng để đối chiếu. Theo xác nhận ngày 20/12, giữ công thức GTGT và TNCN có thể âm khi lỗ, dùng chung hàm tính thuế quản trị.
+- PGlite và kiểm thử công thức đạt 8/8. Mua 10 × 500 rồi xuất 4 ghi giá vốn 2.000, chi phí khác 0. Trộn purchase 700.000 và other 20.000 chỉ tính 20.000 vào mục 13. Đã kiểm tra nhập ngân hàng, tiền mặt, mua chịu, gửi lại và quyền. Typecheck, lint, build đạt.
+- Lượt toàn bộ trước khi sửa kiểm thử đọc expense_id và thêm ca xuất một phần đạt 310/321. Ca đọc sai ID đã đạt khi chạy lại. Cả 10 lỗi khác tái hiện trên schema đến 167 ở commercial-catalogs, connected-entry, database, deploy-package, recipe-formula-flow và workflows. Chưa chạy lại toàn bộ sau chỉnh test. Log cục bộ output/pnl168-*.log.
+- Chưa áp SQL cloud, triển khai web hoặc UAT. Khi được phép, áp 168 sau 167 trước khi cập nhật web. Đối chiếu mục 13 với phiếu chi thực tế cùng kỳ. Phiếu nhập ghi thủ công sai mã chưa thể tự nhận diện. Chưa xác minh số lãi/lỗ thực tế.
 
 # 2026-12-18 — Tương thích gửi đơn ki-ốt (KH-04/05/10/12)
 

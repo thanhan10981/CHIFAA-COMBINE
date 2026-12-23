@@ -25,15 +25,9 @@ const quantitiesByUnit=(rows:{quantity:string;unit:string}[])=>{
 };
 const money=(value:string|null|undefined)=>value==null?'Chưa đủ dữ liệu':`${formatVndCurrency(value)} đ`;
 
-export function wasteSupportTotal(evidence:WasteSupportEvidence|undefined,recordedExpense:string|null|undefined){
- if(recordedExpense==null||!evidence?.available.returns)return null;
- const destroyedSupport=evidence.store_destroyed.reduce((total,row)=>total.plus(row.support_vnd),new Decimal(0));
- return new Decimal(recordedExpense).plus(destroyedSupport).toString();
-}
-
 export function formatWasteSupportEvidence(evidence:WasteSupportEvidence|undefined,recordedExpense:string|null|undefined){
  const production=evidence?.available.production?quantitiesByUnit(evidence.production_waste):'Chưa đủ dữ liệu';
  const destroyed=evidence?.available.returns?quantitiesByUnit(evidence.store_destroyed):'Chưa đủ dữ liệu';
  const destroyedSupport=evidence?.available.returns?money(evidence.store_destroyed.reduce((total,row)=>total.plus(row.support_vnd),new Decimal(0)).toString()):'Chưa đủ dữ liệu';
- return `Hao hụt SX: ${production} · Hủy tại điểm bán: ${destroyed} · Hỗ trợ trên phiếu hủy: ${destroyedSupport} (đã cộng vào #9) · Chi phí recovery đã ghi Sổ quỹ: ${money(recordedExpense)} · Chứng từ trong kỳ ${evidence?.start??'—'} — ${evidence?.end??'—'}. Hỗ trợ trên phiếu chưa tự xác nhận đã chi.`;
+ return `Hao hụt SX: ${production} · Hủy tại điểm bán: ${destroyed} · Hỗ trợ trên phiếu hủy: ${destroyedSupport} (chỉ đối chiếu) · Mục 9 chỉ tính phiếu chi đã ghi sổ: ${money(recordedExpense)} · Chứng từ trong kỳ ${evidence?.start??'—'} — ${evidence?.end??'—'}. Hỗ trợ trên phiếu chưa tự xác nhận đã chi.`;
 }

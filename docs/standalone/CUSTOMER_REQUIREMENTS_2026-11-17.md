@@ -131,6 +131,21 @@ Cho Admin cài theo kỳ/ngày hiệu lực, không hard-code từ ví dụ:
 - Phần rủi ro lấy từ số liệu ở trên, chỉ rõ nguyên nhân và cho truy nguồn; có cảnh báo vật tư dưới mức tối thiểu để quản lý kiểm lại kho và bổ sung.
 - Liên kết tới nhu cầu nguyên liệu/đối chiếu để phân biệt tồn thiếu với tiêu hao chênh lệch.
 
+### Bổ sung 23/12/2026 — Tách kỳ chi phí và ngày thu chi (KH-01/KH-02/KH-05/KH-07/KH-08/KH-09/KH-10)
+
+- Tổng quan điều hành, Dashboard vận hành và Báo cáo kết quả kinh doanh cùng hiển thị hai phép tính cho kỳ đang xem. Doanh thu trừ chi phí thuộc kỳ ra lợi nhuận. Thực thu trừ thực chi ra chênh lệch thu chi. Hai kết quả có thể trái dấu.
+- Khoản chi thực tế có thể thuộc kỳ trước, kỳ hiện tại hoặc kỳ sau. Sổ quỹ giữ ngày giao dịch, số tiền và mục đích. Báo cáo chi phí dùng kỳ phát sinh và tránh tính lại khi thanh toán.
+- Lương tháng 11 trả ngày 10/12 và tiền điện tháng 11 trả ngày 05/12 là chi phí tháng 11, thực chi tháng 12. Khoản trả nợ nguyên liệu trong tháng 12 không làm phát sinh thêm chi phí. Mốc tính giá vốn được làm rõ theo bản mô phỏng bên dưới.
+- Cần xem được chứng từ nguồn khi có nhiều khoản lệch kỳ.
+
+### Làm rõ từ bản mô phỏng lãi lỗ tháng 12 (KH-01/KH-02/KH-04/KH-05/KH-06/KH-07/KH-08/KH-09/KH-10)
+
+- Giá vốn tính theo phiếu xuất sản xuất đã ghi sổ. Nhập mua là tăng kho. Trả tiền nguyên liệu và thanh toán công nợ chỉ ảnh hưởng quỹ và công nợ. Giữ riêng giá vốn định mức, giá vốn thực xuất và nhập mua để đối chiếu.
+- Nhân sự theo chấm công và bảng lương của kỳ. Thuê theo phần từng tháng. Điện, nước và chi phí định kỳ cho phép dùng tạm tính, thay bằng số xác nhận kể cả số 0. Phân biệt thiết bị mua một lần với khoản thường xuyên khi dự báo.
+- Loại tiền ứng và trả lương đã ghi theo công, chi cá nhân và khoản hủy đã giảm doanh thu khỏi chi phí cộng thêm. Tách tiền gốc và lãi, đánh dấu các khoản chưa biết tiền lãi. Giữ lịch sử phân loại và ngày thực chi.
+- Lợi nhuận gộp trừ các nhóm hoạt động để ra lãi hoạt động, trừ tiếp chi phí tài chính và chi khác để ra lãi trước thuế. Mô phỏng GTGT dựa trên doanh thu và TNCN dựa trên phần vượt ngưỡng, làm tròn theo tháng. Đây là tham số quản trị chờ kế toán xác nhận.
+- Phân biệt thu chi toàn kỳ và thu chi từ mốc khai báo quỹ. Kiểm quỹ tác động số dư, tách khỏi thực thu và thực chi. Theo dõi tỷ lệ trên doanh thu, ngân sách, ngưỡng, hòa vốn và mục tiêu sau thuế theo từng kịch bản. So sánh vận hành dùng ngày có phiếu và khoảng ngày tương ứng, giữ trạng thái thiếu nguồn.
+
 ## KH-09 — Nhập bù, bổ sung và sửa số liệu ngày
 
 Từ ảnh “23_19_11”:

@@ -14,19 +14,19 @@ test('KH-05 expense categories require manager access and primary groups apply d
   const created=(await asUser(db,identities.admin,()=>db.query<{r:{code:string;name:string}}>('select public.create_expense_category($1,$2,$3) r',['Vận chuyển','office',key]))).rows[0].r;
   const visible=await asUser(db,identities.admin,()=>db.query<{name:string}>('select name from public.expense_categories where code=$1',[created.code]));
   assert.equal(visible.rows[0].name,'Vận chuyển');
-  const expense=(await asUser(db,identities.admin,()=>db.query<{r:{id:string}}>('select public.submit_entry($1,$2,$3,$4,$5) r',[
+  const expense=(await asUser(db,identities.admin,()=>db.query<{r:{expense_id:string}}>('select public.submit_entry($1,$2,$3,$4,$5) r',[
    'expense','2026-11-20',{account_id:account,category:created.code,amount:'125000',note:'Chi phí giao nguyên liệu'},null,randomUUID()
   ]))).rows[0].r;
-  const stored=(await db.query<{category:string;note:string}>('select category,note from public.expenses where id=$1',[expense.id])).rows[0];
+  const stored=(await db.query<{category:string;note:string}>('select category,note from public.expenses where id=$1',[expense.expense_id])).rows[0];
   assert.deepEqual(stored,{category:created.code,note:'Chi phí giao nguyên liệu'});
   const summary=(await asUser(db,identities.admin,()=>db.query<{snapshot:Record<string,string>}>('select dashboard_summary($1) snapshot',['2026-11-20']))).rows[0].snapshot;
   assert.equal(summary.office_expense_vnd,'125000');
   const primary=(await asUser(db,identities.admin,()=>db.query<{r:{code:string;name:string;primary:boolean}}>('select public.create_expense_group($1,$2) r',['Operations and premises',randomUUID()]))).rows[0].r;
   assert.equal(primary.primary,true);
-  const primaryExpense=(await asUser(db,identities.admin,()=>db.query<{r:{id:string}}>('select public.submit_entry($1,$2,$3,$4,$5) r',[
+  const primaryExpense=(await asUser(db,identities.admin,()=>db.query<{r:{expense_id:string}}>('select public.submit_entry($1,$2,$3,$4,$5) r',[
    'expense','2026-11-20',{account_id:account,category:primary.code,amount:'80000',note:'Daily operations cost'},null,randomUUID()
   ]))).rows[0].r;
-  assert.equal((await db.query<{category:string}>('select category from public.expenses where id=$1',[primaryExpense.id])).rows[0].category,primary.code);
+  assert.equal((await db.query<{category:string}>('select category from public.expenses where id=$1',[primaryExpense.expense_id])).rows[0].category,primary.code);
   const updated=(await asUser(db,identities.admin,()=>db.query<{snapshot:Record<string,string>}>('select dashboard_summary($1) snapshot',['2026-11-20']))).rows[0].snapshot;
   assert.equal(updated.other_expense_vnd,'80000');
   await assert.rejects(asUser(db,identities.accountant,()=>db.query('select public.create_expense_group($1,$2)',['No permission',randomUUID()])),/FORBIDDEN/);
@@ -70,28 +70,35 @@ test('KH-05/07/08/10 aligned 7 P&L primary expense groups report delivery, maint
    'expense','2026-12-07',{account_id:account,category:'financial',amount:'100000',note:'Phí chuyển khoản ngân hàng'},null,randomUUID()
   ]));
 
+  // Only the unrelated expense belongs in P&L, even with identical notes.
+  for(const [category,amount] of [['purchase','700000'],['other','20000']]){
+   await asUser(db,identities.admin,()=>db.query('select public.submit_entry($1,$2,$3,$4,$5)',[
+    'expense','2026-12-07',{account_id:account,category,amount,note:'Synthetic mixed expenses'},null,randomUUID()
+   ]));
+  }
   const exec=(await asUser(db,identities.admin,()=>db.query<{s:{costs_complete:boolean;cost_total_vnd:string;revenue_after_costs_vnd:string;costs:Record<string,string|null>}}>("select public.executive_finance_summary('2026-12-07','2026-12-07') s"))).rows[0].s;
+  assert.equal(exec.costs.other_vnd,'20000');
   assert.equal(exec.costs_complete,true);
   assert.equal(exec.costs.delivery_vnd,'150000');
   assert.equal(exec.costs.maintenance_vnd,'250000');
   assert.equal(exec.costs.financial_vnd,'100000');
-  assert.equal(exec.cost_total_vnd,'500000');
-  assert.equal(exec.revenue_after_costs_vnd,'500000');
+  assert.equal(exec.cost_total_vnd,'520000');
+  assert.equal(exec.revenue_after_costs_vnd,'480000');
 
   const daily=(await asUser(db,identities.admin,()=>db.query<{s:Record<string,string|null>}>("select public.dashboard_summary('2026-12-07') s"))).rows[0].s;
   assert.equal(daily.delivery_expense_vnd,'150000');
   assert.equal(daily.maintenance_expense_vnd,'250000');
   assert.equal(daily.financial_expense_vnd,'100000');
-  assert.equal(daily.cost_total_vnd,'500000');
-  assert.equal(daily.revenue_after_costs_vnd,'500000');
+  assert.equal(daily.cost_total_vnd,'520000');
+  assert.equal(daily.revenue_after_costs_vnd,'480000');
 
   const period=(await asUser(db,identities.admin,()=>db.query<{s:{costs_complete:boolean;cost_total_vnd:string;revenue_after_costs_vnd:string;costs:Record<string,string|null>}}>("select public.dashboard_period_summary('2026-12-07','2026-12-07') s"))).rows[0].s;
   assert.equal(period.costs_complete,true);
   assert.equal(period.costs.delivery_vnd,'150000');
   assert.equal(period.costs.maintenance_vnd,'250000');
   assert.equal(period.costs.financial_vnd,'100000');
-  assert.equal(period.cost_total_vnd,'500000');
-  assert.equal(period.revenue_after_costs_vnd,'500000');
+  assert.equal(period.cost_total_vnd,'520000');
+  assert.equal(period.revenue_after_costs_vnd,'480000');
 
   await db.query("insert into user_permissions(user_id,module,action,allowed) values($1,'dashboard','view',true)",[identities.a]);
   try{

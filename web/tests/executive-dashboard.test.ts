@@ -139,7 +139,7 @@ test('KH-02/08 payroll_advance_evidence merges standalone advances with shift ad
   await db.query("insert into cash_ledger(account_id,occurred_on,direction,amount_vnd,note,payroll_advance_id) values($1,'2026-12-02','out',250000,'Ứng lương · Evidence employee',$2)",[account,advance]);
   const summary=(await asUser(db,identities.admin,()=>db.query<{summary:{costs:Record<string,string|null>}}>('select executive_finance_summary($1,$2) summary',['2026-12-01','2026-12-05']))).rows[0].summary;
   assert.equal(summary.costs.advance_vnd,'250000');
-  assert.equal(summary.costs.staff_vnd,'250000');
+  assert.equal(summary.costs.staff_vnd,'0','a cash advance alone does not establish earned wages');
   const evidence=(await asUser(db,identities.admin,()=>db.query<{e:{total_vnd:string;cash_visible:boolean;rows:{source:string;base_vnd:string|null;remaining_vnd:string|null;advance_vnd:string;cash_ledger_id:string|null}[]}}>('select payroll_advance_evidence($1,$2) e',['2026-12-01','2026-12-05']))).rows[0].e;
   assert.equal(evidence.total_vnd,'250000');
   assert.equal(evidence.cash_visible,true);

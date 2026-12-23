@@ -1,0 +1,41 @@
+.period-comparison{margin:16px 0;background:var(--surface,#fff);border:1px solid #d8e2ea;border-radius:14px;padding:16px;color:#19344a}
+.period-comparison header,.period-comparison dl>div,.period-actions{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
+.period-comparison h3,.period-comparison h4,.period-comparison dl,.period-comparison dd{margin:0}
+.period-comparison header span,.period-comparison p,.period-actions{font-size:13px;color:#526579}
+.period-comparison-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}
+.period-comparison article{border-radius:10px;background:#f3f7fa;padding:14px;min-width:0}
+.period-comparison article+article{background:#eef8f5}
+.period-comparison dl>div{margin-top:9px;font-size:14px}
+.period-comparison dd{font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.period-comparison dl>div:last-child{border-top:1px solid #ccdbe1;padding-top:9px;font-size:16px;font-weight:700}
+.period-comparison .negative{color:#b12e21}
+.period-comparison p{margin:10px 0 0;line-height:1.5}
+.period-comparison .period-warning{color:#93460b;background:#fff5e9;padding:8px;border-radius:6px}
+.period-actions{justify-content:flex-start;align-items:center;margin-top:12px}
+.period-actions button{background:#fff;border:1px solid #cad8e2;border-radius:8px;padding:7px 10px;color:inherit;cursor:pointer}
+.period-actions button[aria-pressed=true]{background:#173952;color:#fff}
+.period-actions button:disabled{opacity:.5;cursor:default}
+.period-evidence{overflow:auto;max-height:420px;margin-top:12px}
+.period-evidence table{width:100%;min-width:690px;border-collapse:collapse;font-size:13px}
+.period-evidence th,.period-evidence td{padding:9px;text-align:left;border-bottom:1px solid #e2e9ee;white-space:normal;overflow-wrap:anywhere}
+.period-evidence th:last-child,.period-evidence td:last-child{text-align:right;white-space:nowrap}
+@media(max-width:760px){.period-comparison-grid{grid-template-columns:1fr}.period-comparison{padding:10px}}
+@media print{.period-actions,.period-evidence{display:none}.period-comparison{break-inside:avoid}}
+
+.model-details{border-top:1px solid #dce6ea;margin-top:12px;padding:10px 2px 0;font-size:14px}
+.model-details summary{font-weight:650;color:#234a63;cursor:pointer}
+.model-details dl{max-width:650px}
+.model-form{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;margin:14px 0}
+.model-form label{display:grid;gap:5px;font-size:13px;font-weight:600;max-width:100%}
+.model-form label:has([type=checkbox]){display:flex;align-items:center;min-height:38px}
+.model-form :is(input:not([type=checkbox]),select),.model-form button,.period-evidence button{max-width:100%;min-width:0;background:white;border:1px solid #c5d5de;border-radius:8px;color:#1c3b50;padding:8px;font:inherit;min-height:36px}
+.model-form button{background:#194562;color:white;cursor:pointer}
+.model-form [role=alert]{color:#a4351b}
+.model-decision{border:1px solid #c1d6e5;border-radius:10px;padding:12px;background:#f5f9fd;margin-bottom:12px}
+.model-origin{display:block;color:#526579;margin-top:4px}
+
+.model-rate{width:76px;border:1px solid #c2d5df;border-radius:6px;padding:6px;color:#204560;background:#fffae9}
+.model-details .period-evidence table{min-width:780px}
+.model-details .period-evidence thead th{position:sticky;top:0;background:#f2f6f9;z-index:1}
+
+.period-comparison header select{border:1px solid #c2d5df;border-radius:8px;padding:8px;max-width:100%;font-size:14px;color:#1a3b52;background:white}

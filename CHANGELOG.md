@@ -1,3 +1,17 @@
+# 2026-12-23 — Sửa lỗi 42701 khi cài lại báo cáo (KH-05/07/08/09/10)
+
+- Gói 172–173 kiểm tra trạng thái cài đặt, giữ nguyên dữ liệu và tránh hạ phiên bản công thức giá vốn khi chạy lại. Đã xác minh chạy lặp và rollback cục bộ. Đạt 16/16 ca liên quan, typecheck, lint và build. Chưa áp lên Supabase cloud.
+
+# 2026-12-23 — Hiệu chỉnh theo mẫu lãi lỗ (KH-01/02/04/05/06/07/08/09/10)
+
+- Sau 172, áp dụng 173 để dùng giá vốn xuất sản xuất, phân bổ chi phí từng tháng, loại khoản trùng, tách gốc và lãi, tính thuế quản trị theo doanh thu. Bổ sung đối chiếu quỹ, so sánh vận hành và mô phỏng hòa vốn. Giữ lịch sử phiếu và chưa phân loại tự động dữ liệu cũ.
+- Đạt 64/64 kiểm thử liên quan, typecheck, lint, build và kiểm tra các công thức trọng yếu với mẫu. Chưa áp cloud hoặc triển khai. Xem HANDOFF.md để biết phạm vi và dữ liệu cần xác nhận.
+
+# 2026-12-23 — Đối chiếu lợi nhuận và dòng tiền (KH-01/02/05/07/08/09/10)
+
+- Tách kỳ chi phí khỏi ngày thực chi, bổ sung sáu chỉ số và chứng từ đối chiếu trên ba màn hình báo cáo. Tính nguyên liệu theo ngày nhập mua và nhân sự theo kỳ làm việc. Tránh cộng lại khi xuất sản xuất, trả nợ hoặc trả lương.
+- Migration 172 sau 171. Kiểm thử cục bộ đạt 51/51, typecheck, lint và build đạt. Chưa áp cloud. Các ngoại lệ dữ liệu cũ cần đối chiếu được ghi trong HANDOFF.md.
+
 # 2026-12-23 — Sửa gói cài 171 (KH-10)
 
 - Bật RLS private.health_probe, giữ REVOKE. Đổi hàm thay chuỗi để giữ nguyên dấu $$ trong khối DO. Đã tạo lại output/chifaa-idle-health.sql.
@@ -13,6 +27,10 @@
 
 - Migration 170 thay lịch 30 ngày bằng lịch hằng ngày 03:15 UTC khi có pg_cron. Dọn tự động và thủ công chỉ xóa audit_logs cũ hơn 7 ngày. Không dọn ngay khi áp migration, không sửa chứng từ. Đồng bộ giao diện /app/audit.
 - PGlite audit-retention.test.ts đạt 1/1 (quyền, mốc đúng 7 ngày, chạy lại, sự kiện dọn). Typecheck, lint và build đạt. Chưa chạy toàn bộ suite. Chưa áp SQL cloud hoặc deploy. Sau khi áp cần xác minh cron.job và lần chạy đầu trên Supabase.
+
+# 2026-12-20
+
+- KH-05/KH-07/KH-08/KH-10 — Migration 168 loại phiếu chi `purchase` khỏi chi phí tính lợi nhuận ngày và kỳ. Giữ nguyên kho, quỹ, ngân hàng và công nợ. Mục 9 hiển thị chi phí đã ghi sổ, hỗ trợ trên phiếu hủy để đối chiếu. Giữ thuế quản trị có dấu khi lỗ. 8/8 kiểm thử liên quan đạt. Chưa áp SQL cloud hoặc triển khai web. Xem HANDOFF.md.
 
 # 2026-12-16
 
