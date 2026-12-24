@@ -1,3 +1,9 @@
+# 2026-12-25 — Ki-ốt trực thuộc: tiền thu cuối ngày đã trừ hàng hủy (KH-05/KH-08)
+
+- Khi chốt đơn của cửa hàng có kho ki-ốt, ô tiền là “Tiền ki-ốt thu được cuối ngày”. Thấp hơn giá trị đơn thì màn hình ghi hàng hủy tự mở, có số cần khớp; khoản này trừ doanh thu ki-ốt và doanh thu tổng, không thành nợ hay tiền dư của đơn sau. Cao hơn giá trị đơn thì dừng lại để kiểm tra.
+- Ẩn nút “Hủy tại điểm · hỗ trợ cấn đơn sau” với ki-ốt. Ngày “Hủy ki-ốt” mặc định là ngày giao, để chốt sau nửa đêm vẫn trừ đúng ngày. Điểm bán của khách không đổi.
+- Bằng chứng: `delivery-money.test.ts` 9/9; nhập tiền đã trừ hoặc nhập đủ rồi ghi hủy đều cho doanh thu ki-ốt, doanh thu tổng và tiền mặt bằng nhau, công nợ còn 0. Lint, build đạt; thử bấm với dữ liệu giả. Không có migration.
+
 # 2026-12-25 — Phiếu nhập hàng nhập trễ ghi đúng ngày chi (KH-05)
 
 - Form Nhập hàng nhiều vật tư có ô chọn ngày; trước đây phiếu lấy theo ô “Tồn đến ngày” ở đầu trang Kho. Kho, chi phí và Sổ quỹ cùng ghi vào ngày đã chọn.

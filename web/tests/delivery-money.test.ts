@@ -3,6 +3,7 @@ import {database,asUser,identities} from './database-fixture';
 import {planWasteRefund,refundedByReceivable,settleWasteRefund} from '../features/orders/waste-refund';
 import {dayAfter,netUnitPrice,nextOrderCredit} from '../features/orders/next-order-credit';
 import {planDeliveryCash,prepaidBalance,prepaidEntry,prepaidForOrder,type PrepaidRow} from '../features/orders/customer-prepaid';
+import {isKioskStore,kioskShortage} from '../features/orders/kiosk-settlement';
 import {receivableStatus} from '../features/entry/receivable-balance';
 
 type Result=Record<string,string>;
@@ -136,4 +137,25 @@ test('KH-05 surplus rules: exact money, credit orders and orders settled out of 
  const id='11111111-0000-4000-8000-000000000000',row=(direction:string,occurred_on:string,amount_vnd:number,note:string):PrepaidRow=>({account_id:'a',direction,occurred_on,amount_vnd,note});
  const rows=[row('in','2026-12-25',150_000,'other_in: Khách trả dư đơn AAAAAAAA · KH-11111111'),row('out','2026-12-26',150_000,'other_out: Dùng tiền khách trả dư cho đơn BBBBBBBB · KH-11111111'),row('in','2026-12-25',9,'other_in: Khách trả dư đơn CCCCCCCC · KH-22222222')];
  assert.equal(prepaidBalance(rows.slice(0,1),id,'2026-12-24'),'0');assert.equal(prepaidBalance(rows.slice(0,1),id,'2026-12-25'),'150000');assert.equal(prepaidBalance(rows,id,'2026-12-25'),'0','money already used later is not used again');
+});
+
+test('KH-08 kiosk cash that is already net of waste matches revenue and leaves nothing for the next order',async()=>{
+ const report=async()=>await rpc('executive_finance_summary',[today,today]);
+ const storeRevenue=async()=>Number((await db.query<{v:string}>(`select ((select coalesce(sum(l.net_revenue_vnd),0) from sales_lines l join sales_documents d on d.id=l.document_id where d.store_id=$1 and d.sold_on=$2)
+  +(select coalesce(sum(amount_vnd),0) from order_revenue_adjustments where store_id=$1 and business_date=$2 and kind='destroyed'))::text v`,[store,today])).rows[0].v);
+ const totals=async()=>({cash:await book(),total:Number((await report()).sales_revenue_vnd),store:await storeRevenue()});
+ const grew=async(run:()=>Promise<void>)=>{const from=await totals();await run();const to=await totals();return {cash:to.cash-from.cash,total:to.total-from.total,store:to.store-from.store};};
+ let net:Awaited<ReturnType<typeof deliver>>|undefined;
+ // 95 portions at 15,000 = 1,425,000 and 21 portions wasted = 315,000.
+ assert.deepEqual(await grew(async()=>{
+  net=await deliver(95,1_110_000);assert.equal(kioskShortage(true,'cash',String(1_425_000-1_110_000)),'315000');
+  assert.equal(await settleWasteRefund(client,await waste(net,21)),'0','the counted cash is already net, nothing more leaves the cash book');
+ }),{cash:1_110_000,total:1_110_000,store:1_110_000});
+ assert.deepEqual(await grew(async()=>{assert.equal(await settleWasteRefund(client,await waste(await deliver(95,1_425_000),21)),'315000');}),{cash:1_110_000,total:1_110_000,store:1_110_000},'entering the full amount first ends at the same figures');
+ const balance=(await db.query<{v:string}>('select (r.amount_vnd+coalesce((select sum(amount_vnd) from debt_adjustments where receivable_id=r.id),0)-coalesce((select sum(amount_vnd) from receipt_allocations where receivable_id=r.id),0))::text v from receivables r where id=$1',[net!.receivable])).rows[0].v;
+ assert.equal(balance,'0','no debt is left to carry to the next order');
+});
+test('KH-08 only the company kiosk uses the net-cash rule',()=>{
+ assert.equal(isKioskStore([{id:'k'}],'k'),true);assert.equal(isKioskStore([{id:'k'}],'s'),false);assert.equal(isKioskStore(undefined,'k'),false);assert.equal(isKioskStore([{id:'k'}],null),false);
+ assert.equal(kioskShortage(false,'cash','315000'),'0');assert.equal(kioskShortage(true,'receivable','315000'),'0');assert.equal(kioskShortage(true,'cash','0'),'0');
 });
