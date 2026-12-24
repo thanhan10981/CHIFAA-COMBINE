@@ -73,9 +73,10 @@ export function invoiceMoneyWords(value:string){
  return result[0].toUpperCase()+result.slice(1);
 }
 
-export function SalesInvoice({order,lines,payment,oldDeductionVnd='0',priorDebtVnd='0',storeCreditRequested=false,documentTitle='HÓA ĐƠN BÁN HÀNG',documentDate,documentNotice}:{order:{id:string;delivery_date:string;store_name:string|null;guest_name:string|null;guest_phone?:string|null;guest_address:string|null;note:string|null};lines:readonly InvoiceLine[];payment?:InvoicePaymentQr|null;oldDeductionVnd?:string;priorDebtVnd?:string;storeCreditRequested?:boolean;documentTitle?:string;documentDate?:string;documentNotice?:string}){
+export function SalesInvoice({order,lines,payment,oldDeductionVnd='0',priorDebtVnd='0',prepaidUsedVnd='0',prepaidCarriedVnd='0',receivedVnd,storeCreditRequested=false,documentTitle='HÓA ĐƠN BÁN HÀNG',documentDate,documentNotice}:{order:{id:string;delivery_date:string;store_name:string|null;guest_name:string|null;guest_phone?:string|null;guest_address:string|null;note:string|null};lines:readonly InvoiceLine[];payment?:InvoicePaymentQr|null;oldDeductionVnd?:string;priorDebtVnd?:string;prepaidUsedVnd?:string;prepaidCarriedVnd?:string;receivedVnd?:string;storeCreditRequested?:boolean;documentTitle?:string;documentDate?:string;documentNotice?:string}){
  const rows=invoiceRows(lines),mainLines=lines.filter(line=>!isWholeRollCode(codeOf(line))),mainAmounts=invoiceAmounts(mainLines),amounts=invoiceAmounts(lines);
- const payable=new Decimal(invoicePayable(lines,oldDeductionVnd)).plus(priorDebtVnd||'0').toFixed(0);
+ const payable=new Decimal(invoicePayable(lines,oldDeductionVnd)).plus(priorDebtVnd||'0').minus(prepaidUsedVnd||'0').toFixed(0);
+ const paidOlderDebt=receivedVnd?Decimal.max(0,new Decimal(receivedVnd).minus(prepaidCarriedVnd).minus(payable)).toFixed(0):'0';
  const rates=[...new Set(['0.15','0.17',...amounts.discounts.map(discount=>discount.rate)])];
  const [year,month,day]=(documentDate??order.delivery_date).split('-');
  const renderRow=(row:ReturnType<typeof invoiceRows>['main'][number],index?:number)=> <tr key={row.line?.order_item_id??row.code} data-product-code={row.code}><td>{index===undefined?'':index+1}</td><td>{row.name}</td><td>{row.line?.sale_unit??''}</td><td>{row.line?formatQuantity(row.line.ordered_quantity):''}</td><td>{row.line?formatVnd(row.line.price_vnd):''}</td><td>{row.line?formatVnd(invoiceAmounts([row.line]).gross):''}</td></tr>;
@@ -95,7 +96,9 @@ export function SalesInvoice({order,lines,payment,oldDeductionVnd='0',priorDebtV
     {rows.whole.map(row=>renderRow(row))}
     {BigInt(oldDeductionVnd||'0')>0n&&<tr className="sales-invoice-deduction"><th colSpan={5}>Trừ tiền đơn cũ</th><td>−{formatVnd(oldDeductionVnd)}</td></tr>}
     {BigInt(priorDebtVnd||'0')>0n&&<tr className="sales-invoice-deduction"><th colSpan={5}>Nợ còn từ đơn trước</th><td>+{formatVnd(priorDebtVnd)}</td></tr>}
+    {BigInt(prepaidUsedVnd||'0')>0n&&<tr className="sales-invoice-deduction"><th colSpan={5}>Trừ tiền khách trả dư đơn trước</th><td>−{formatVnd(prepaidUsedVnd)}</td></tr>}
     <tr className="sales-invoice-total"><th colSpan={5}>{storeCreditRequested?'Tổng tiền ghi nợ':'Tổng tiền thanh toán'}</th><td>{formatVnd(payable)}</td></tr>
+    {BigInt(prepaidCarriedVnd||'0')>0n&&<>{BigInt(paidOlderDebt)>0n&&<tr className="sales-invoice-deduction"><th colSpan={5}>Trả nợ đơn trước</th><td>{formatVnd(paidOlderDebt)}</td></tr>}{receivedVnd&&<tr className="sales-invoice-deduction"><th colSpan={5}>Khách đã trả</th><td>{formatVnd(receivedVnd)}</td></tr>}<tr className="sales-invoice-deduction"><th colSpan={5}>Tiền dư của đơn này, trừ vào đơn sau</th><td>{formatVnd(prepaidCarriedVnd)}</td></tr></>}
     {storeCreditRequested&&<tr className="sales-invoice-deduction"><th colSpan={5}>Hình thức thanh toán</th><td>Công nợ điểm bán</td></tr>}
    </tbody>
   </table>

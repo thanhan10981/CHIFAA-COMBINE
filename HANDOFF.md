@@ -1,3 +1,35 @@
+# 2026-12-25 — Phiếu nhập hàng nhập trễ ghi đúng ngày chi (KH-05)
+
+- Form Nhập hàng nhiều vật tư có ô chọn ngày; trước đây phiếu lấy theo ô “Tồn đến ngày” ở đầu trang Kho. Kho, chi phí và Sổ quỹ cùng ghi vào ngày đã chọn.
+- Bằng chứng: `inventory-purchase.test.ts` có ca hai đơn 1.050.000 đ của ngày 23/12 nhập vào ngày 24/12: hai dòng chi nằm ở ngày 23/12, dòng chốt 23/12 và 24/12 cùng giảm 2.100.000 đ. Không có migration.
+
+# 2026-12-25 — Hai dòng chốt cuối ngày trong Sổ quỹ (KH-05)
+
+- Từ 0 giờ hôm sau, mỗi ngày đã qua có hai dòng: tiền mặt và tiền trong tài khoản, là số dư cộng dồn từ các ngày và tháng trước, kèm số chốt hôm trước, tổng thu và tổng chi. Nhiều tài khoản cùng loại được cộng chung. Không hiện trước ngày khai báo số đầu kỳ và khi đang lọc.
+- Dòng chốt tính từ số dư Sổ quỹ và các bút toán còn hiệu lực, không lưu thành chứng từ, nên không làm thay đổi thu, chi hay số dư. Nhập bù cho ngày cũ thì dòng chốt tự tính lại.
+- Bằng chứng: `cash-day-close.test.ts` 3/3, dòng chốt bằng số dư do cơ sở dữ liệu trả về cho cùng ngày; typecheck, lint, build đạt; xem thử với dữ liệu giả. Không có migration.
+
+# 2026-12-25 — Khách đưa thừa hoặc thiếu tiền, chuyển sang đơn kế tiếp (KH-05/KH-08/KH-12)
+
+- Ô “Số tiền thực nhận” nhận đúng số khách đưa. Đưa thiếu: phần thiếu thành nợ cũ và cộng vào bill kế tiếp (cơ sở dữ liệu đã làm từ migration 128). Đưa thừa: đơn được thu đủ, phần dư ghi một dòng thu riêng “Khách trả dư đơn …” cùng tài khoản, cùng ngày, không tính vào doanh thu.
+- Đơn sau tự dùng số dư: Sổ quỹ luôn tăng đúng bằng tiền nhận trong ngày. Dư nhiều hơn bill thì phần còn lại chờ đơn sau nữa. Hiện ở màn hình chốt giao, bảng đơn, hóa đơn và đầu trang Công nợ.
+- Hóa đơn in trước khi giao nay hiện cả tiền trả dư và hàng hủy sẽ được trừ; mã QR theo số đã trừ.
+- Dòng Sổ quỹ chưa ghi xong được giữ qua lần tải lại trang, có nút “Ghi lại Sổ quỹ”, dùng mã chống trùng của chứng từ bán.
+- Không có migration, dùng RPC sẵn có. Bằng chứng: `delivery-money.test.ts` 7/7, `sales-invoice.test.ts`, typecheck, lint, build đạt; thử bấm với dữ liệu giả gồm lỗi mạng và tải lại trang. Chưa chạy trên dữ liệu thật.
+
+# 2026-12-25 — Hủy tại điểm bán: tự tính tiền trừ đơn kế tiếp (KH-04)
+
+- Cơ sở dữ liệu đã trừ khoản này vào đơn giao kế tiếp từ migration 164. Bổ sung ở giao diện: nhập số lượng hủy là có ngay đơn giá sau chiết khấu của đơn cũ (vẫn sửa được), tổng tiền sẽ trừ và ngày bắt đầu áp dụng.
+- Ngày ghi hủy mặc định là ngày giao của đơn, để đơn của ngày kế tiếp được trừ kể cả khi nhập hủy vào hôm sau. Đơn cũ giữ nguyên doanh thu, tiền đã thu và công nợ; phần chưa trừ hết chuyển sang đơn sau nữa.
+- Bằng chứng: `delivery-money.test.ts` 5/5 (đơn đã thu, đơn công nợ, đơn kế tiếp nhỏ hơn khoản trừ), typecheck, lint, build đạt; thử bấm trên giao diện với dữ liệu giả. Không có migration.
+
+# 2026-12-25 — Tự trừ Sổ quỹ khi hủy hàng ki-ốt (KH-05/KH-08)
+
+- Trước đây phiếu “Hủy ki-ốt” giảm doanh thu và khoản phải thu, còn tiền đã thu lúc giao vẫn nguyên trong Sổ quỹ. Nay sau khi ghi hủy, hệ thống tự ghi một dòng chi “Trừ tiền hàng hủy đơn …” ở đúng tài khoản đã thu, cùng ngày hủy.
+- Số trừ = phần thu dư của đơn sau khi hủy, không vượt giá trị phiếu hủy vừa ghi. Đơn chưa thu thì không trừ; thu một phần thì chỉ trừ phần dư. Mã phiếu hủy là mã chống trùng nên không trừ hai lần. Không ghi vào chi phí.
+- Nếu bước trừ tiền lỗi, phiếu hủy vẫn giữ và có nút “Trừ lại tiền hàng hủy”. Công nợ ghi “Đã trừ Sổ quỹ theo hàng hủy” khi đã đủ. Không áp dụng cho phiếu hủy cũ.
+- Không có migration; dùng RPC `submit_entry` sẵn có. Bằng chứng: `delivery-money.test.ts` 3/3 trên PGlite, typecheck, lint, build đạt; thử bấm trên giao diện với dữ liệu giả, gồm cả lỗi rồi thử lại. Hai ca `workflows.test.ts` chưa đạt cũng chưa đạt như vậy trên aae2044. Chưa chạy trên dữ liệu thật.
+
 # 2026-12-24 — Ba trang điều hành mới: Tổng quan, Dashboard vận hành, Chiến lược kinh doanh (KH-01/02/03/04/05/06/07/08/09)
 
 - Không có migration mới. Ba trang chỉ đọc qua RPC và bảng đang có, theo quyền của người đăng nhập. `board-source.ts` dựng so sánh kỳ từ `operations_comparison`, chứng từ đã ghi và `finance_model_detail`; đọc đủ mọi trang kết quả theo tổng số dòng. Không còn gọi `operations_store_performance`.

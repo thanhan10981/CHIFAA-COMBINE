@@ -70,3 +70,5 @@
 .entry-target-formula-note{grid-column:1/-1;display:grid;gap:3px;margin-top:-3px;padding:10px 13px;border-left:3px solid #e97731;background:#fff8f2;color:#39536a;font-size:12px;line-height:1.45}
 .entry-target-formula-note b{color:#173b5c}
 .entry-target-formula-note span{color:#71869a;font-size:11px}
+.entry-workspace .cash-day-close td{background:#fff5ec;color:#24435a;border-bottom-color:#f1d9c6}
+.entry-workspace .cash-day-close td:last-child{white-space:normal;min-width:240px}
