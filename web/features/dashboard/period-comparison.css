@@ -39,3 +39,6 @@
 .model-details .period-evidence thead th{position:sticky;top:0;background:#f2f6f9;z-index:1}
 
 .period-comparison header select{border:1px solid #c2d5df;border-radius:8px;padding:8px;max-width:100%;font-size:14px;color:#1a3b52;background:white}
+.period-comparison .period-cash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 20px;margin:12px 0}
+.period-comparison .period-cash>div:last-child{border:0;padding:0;font-size:14px}
+@media(max-width:760px){.period-comparison .period-cash{grid-template-columns:1fr}}

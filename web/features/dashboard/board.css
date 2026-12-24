@@ -1,0 +1,47 @@
+/* Bảng và biểu đồ của Tổng quan điều hành, Dashboard vận hành. */
+.workspace .board-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.workspace .board-table :is(th,td){border:1px solid #dde5ed}
+.workspace .board-table tr:last-child td{border-bottom:1px solid #dde5ed}
+.workspace .board-table .board-left{min-width:120px;white-space:normal}
+.workspace .board-table .board-wide{display:block;min-width:200px;max-width:420px;line-height:1.5}
+.workspace .board-table :is(.board-strong,tfoot tr) td{font-weight:700;background:#f4f7fa;color:#1b3550}
+.workspace .board-note{display:block;color:#5d7185;font-weight:400;font-size:11.5px;margin-top:2px}
+.workspace .board-muted{color:#5d7185}
+.workspace .board-near{color:#8a5500;font-weight:600}
+.workspace .board-delta.pos{color:#0f7a57}
+.workspace .board-delta.neg{color:#b2382c}
+.workspace .board-flag{white-space:nowrap}
+.workspace .board-flag.good{background:#e2f5ed;color:#0f7a57}
+.workspace .board-flag.near{background:#fff3dd;color:#8a5500}
+.workspace .board-flag.bad{background:#fdecea;color:#b2382c}
+.workspace .board-flag.unknown{background:#eef2f6;color:#5d7185}
+.workspace .board-badge{margin-top:3px;font-size:12.5px;font-weight:700}
+.workspace .board-legend{display:flex;gap:14px;font-size:12px;color:#4c6680}
+.workspace :is(.board-legend,.board-share) i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;flex:none}
+.workspace .board-chart{width:100%;height:auto;display:block}
+.workspace .board-chart text{font-size:12px;fill:#334e66;font-variant-numeric:tabular-nums}
+.workspace .board-chart line{stroke:#cfd9e3}
+.workspace .board-share{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.workspace .board-share svg{width:170px;flex:none}
+.workspace .board-share ul{list-style:none;margin:0;padding:0;flex:1 1 210px;font-size:12.5px}
+.workspace .board-share li{display:flex;align-items:center;padding:4px 0}
+.workspace .board-share li span{flex:1;min-width:0}
+.workspace .board-share li b{font-variant-numeric:tabular-nums}
+.workspace .board-rank>div{display:grid;grid-template-columns:minmax(0,190px) minmax(40px,1fr) auto;gap:10px;align-items:center;font-size:12.5px;padding:4px 0}
+.workspace .board-rank .track i{display:block;height:12px;border-radius:0 4px 4px 0;background:#2f85e6}
+.workspace .board-rank b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.workspace .board-place{display:inline-block;min-width:22px;color:#c65317}
+.workspace .board-group{display:grid;gap:12px;min-width:0}
+.workspace .board-group .v16-executive-kpi{min-height:150px}
+.workspace .board-group .v16-executive-kpi .v16-executive-ratio{position:static;align-self:flex-start;margin:0 0 6px}
+.workspace .board-group .v16-executive-kpi strong{font-size:clamp(17px,1.5vw,23px);white-space:nowrap}
+@media(min-width:1251px){.workspace .board-group .v16-executive-grid.is-3{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace .board-group .v16-executive-grid.is-4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.workspace .ops-v2 .board-even{grid-template-columns:repeat(2,minmax(0,1fr))}
+.workspace .ops-v2 .ops-segment.board-modes{flex-wrap:wrap}
+@media(max-width:770px){
+ .workspace .ops-v2 .board-even{grid-template-columns:1fr}
+ .workspace .ops-v2 .ops-segment.board-modes{display:grid;grid-template-columns:1fr 1fr}
+ .workspace .board-rank>div{grid-template-columns:minmax(0,120px) minmax(30px,1fr) auto}
+}
+.workspace .board-open{white-space:nowrap;font-weight:600}
+.workspace .board-group .v16-executive-ratio.is-negative{background:#fdecea;color:#b2382c}

@@ -58,7 +58,7 @@ try {
  const page=await context.newPage();page.on('pageerror',error=>report.errors.push(error.message));
  if(thresholdAction){
   for(const [width,height] of [[320,740],[390,844],[768,1024],[1440,900]]){
-   await page.setViewportSize({width,height});await page.goto(base+'/app/opsdashboard');await page.evaluate(()=>document.fonts.ready);
+   await page.setViewportSize({width,height});await page.goto(base+'/app/opsdashboard?tab=5');await page.evaluate(()=>document.fonts.ready);
    const action=page.getByRole('link',{name:'Cài ngưỡng mục tiêu',exact:true});if(await action.count()!==1)throw new Error('Dashboard target action missing or duplicated at '+width+'px');
    const state=await action.evaluate(element=>{const panel=element.closest('.v14-dashpanel'),head=element.closest('.v14-section-head'),title=head?.querySelector('.v14-dash-heading'),button=element.getBoundingClientRect(),heading=title?.getBoundingClientRect(),header=head?.getBoundingClientRect();return {withinHeader:!!head&&head.contains(element),overflow:document.documentElement.scrollWidth>innerWidth+1,background:getComputedStyle(element).backgroundColor,button:{x:button.x,y:button.y,width:button.width,height:button.height},heading:heading&&{x:heading.x,y:heading.y,width:heading.width,height:heading.height},header:header&&{width:header.width},panelWidth:panel?.getBoundingClientRect().width};});
    if(!state.withinHeader||state.overflow||state.background!=='rgb(223, 114, 47)')throw new Error('Dashboard target action layout failed at '+width+'px: '+JSON.stringify(state));

@@ -21,7 +21,8 @@ type Kind=keyof typeof labels;
 const money=(value?:string|null)=>value==null?'Chưa đủ dữ liệu':formatNumber(value)+' đ';
 const dateLabel=(value:string)=>value.split('-').reverse().join('/');
 
-export function PeriodComparison({userId,start,end,report}:{userId:string;start:string;end:string;report?:PeriodFigures}){
+/** compact: chỉ giữ phần nhập và phân loại, dùng khi trang đã có sẵn kết quả và cảnh báo. */
+export function PeriodComparison({userId,start,end,report,compact=false}:{userId:string;start:string;end:string;report?:PeriodFigures;compact?:boolean}){
  const [kind,setKind]=useState<Kind|null>(null);
  const [editing,setEditing]=useState<Evidence|null>(null);
  const model=useQuery({
@@ -48,8 +49,8 @@ export function PeriodComparison({userId,start,end,report}:{userId:string;start:
  const figure=(label:string,value?:string|null)=><div><dt>{label}</dt><dd className={value?.startsWith('-')?'negative':''}>{money(value)}</dd></div>;
  const toggle=(id:Kind)=><button type="button" aria-pressed={kind===id} onClick={()=>{setEditing(null);setOffset(0);setKind(kind===id?null:id);}}>{labels[id]}</button>;
  return <section className="period-comparison" aria-label="Đối chiếu lợi nhuận và dòng tiền">
-  <header><h3>Lợi nhuận và dòng tiền</h3><span>{dateLabel(start)} – {dateLabel(end)}</span></header>
-  <div className="period-comparison-grid">
+  <header><h3>{compact?'Nhập và phân loại chi phí':'Lợi nhuận và dòng tiền'}</h3><span>{dateLabel(start)} – {dateLabel(end)}</span></header>
+  {!compact&&<div className="period-comparison-grid">
    <article><h4>Kết quả kinh doanh</h4><dl>
     {figure('Doanh thu sau giảm trừ',report.sales_revenue_vnd)}
     {figure('Chi phí thuộc kỳ',report.cost_total_vnd)}
@@ -61,13 +62,14 @@ export function PeriodComparison({userId,start,end,report}:{userId:string;start:
     {figure('Thực chi',report.cash_out_vnd)}
     {figure('Chênh lệch thu − chi',report.cash_net_vnd)}
    </dl><p>Tiền vào trừ tiền ra theo ngày giao dịch, gồm cả trả nợ và thu nợ cũ. Loại số dư đầu kỳ, kiểm quỹ và phiếu đã đảo.</p></article>
-  </div>
+  </div>}
+  {compact&&<dl className="period-cash">{figure('Tiền thu trong kỳ',report.cash_in_vnd)}{figure('Tiền chi trong kỳ',report.cash_out_vnd)}{figure('Chênh lệch thu − chi',report.cash_net_vnd)}</dl>}
   {model.isError&&<p role="alert">{model.error.message}</p>}
-  {model.data?.last_sale&&model.data.last_sale<end&&<p>Phiếu bán gần nhất trong kỳ đến {dateLabel(model.data.last_sale)}. Chi phí cố định có thể đã tính đủ tháng.</p>}
+  {!compact&&model.data?.last_sale&&model.data.last_sale<end&&<p>Phiếu bán gần nhất trong kỳ đến {dateLabel(model.data.last_sale)}. Chi phí cố định có thể đã tính đủ tháng.</p>}
   {!!report.estimated_count&&<p className="period-warning">{report.estimated_count} khoản cố định còn tạm tính. Thay bằng số thật khi nhận hóa đơn.</p>}
-  {!!report.pending_loans&&<p className="period-warning">{report.pending_loans} khoản trả vay đang chờ tách gốc và lãi. Lợi nhuận chưa bao gồm lãi của các khoản này.</p>}
-  {!!report.unconfirmed_expenses&&<p className="period-warning">{report.unconfirmed_expenses} phiếu chưa tách ngày ghi nhận. Báo cáo đang dùng ngày chi của các phiếu này.</p>}
-  {!!report.unlinked_receipts&&<p className="period-warning">{report.unlinked_receipts} phiếu nhập chưa có liên kết mua hàng. Kiểm tra trong kho. Giá vốn vẫn lấy từ phiếu xuất sản xuất.</p>}
+  {!compact&&!!report.pending_loans&&<p className="period-warning">{report.pending_loans} khoản trả vay đang chờ tách gốc và lãi. Lợi nhuận chưa bao gồm lãi của các khoản này.</p>}
+  {!compact&&!!report.unconfirmed_expenses&&<p className="period-warning">{report.unconfirmed_expenses} phiếu chưa tách ngày ghi nhận. Báo cáo đang dùng ngày chi của các phiếu này.</p>}
+  {!compact&&!!report.unlinked_receipts&&<p className="period-warning">{report.unlinked_receipts} phiếu nhập chưa có liên kết mua hàng. Kiểm tra trong kho. Giá vốn vẫn lấy từ phiếu xuất sản xuất.</p>}
   <details className="model-details"><summary>Từ giá vốn đến lợi nhuận sau thuế</summary><dl>
    {figure('Giá vốn theo xuất sản xuất',report.costs.food_vnd)}
    {figure('Chi phí hoạt động, gồm lãi vay',operatingCosts?.toString())}

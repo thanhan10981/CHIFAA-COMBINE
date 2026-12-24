@@ -1,0 +1,48 @@
+/* Trang Chiến lược kinh doanh. Bảng và biểu đồ dùng chung nằm ở board.css. */
+.workspace .strat-page>*{min-width:0}
+.workspace .strat-page .strategy-live-stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.workspace .strat-page .ops-tabs{flex-wrap:wrap}
+.workspace .strat-page .v15-mini{margin:12px 0 0;line-height:1.6}
+.workspace .strat-page .board-table :is(th,td){padding-left:10px;padding-right:10px}
+.workspace .strat-page .ops-status-pill{white-space:nowrap}
+.workspace .strat-page .board-chart{max-width:760px;margin:0 auto 12px}
+.workspace .strat-page .v15-panelhead{flex-wrap:wrap}
+.workspace .strat-wait{padding:14px 16px;border:1px solid #d7e5ef;border-radius:12px;background:#f2f8fc;color:#4c6680;font-size:13px;line-height:1.6}
+.workspace .strat-alert{margin:0;padding:12px 16px;border:1px solid #f0d6a8;border-radius:12px;background:#fff8ea;color:#6b4700;font-size:13px;line-height:1.6}
+.workspace .strat-group{color:#c65317}
+.workspace .strat-task{display:flex;gap:4px;align-items:baseline;min-width:190px}
+.workspace .strat-link{border:0;background:transparent;padding:0;font:inherit;font-weight:700;color:#1b4f78;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.workspace .strat-list{margin:0;padding-left:18px;font-size:13px;line-height:1.7}
+.workspace .strat-goal strong{display:block;font-size:24px;font-variant-numeric:tabular-nums;color:#1b3550}
+.workspace .strat-goal .strat-negative{color:#b2382c}
+.workspace .strat-goal p{margin:4px 0 14px;font-size:13px}
+.workspace .strat-goal dl{display:grid;grid-template-columns:1fr auto;gap:9px 14px;margin:0;font-size:12.5px}
+.workspace .strat-goal dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.workspace .strat-matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.workspace .strat-matrix article{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border:1px solid #dce5ee;border-radius:14px;background:#fff;font-size:12.5px}
+.workspace .strat-matrix header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.workspace .strat-matrix header small{color:#5d7185;font-size:12px}
+.workspace .strat-matrix ul{list-style:none;margin:0;padding:0}
+.workspace .strat-matrix li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #edf1f5}
+.workspace .strat-matrix li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.workspace .strat-matrix p{margin:0;line-height:1.55}
+.workspace .strat-page .strat-presets{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%}
+.workspace .strat-slider{display:grid;gap:4px;margin-bottom:12px;font-size:12.5px}
+.workspace .strat-slider>span,.workspace .strat-amount{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.workspace .strat-slider b{font-variant-numeric:tabular-nums}
+.workspace .strat-slider input{width:100%;height:24px;accent-color:#c65317}
+.workspace .strat-amount{margin-bottom:8px;font-size:12.5px}
+.workspace .strat-amount>span:last-child{display:flex;align-items:center;gap:6px;flex:none}
+.workspace .strat-amount input{width:130px;height:38px;border:1px solid #d4dfeb;border-radius:9px;padding:0 10px;text-align:right;font:inherit;font-variant-numeric:tabular-nums}
+.workspace .strat-refs{display:grid;gap:14px}
+.workspace .strat-refs article{padding-bottom:14px;border-bottom:1px solid #e6edf3;font-size:13px;line-height:1.6}
+.workspace .strat-refs article:last-child{border:0;padding:0}
+.workspace .strat-refs h4{margin:0 0 4px;font-size:14px;color:#1b3550}
+.workspace .strat-refs p{margin:0 0 4px}
+.workspace .strat-refs a{display:inline-flex;align-items:center;gap:5px;margin-right:16px;color:#1b5f95;text-decoration:underline}
+@media(max-width:770px){
+ .workspace .strat-matrix{grid-template-columns:1fr}
+ .workspace .strat-page .strategy-live-stats{grid-template-columns:1fr 1fr}
+ .workspace .strat-page .strat-presets{display:grid;grid-template-columns:1fr}
+ .workspace .strat-amount input{width:112px}
+}

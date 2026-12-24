@@ -1,3 +1,13 @@
+# 2026-12-24 — Ba trang điều hành mới: Tổng quan, Dashboard vận hành, Chiến lược kinh doanh (KH-01/02/03/04/05/06/07/08/09)
+
+- Không có migration mới. Ba trang chỉ đọc qua RPC và bảng đang có, theo quyền của người đăng nhập. `board-source.ts` dựng so sánh kỳ từ `operations_comparison`, chứng từ đã ghi và `finance_model_detail`; đọc đủ mọi trang kết quả theo tổng số dòng. Không còn gọi `operations_store_performance`.
+- Tổng quan điều hành: nhóm 20 thẻ theo kết quả, chi phí, thuế và tiền; việc cần xử lý; từng khoản chi phí so với trần của chính khoản đó; mục tiêu tháng; nhập và phân loại chi phí. Lương sản xuất, bán hàng, văn phòng tách riêng.
+- Dashboard vận hành: sáu cách so sánh kỳ, việc cần xử lý, bảy mục (doanh thu, sản xuất, món, điểm bán, hủy và thu hồi, chi phí so với trần, kho). Không có lãi lỗ và dòng tiền.
+- Chiến lược kinh doanh: tám mục (ưu tiên, tăng trưởng, món bán, điểm bán, thử kịch bản, mở điểm mới, kế hoạch 90 ngày, tham khảo). Hòa vốn dùng chung công thức với Báo cáo điều hành. Trần giá vốn và lương sản xuất lấy từ Kế hoạch & mục tiêu; mức ghi “Đề xuất” chưa phải quy định. Phần thử không ghi vào cơ sở dữ liệu.
+- Báo cáo điều hành nằm dưới Tổng quan trong menu. Thẻ 9 mở thẳng phiếu của nhóm hủy, hỗ trợ.
+- Kiểm chứng: typecheck, lint, build đạt. 333/341 kiểm thử đạt; đúng 8 ca chưa đạt này cũng chưa đạt trên d2e801b. Chiến lược không tràn ngang ở 320/390/768/1440px. Kiểm tra bố cục chung còn dừng ở các ca ngoài ba trang này. Chưa đo thời gian tải trên dữ liệu thật.
+- Còn lại: file 202612040144 trong mã nguồn rỗng, nên cơ sở dữ liệu dựng mới từ mã nguồn thiếu quy tắc số dư theo ngày khai báo. Cần người quản lý cơ sở dữ liệu bổ sung.
+
 # 2026-12-23 — Dashboard điểm bán quá thời gian (KH-01/04/05/07/10)
 
 - Migration 174 gom yêu cầu giá vốn theo phiên bản, ngày và lượng chính xác trong một lần gọi báo cáo, giữ lịch sử 165, quyền và giá chưa biết. Chỉ tải khi mở tab Điểm bán, hiện lỗi 57014 tại bảng và cho thử lại.
