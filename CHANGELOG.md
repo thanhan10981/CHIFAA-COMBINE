@@ -1,3 +1,9 @@
+# 2026-12-25 — Bảng Nhập hàng nhiều vật tư cuộn được, nút lưu luôn hiện (KH-05)
+
+- Nguyên nhân: bảng bị giới hạn theo chiều cao cửa sổ và ẩn phần tràn, không có thanh cuộn. Trên cửa sổ thấp, phần thanh toán và nút “Ghi phiếu nhập hàng” bị che; ô chọn ngày thêm sáng 25/12 làm bảng cao hơn nên lỗi xuất hiện cả trên màn hình lớn.
+- Sửa CSS: cả bảng cuộn được, thanh nút dính ở đáy. Không đổi cách ghi phiếu, không có migration.
+- Bằng chứng: bấm thử với dữ liệu giả ở 7 cỡ cửa sổ từ 360x560 đến 1920x945, 1 và 12 vật tư: trước khi sửa 0/14 lưu được, sau khi sửa 14/14. Build đạt.
+
 # 2026-12-25 — Ki-ốt trực thuộc: tiền thu cuối ngày đã trừ hàng hủy (KH-05/KH-08)
 
 - Khi chốt đơn của cửa hàng có kho ki-ốt, ô tiền là “Tiền ki-ốt thu được cuối ngày”. Thấp hơn giá trị đơn thì màn hình ghi hàng hủy tự mở, có số cần khớp; khoản này trừ doanh thu ki-ốt và doanh thu tổng, không thành nợ hay tiền dư của đơn sau. Cao hơn giá trị đơn thì dừng lại để kiểm tra.
