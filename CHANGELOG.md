@@ -1,3 +1,9 @@
+# 2026-12-29 — Xuất Excel bảng lương, chấm công, ứng lương và bảng nhận lương (KH-02)
+
+- Trang Bảng lương có nút “Xuất Excel”: chọn một hoặc nhiều bảng của tháng đang xem, gồm bảng nhận lương đã trừ từng lần ứng và có ô ký nhận, bảng lương, bảng ứng lương, bảng chấm công cả tháng kèm danh sách từng ngày. Khổ A4 ngang, in được ngay.
+- Tệp tạo trên máy người dùng từ số liệu trang đang hiện, không ghi dữ liệu. Tổng tiền ứng luôn bằng bảng lương; phần không có phiếu chi tiết hiện thành dòng “cần kiểm tra”. Không đổi công thức lương, không có migration.
+- Bằng chứng: `payroll-excel.test.ts` 2/2; typecheck, lint, build đạt; tải tệp thử bằng dữ liệu giả ở 1568 và 390 điểm ảnh, mở và in thử bằng LibreOffice. Chưa xuất với dữ liệu thật.
+
 # 2026-12-29 — Bảng lương có chấm công từng ngày (KH-02)
 
 - Trang Bảng lương thêm khung “Chấm công từng ngày”: bảng cả tháng với giờ vào ca, giờ kết ca, giờ công mỗi ngày của từng nhân viên; chọn một người thì thấy từng ngày kèm nghỉ giữa ca, bộ phận, mức lương, tiền công, phụ cấp, ứng và khấu trừ, sửa được ca ngay tại dòng.
