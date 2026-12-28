@@ -1,3 +1,4 @@
+import {employeeTimesheet,type PayrollShift} from '../features/entry/payroll-timesheet';
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -43,7 +44,7 @@ test('KH-02/09 overnight8hours, correction replaces shift; daily/month allowance
  await submit('attendance','2026-11-17',{...a,ends_at:'2026-11-18T08:00:00+07:00'},original.journal_id as string);
  assert.equal((await workspace('attendance','2026-11-17')).rows.length,1);
  await db.query("insert into employee_monthly_allowances(employee_id,month,amount_vnd,note) values($1,'2026-11-01',30000,'Synthetic monthly evidence')",[employee]);
- const preview=await workspace('payroll');assert.equal(Number(preview.rows[0].hours),9);assert.equal(preview.rows[0].base_vnd,'135000');assert.equal(preview.rows[0].allowance_vnd,'45000');assert.equal(preview.rows[0].payable_vnd,'180000');
+ const preview=await workspace('payroll');assert.equal(Number(preview.rows[0].hours),9);assert.equal(preview.rows[0].base_vnd,'135000');const sheet=employeeTimesheet((preview as unknown as {shifts:PayrollShift[]}).shifts,String(preview.rows[0].employee_id),'2026-11','2026-11-30');assert.equal(sheet.pay.toFixed(0),preview.rows[0].base_vnd);assert.equal(Number(sheet.hours),9);assert.equal(preview.rows[0].allowance_vnd,'45000');assert.equal(preview.rows[0].payable_vnd,'180000');
  const before=(await workspace('cash')).rows.length;await submit('payroll','2026-11-18',{expected:preview.payroll_version});assert.equal((await workspace('cash')).rows.length,before);
  const posted=(await workspace('payroll')).options.posted[0];await submit('wage_payment','2026-11-18',{payroll_line_id:posted.id,account_id:account});await assert.rejects(submit('wage_payment','2026-11-18',{payroll_line_id:posted.id,account_id:account}),/unique|duplicate/i);
  await assert.rejects(submit('attendance','2026-11-17',a),/PAYROLL_MONTH_POSTED/);

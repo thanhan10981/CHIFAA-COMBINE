@@ -1,3 +1,9 @@
+# 2026-12-29 — Bảng lương có chấm công từng ngày (KH-02)
+
+- Trang Bảng lương thêm khung “Chấm công từng ngày”: bảng cả tháng với giờ vào ca, giờ kết ca, giờ công mỗi ngày của từng nhân viên; chọn một người thì thấy từng ngày kèm nghỉ giữa ca, bộ phận, mức lương, tiền công, phụ cấp, ứng và khấu trừ, sửa được ca ngay tại dòng.
+- Tính từ các ca đã ghi trong Chấm công, không ghi thêm dữ liệu. Số phải trả lấy từ bảng lương tháng; nếu cộng từng ngày lệch với bảng lương thì hiện cảnh báo. Không đổi công thức lương, không có migration.
+- Bằng chứng: `payroll-timesheet.test.ts` 2/2; `connected-entry.test.ts` nhóm KH-02 3/3, trong đó tổng từng ngày bằng lương do cơ sở dữ liệu tính; typecheck, lint, build đạt; xem thử dữ liệu giả ở 1568 và 390 điểm ảnh. Chưa chạy trên dữ liệu thật.
+
 # 2026-12-25 — Bảng Nhập hàng nhiều vật tư cuộn được, nút lưu luôn hiện (KH-05)
 
 - Nguyên nhân: bảng bị giới hạn theo chiều cao cửa sổ và ẩn phần tràn, không có thanh cuộn. Trên cửa sổ thấp, phần thanh toán và nút “Ghi phiếu nhập hàng” bị che; ô chọn ngày thêm sáng 25/12 làm bảng cao hơn nên lỗi xuất hiện cả trên màn hình lớn.

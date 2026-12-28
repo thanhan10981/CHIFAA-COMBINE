@@ -1,0 +1,40 @@
+.payroll-timesheet{margin:4px 0 14px;overflow:hidden}
+.payroll-timesheet small{display:block;color:#6d8094;font-size:11px;font-weight:500}
+.payroll-timesheet-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;padding:16px 18px;border-bottom:1px solid #edf1f6}
+.payroll-timesheet-head h2{margin:0;color:#1b354d;font-size:17px}
+.payroll-timesheet-head p{margin:5px 0 0;color:#6d8094;font-size:12px}
+.payroll-timesheet-head label{display:grid;gap:5px;color:#4a647b;font-size:12px;font-weight:600}
+.payroll-timesheet-head select{min-width:220px;min-height:40px;padding:0 10px;border:1px solid #d5dfe9;border-radius:9px;background:#fff;color:#1b354d;font:inherit;font-size:14px}
+.payroll-timesheet-scroll{overflow:auto;max-height:72vh}
+.payroll-timesheet table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.payroll-timesheet :is(th,td){padding:8px 10px;border-right:1px solid #e3eaf1;border-bottom:1px solid #e3eaf1;text-align:left;white-space:nowrap;background:#fff;color:#233d54}
+.payroll-timesheet thead th{position:sticky;top:0;z-index:2;background:#f2f6fa;font-weight:700}
+.payroll-timesheet .num{text-align:right}
+.payroll-timesheet tfoot th{position:sticky;bottom:0;background:#f2f6fa;font-weight:700}
+.entry-workspace .payroll-timesheet-scroll .payroll-timesheet-grid :is(th,td){text-align:center;padding:7px 5px;font-size:12px;line-height:1.35;min-width:45px}
+.entry-workspace .payroll-timesheet-scroll .payroll-timesheet-days :is(th,td){padding:7px 9px}
+.payroll-timesheet-days .entry-row-actions{flex-wrap:nowrap}
+.payroll-timesheet-grid td b{display:block;margin-top:3px;color:#193b5b}
+.payroll-timesheet-grid td span+span{display:block;margin-top:4px;padding-top:4px;border-top:1px dashed #d5dfe9}
+.payroll-timesheet-grid sup{font-size:9px;color:#b24710}
+.payroll-timesheet-grid .off{color:#a9b7c4}
+.payroll-timesheet-grid .future{background:#fafcfd}
+.payroll-timesheet-grid .sunday{background:#fff7f0}
+.entry-workspace .payroll-timesheet-scroll .payroll-timesheet-grid :is(th,td).payroll-timesheet-name{position:sticky;left:0;z-index:1;width:150px;min-width:150px;max-width:150px;padding-left:14px;text-align:left;white-space:normal}
+.entry-workspace .payroll-timesheet-scroll .payroll-timesheet-grid :is(th,td).payroll-timesheet-total{position:sticky;left:150px;z-index:1;min-width:84px;border-right:2px solid #d5dfe9}
+.entry-workspace .payroll-timesheet-scroll .payroll-timesheet-grid thead :is(.payroll-timesheet-name,.payroll-timesheet-total){z-index:3}
+.payroll-timesheet-name button{min-height:28px;padding:0;border:0;background:none;color:#17609c;font:inherit;font-size:13px;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.payroll-timesheet-person{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:12px 18px;color:#4a647b;font-size:13px}
+.payroll-timesheet-person strong{color:#1b354d;font-size:16px}
+.payroll-timesheet-days td small{display:inline}
+.payroll-timesheet-days td .payroll-position-change{display:block;color:#a74617}
+.payroll-timesheet-days .payroll-timesheet-time{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.payroll-timesheet-days tr:is(.off,.future) td{background:#fafcfd;color:#8a9bab}
+.payroll-timesheet-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0;padding:14px 18px}
+.payroll-timesheet-sum div{padding:11px 13px;border:1px solid #e3eaf1;border-radius:11px;background:#f9fbfd}
+.payroll-timesheet-sum dt{color:#6d8094;font-size:12px}
+.payroll-timesheet-sum dd{margin:5px 0 0;color:#193b5b;font-size:17px;font-weight:700}
+.payroll-timesheet-sum .payable{border-color:#f0c9a8;background:#fff6ee}
+.payroll-timesheet-note{margin:0;padding:10px 18px 14px;color:#6d8094;font-size:12px}
+.payroll-timesheet-note.warning{color:#a74617;font-weight:600}
+@media(max-width:760px){.payroll-timesheet-head label,.payroll-timesheet-head select{width:100%}.payroll-timesheet-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.payroll-timesheet-sum dd{font-size:15px}.entry-workspace .payroll-timesheet-scroll .payroll-timesheet-grid :is(th,td).payroll-timesheet-name{width:104px;min-width:104px;max-width:104px}.entry-workspace .payroll-timesheet-scroll .payroll-timesheet-grid :is(th,td).payroll-timesheet-total{position:static}}
