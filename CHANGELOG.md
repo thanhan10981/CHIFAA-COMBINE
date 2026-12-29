@@ -1,3 +1,10 @@
+# 2026-12-29 — Ký hiệu NB và CTV cho điểm bán nội bộ, cộng tác viên (KH-04/KH-05)
+
+- Tên điểm bán bắt đầu bằng “NB · ” (nội bộ) hoặc “CTV · ” (cộng tác viên) thì cơ sở dữ liệu tự áp dụng: không chiết khấu dù chính sách đang bật; hàng thu hồi và hàng hủy giảm công nợ, doanh thu của chính đơn đó theo giá bán, không tạo khoản cấn cho đơn sau. Cửa hàng có kho ki-ốt theo cùng quy tắc trả hàng. Danh mục điểm bán có ô “Loại điểm bán” tự đặt ký hiệu.
+- Migration `202612290176_own_store_rules.sql` vá các hàm tính chiết khấu, ghi hàng trả và bảng đơn; dừng và không đổi gì nếu hàm hiện có khác bản đã biết. Chứng từ cũ không đổi. Bỏ ký hiệu là về quy tắc khách.
+- Phiếu thu hồi của điểm bán nội bộ, cộng tác viên, ki-ốt đã cấn hết vào đơn nên hàm đảo phiếu hiện có sẽ từ chối, như phiếu đã cấn đơn sau.
+- Bằng chứng: `own-store.test.ts` 5/5, `delivery-money.test.ts` 9/9; typecheck, lint, build đạt; các lỗi còn lại của bộ kiểm thử giống hệt mã trước khi sửa; thử bấm màn hình với dữ liệu giả ở 1440 và 390 điểm ảnh. Chưa áp dụng trên cloud.
+
 # 2026-12-29 — Xuất Excel bảng lương, chấm công, ứng lương và bảng nhận lương (KH-02)
 
 - Trang Bảng lương có nút “Xuất Excel”: chọn một hoặc nhiều bảng của tháng đang xem, gồm bảng nhận lương đã trừ từng lần ứng và có ô ký nhận, bảng lương, bảng ứng lương, bảng chấm công cả tháng kèm danh sách từng ngày. Khổ A4 ngang, in được ngay.

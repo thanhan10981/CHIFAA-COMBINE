@@ -3,7 +3,7 @@ import type {browserSupabase} from '@/lib/supabase/browser';
 type Money=string|number;
 export type RefundAllocation={amount_vnd:Money;receipt:{account_id:string;received_on:string;status:string}|null};
 export type WasteRefundPlan={accountId:string;amountVnd:string}|null;
-export type WasteRefundRequest={supportId:string;deliveryId:string;orderId:string;date:string;wasteVnd:string};
+export type WasteRefundRequest={supportId:string;deliveryId:string;orderId:string;date:string;wasteVnd:string;returned?:boolean};
 type Receipt={id:string;account_id:string;received_on:string;status:string};
 type RefundEntry={p_action:'cash';p_date:string;p_input:{account_id:string;category:'other_out';amount:string;note:string};p_previous:null;p_key:string};
 
@@ -35,7 +35,7 @@ export function refundedByReceivable(rows:{amount_vnd:Money;note:string|null}[])
 }
 
 export async function settleWasteRefund(client:ReturnType<typeof browserSupabase>,request:WasteRefundRequest):Promise<string>{
- const failed=()=>new Error('Đã ghi hủy và giảm doanh thu, nhưng chưa trừ được tiền trong Sổ quỹ.');
+ const failed=()=>new Error('Đã ghi hàng và giảm doanh thu, nhưng chưa trừ được tiền trong Sổ quỹ.');
  const sale=await client.from('sales_documents').select('id').eq('delivery_id',request.deliveryId).eq('status','posted').maybeSingle();
  if(sale.error||!sale.data)throw failed();
  const receivable=await client.from('receivables').select('id,amount_vnd').eq('sales_document_id',sale.data.id).eq('active',true).maybeSingle();
@@ -53,8 +53,8 @@ export async function settleWasteRefund(client:ReturnType<typeof browserSupabase
  const {error}=await client.rpc('submit_entry',wasteRefundEntry(request,receivableId,plan));
  if(error){
   if(error.message.includes('IDEMPOTENCY_CONFLICT'))throw new Error('Phiếu hủy này đã được trừ tiền trước đó. Kiểm tra lại trong Sổ quỹ.');
-  if(error.message.includes('FORBIDDEN'))throw new Error('Đã ghi hủy và giảm doanh thu, nhưng tài khoản cần quyền ghi và duyệt Sổ quỹ để trừ tiền.');
-  if(error.message.includes('PERIOD_CLOSED'))throw new Error('Đã ghi hủy và giảm doanh thu, nhưng kỳ sổ quỹ đã khóa nên chưa trừ được tiền.');
+  if(error.message.includes('FORBIDDEN'))throw new Error('Đã ghi hàng và giảm doanh thu, nhưng tài khoản cần quyền ghi và duyệt Sổ quỹ để trừ tiền.');
+  if(error.message.includes('PERIOD_CLOSED'))throw new Error('Đã ghi hàng và giảm doanh thu, nhưng kỳ sổ quỹ đã khóa nên chưa trừ được tiền.');
   throw failed();
  }
  return plan.amountVnd;
