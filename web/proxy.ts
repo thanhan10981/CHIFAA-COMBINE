@@ -9,4 +9,4 @@ export async function proxy(request:NextRequest){
   await client.auth.getClaims();
   response.headers.set('Cache-Control','private, no-store');return response;
 }
-export const config={matcher:['/app/:path*','/portal/:path*','/auth/:path*']};
+export const config={matcher:['/app/:path*','/portal/:path*','/auth/:path*','/ban-hang/:path*']};

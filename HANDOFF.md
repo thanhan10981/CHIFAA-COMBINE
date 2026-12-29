@@ -2552,3 +2552,9 @@ Còn lại: chưa UAT dữ liệu thật hoặc triển khai frontend; không c�
 # 2026-12-11 — Đồng nhất số dư chip Sổ quỹ và popup kiểm tiền (KH-05/KH-08)
 - Migration `202612110163_cash_count_use_ledger_balance.sql` đổi `cash_count_workspace` và `create_cash_count` sang dùng `private.entry_workspace('cash', today)` làm nguồn số dư; tránh hai truy vấn cộng sổ độc lập. Chip trên trang ghi rõ ngày đang chọn; popup luôn dùng ngày hiện tại.
 - Bằng chứng: PGlite `cash-count.test.ts` đạt 3/3, gồm số dư và RPC xác nhận bỏ qua dòng sổ đã hoàn tác. Chưa áp migration 163 lên Supabase; kiểm tra UAT cần so chip và popup khi ngày lọc là hôm nay.
+
+# 2026-12-29 — Cửa hàng ki-ốt riêng (KH-04/KH-05/KH-08/KH-09/KH-10)
+- Migration `202612290175_kiosk_store.sql` chỉ thêm bảng `kiosk_shop_*` và RPC `kiosk_shop_action/day/result/home`; không sửa bảng, công thức hay dữ liệu cũ. Bảng bật RLS, không cấp quyền trực tiếp, có audit và khóa chống ghi trùng.
+- Doanh thu cơm vẫn lấy từ đơn đã giao trừ hủy; hóa đơn POS chỉ đếm số cơm. Hàng riêng là dòng doanh thu cộng thêm, chỉ hiện ở trang ki-ốt. Quỹ ki-ốt tách khỏi Sổ quỹ chung; “Nộp về quỹ chung” ghi phiếu thu là chuyển quỹ.
+- Người bán không cần quyền trong app: được ghi tên ở mục Chấm công, vào `/ban-hang`; database quyết định phần được xem và được sửa (hôm nay, hôm qua).
+- Bằng chứng: `kiosk-shop.test.ts` đạt 8/8; `scripts/kiosk-shop-check.ts` bấm trọn một ngày bán trên Chromium với migration thật (PGlite), gồm mất mạng khi thanh toán và bản in PDF đúng khổ; typecheck, lint, build đạt. Toàn suite 358 đạt, 8 lỗi có sẵn giống hệt bản trước. Chưa in thử trên máy in thật, chưa áp SQL lên Supabase.

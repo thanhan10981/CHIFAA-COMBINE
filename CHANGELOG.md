@@ -119,6 +119,10 @@
 - KH-02/KH-08/KH-10: Thẻ chi phí nhân sự điều hướng tới Bảng lương theo tháng; thêm tổng hợp lương, phụ cấp, ứng, khấu trừ và số còn phải trả theo nhân viên. Kiểm tra typecheck, lint, test tổng hợp lương, build và diff check đạt. Chưa UAT ứng dụng thật.
 - KH-08/KH-10: Các thẻ nguồn mở trang đã lọc theo kỳ để xem chứng từ cấu thành; các thẻ phép tính mở popup có công thức, phép thay số thực tế, thành phần và liên kết nguồn. Test công thức đạt 2/2; typecheck, lint, build và `git diff --check` đạt. Chưa UAT tài khoản thật.
 
+## 2026-12-29 (Ki-ốt thành một cửa hàng riêng)
+
+- Thêm cửa hàng ki-ốt tại `/app/kiosk`: bán hàng POS, chuyển khoản VietQR, hàng riêng và kho, công thức món, thu chi, chốt ngày, chấm công, lãi lỗ, in hóa đơn và tem. Người bán có trang riêng `/ban-hang`, chỉ thấy ki-ốt được giao. Cần migration `202612290175_kiosk_store.sql`; khi chưa có, trang ki-ốt giữ nguyên như cũ (KH-04/KH-05/KH-08/KH-09/KH-10).
+
 ## 2026-12-07 (Recorded payroll no longer hidden by a production day without attendance)
 
 - KH-02/KH-07/KH-08: Added migration `202612070158_payroll_cost_survives_unattended_production_day.sql`. It removes the period-wide rule that nulled all recorded staff cost when a posted production batch had no posted attendance shift on that date. Existing payroll, allowances and advances remain the only cost inputs; no wages are fabricated for the missing shift day. Added a regression fixture to `web/tests/executive-dashboard.test.ts`. `git diff --check` passed; PGlite test execution was blocked by Windows `spawn EPERM` from esbuild. Cloud application and dashboard confirmation remain pending.
