@@ -88,7 +88,10 @@ test('a dish made from ingredients',async()=>{
  const before=await result();await sell([{item_id:made.id,quantity:'2'}]);const now=await result();
  assert.equal(Number(now.own)-Number(before.own),36000);assert.equal(Number(now.own_cost)-Number(before.own_cost),12600);
  await assert.rejects(act('item_save',{...dish,id:made.id,version:made.version+1}),/VERSION_CONFLICT/);
+ await act('item_save',{...dish,id:made.id,version:made.version,price:'19000'});made=await item('Cà phê sữa');assert.equal(made.price,'19000');assert.equal(made.published,true);
+ await act('item_save',{...dish,id:made.id,version:made.version,published:false});assert.equal((await item('Cà phê sữa')).published,false);await act('item_save',{...dish,id:made.id,version:made.version+1});
  await assert.rejects(act('item_archive',{id:coffee.id}),/ITEM_HAS_STOCK/);
+ await act('item_save',{kind:'goods',name:'Hàng thử',group:'Khác',unit:'Cái',price:'1000',min_stock:'0'});await act('item_archive',{id:(await item('Hàng thử')).id});assert.equal(await item('Hàng thử'),undefined);
 });
 
 test('cash paid and cost of the month stay apart',async()=>{
@@ -150,6 +153,45 @@ test('rice revenue is the official sale; bills and shelf waste do not change it'
  const seen=await day();assert.equal(seen.rice.find((row:Json)=>row.id===rice).waste,'2');assert.equal(seen.orders.length,1);assert.equal((await result()).rice_gross,'300000');
  assert.equal((await result()).company_sales,'300000');
  const week=(await day(seller)).week;assert.equal(week.length,7);assert.equal(week[6].rice,'300000');assert.equal(week[6].own,(await result()).own);
+});
+
+test('a manager uses every tool of the kiosk, and nothing of the rest of the company',async()=>{
+ await db.query("update auth.users set email='quanly@example.test',email_confirmed_at=now() where id=$1",[stranger]);await db.query('update profiles set enabled=false where id=$1',[stranger]);
+ const manager=stranger,add={email:'quanly@example.test',name:'Quản lý thử'};
+ await act('member_save',{...add,manager:true});
+ const seen=await day(manager),full=await day();
+ assert.equal(seen.role,'manager');assert.equal(seen.can_profit,true);assert.equal(seen.can_wage,true);assert.equal(seen.can_remit,false);assert.equal(seen.can_admin,false);assert.equal(seen.accounts,null,'no company cash accounts');
+ assert.deepEqual(seen.fund,full.fund);assert.deepEqual(seen.vouchers,full.vouchers);
+ // Only shifts already placed at this kiosk; the owner alone places them.
+ const shift=full.shifts[0].id,place=(active:boolean,who=identities.admin)=>act('shifts',{shift_id:shift,active},who),before=full.shifts[0].here;
+ await place(false);assert.equal((await day()).shifts.some((row:Json)=>row.id===shift),true);assert.equal((await day(manager)).shifts.some((row:Json)=>row.id===shift),false);
+ await place(true);const mine=(await day(manager)).shifts;assert.deepEqual(mine,(await day()).shifts.filter((row:Json)=>row.here));assert.equal(mine.some((row:Json)=>row.id===shift),true);assert.equal(JSON.stringify(mine).includes('rate'),false,'no pay rates');
+ await assert.rejects(place(false,manager),/OUTSIDE_KIOSK/);await place(before);
+ const own=await result(today,today,manager),owners=await result();assert.equal(own.company_sales,null,'company total stays hidden');assert.deepEqual({...own,company_sales:0},{...owners,company_sales:0});
+ // Owner tools, one of each.
+ await act('item_save',{kind:'goods',name:'Trà đào',group:'Nước uống',unit:'Chai',price:'9000',min_stock:'0'},manager);const tea=await item('Trà đào');
+ await act('item_save',{kind:'goods',id:tea.id,version:tea.version,name:'Trà đào',group:'Nước uống',unit:'Chai',price:'10000',min_stock:'0'},manager);assert.equal((await item('Trà đào')).price,'10000');
+ await act('buy',{supplier:'Đại lý thử',fund:'cash',lines:[{item_id:tea.id,quantity:'2',amount:'8000'}]},manager);
+ const bill=await sell([{item_id:tea.id,quantity:'1'}],'cash','10000',manager);await act('sale_void',{id:bill.id,reason:'nhầm'},manager);
+ const old=(await db.query<{d:string}>("select ($1::date-5)::text d",[today])).rows[0].d,rent=await act('voucher',{category:'rent',amount:'100000',fund:'cash',month:today.slice(0,7)+'-01',spread:'1',note:''},manager,old);
+ await act('voucher_void',{id:rent.id,reason:'nhập sai'},manager,old);
+ await act('close',{counts:[],cash:'0',reason:'thử'},manager);await act('reopen',{},manager);
+ // Handing money into the company cash book stays with the owner.
+ const account=full.accounts.find((row:Json)=>row.kind==='cash').id,book=async()=>(await db.query('select count(*) n from cash_ledger')).rows[0],entries=await book();
+ await assert.rejects(act('remit',{amount:'20000',fund:'cash',account_id:account},manager),/OUTSIDE_KIOSK/);assert.deepEqual(await book(),entries);
+ // Accounts: a manager handles sellers, never managers or their own rights.
+ await act('member_save',{email:'ban@example.test',name:'Người bán',can_profit:true},manager);assert.equal((await day(seller)).can_profit,true);
+ await assert.rejects(act('member_save',{email:'ban@example.test',name:'Người bán',manager:true},manager),/MANAGER_BY_OWNER/);await assert.rejects(act('member_save',{...add,active:true},manager),/MANAGER_BY_OWNER/);
+ await assert.rejects(act('member_save',{email:'ban@example.test',name:'Người bán',manager:true},seller),/OWNER_ONLY/);
+ // Outside the kiosk nothing opens.
+ await assert.rejects(call('submit_entry',['cash',today,{account_id:account,category:'other_in',amount:'1000',note:'thử'},null,randomUUID()],manager),/FORBIDDEN/);
+ await assert.rejects(call('executive_finance_summary',[today,today],manager),/FORBIDDEN/);await assert.rejects(call('commercial_catalog',['stores',today,'','',0,25],manager),/FORBIDDEN/);
+ for(const table of ['cash_ledger','employees','stores','customer_orders','bank_accounts','materials','attendance_shifts','entry_journal'])assert.equal(await asUser(db,manager,()=>db.query(`select * from ${table}`)).then(found=>found.rows.length,error=>/permission denied/.test(error.message)?0:-1),0,table);
+ const other=(await db.query<{id:string}>("insert into stores(code,name) values('KHAC','Điểm khác') returning id")).rows[0].id;await assert.rejects(call('kiosk_shop_day',[other,today],manager),/FORBIDDEN/);
+ // The owner takes the role back, or locks the account, at once.
+ await act('member_save',{...add,manager:false});await assert.rejects(act('reopen',{},manager),/OWNER_ONLY/);assert.equal((await day(manager)).role,'seller');
+ await act('member_save',{...add,active:false});await assert.rejects(day(manager),/FORBIDDEN/);
+ await act('member_save',{email:'ban@example.test',name:'Người bán'});
 });
 
 test('page helpers: recipe price, month share, typed numbers, barcode and bank code',()=>{

@@ -18,7 +18,7 @@ import './kiosk-shop.css';
 const allTabs=[['home','Tổng quan','dashboard'],['rice','Cơm nắm','order'],['own','Hàng riêng & kho','inventory'],['menu','Công thức món','recipe'],['pay','Nhận chuyển khoản','bank'],['close','Chốt ngày','count'],['cash','Thu chi','cash'],['time','Chấm công','clock'],['pl','Lãi lỗ','chart'],['print','Máy in','print']] as const;
 const bar=[['home','Hôm nay','dashboard'],['rice','Đơn cơm','order'],['pos','Bán hàng','bag'],['own','Tồn kho','inventory'],['more','Thêm','menu']] as const;
 
-/** One kiosk as a shop of its own. The same screen serves the owner and a seller; the database decides what each may see and do. */
+/** One kiosk as a shop of its own. The same screen serves the owner, the kiosk's manager and a seller; the database decides what each may see and do. */
 export function KioskShop({userId,storeId,startSelling=false,children}:{userId:string;storeId:string;startSelling?:boolean;children?:ReactNode}){
  const client=useQueryClient(),say=useNotify(),[printing]=usePrinting();
  const [picked,setPicked]=useState(''),[tab,setTab]=useState<string>('home'),[selling,setSelling]=useState(startSelling),[more,setMore]=useState(false),[form,setForm]=useState<Form|null>(null),[shown,setShown]=useState(''),[jobs,setJobs]=useState<PrintJob[]>([]),[busy,setBusy]=useState(false);
@@ -38,7 +38,7 @@ export function KioskShop({userId,storeId,startSelling=false,children}:{userId:s
  const save=async(action:string,input:Record<string,unknown>,done:string)=>{const {error}=await send(action,input);say(error??done,error?'error':'success');return error;};
  const day=query.data;
  if(!day)return query.isError?<div className="ks-root"><section className="kiosk-page ks-page"><p className="ks-info">{query.error.message}</p><button type="button" className="button" onClick={()=>void query.refetch()}>Tải lại</button></section></div>:<LoadingState label="Đang mở cửa hàng ki-ốt…"/>;
- const owner=day.role==='owner',tabs=allTabs.filter(([key])=>key!=='pl'||day.can_profit),active=tabs.some(([key])=>key===tab)?tab:'home',tooOld=!owner&&date<addDays(day.today,-1),locked=!!day.closing||tooOld;
+ const owner=day.role!=='seller',tabs=allTabs.filter(([key])=>key!=='pl'||day.can_profit),active=tabs.some(([key])=>key===tab)?tab:'home',tooOld=!owner&&date<addDays(day.today,-1),locked=!!day.closing||tooOld;
  const go=(next:string,on?:string)=>{if(on)setPicked(on===day.today?'':on);setTab(next);setMore(false);setShown('');window.scrollTo(0,0);},pos=(open:boolean)=>{if(open&&date!==day.today)setPicked('');setSelling(open);setMore(false);};
  const sale=day.sales.find(row=>row.id===shown),marks=lowMarks(day),moreMarks=marks.pay+marks.cash;
  return <Shop.Provider value={{userId,storeId,date,day,owner,locked,busy,send,save,ask:setForm,say:message=>say(message),go,pos}}>

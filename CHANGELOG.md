@@ -1,3 +1,11 @@
+# 2026-12-30 — Vai trò Quản lý ki-ốt; sửa lỗi không lưu được giá món đã có (KH-08/KH-02)
+
+- Trong Chấm công của ki-ốt, chủ cửa hàng chọn vai trò “Quản lý ki-ốt” cho một tài khoản. Người này dùng mọi tính năng của cửa hàng ki-ốt đó: món, giá, công thức, hủy hóa đơn, thu chi đủ loại, sửa ngày cũ, mở lại ngày, lãi lỗ, thêm hoặc khóa người bán. Không thấy bếp, điểm bán khác, tổng doanh thu; không tự đặt hoặc sửa quyền quản lý.
+- Hai nút của ki-ốt chạm ra ngoài vẫn chỉ chủ cửa hàng dùng: nộp tiền về Sổ quỹ chung, và chọn ca nào thuộc ki-ốt. Quản lý chỉ thấy ca đã xếp cho ki-ốt, không thấy tài khoản quỹ chung.
+- Sửa lỗi có từ migration 175: lưu thay đổi của món, công thức hoặc nguyên liệu đã có luôn báo lỗi, vì tên biến trùng tên cột. Thêm mới không bị ảnh hưởng.
+- Migration `202612300177_kiosk_manager.sql`: thêm một cột, vá hai hàm; dừng và không đổi gì nếu hàm hiện có khác bản đã biết.
+- Bằng chứng: `kiosk-shop.test.ts` 9/9; typecheck, lint, build đạt; bấm thử trên Chromium với cơ sở dữ liệu thử ở 1366 và 390 điểm ảnh. Chưa áp dụng trên cloud.
+
 # 2026-12-29 — Ký hiệu NB và CTV cho điểm bán nội bộ, cộng tác viên (KH-04/KH-05)
 
 - Tên điểm bán bắt đầu bằng “NB · ” (nội bộ) hoặc “CTV · ” (cộng tác viên) thì cơ sở dữ liệu tự áp dụng: không chiết khấu dù chính sách đang bật; hàng thu hồi và hàng hủy giảm công nợ, doanh thu của chính đơn đó theo giá bán, không tạo khoản cấn cho đơn sau. Cửa hàng có kho ki-ốt theo cùng quy tắc trả hàng. Danh mục điểm bán có ô “Loại điểm bán” tự đặt ký hiệu.
