@@ -1,3 +1,11 @@
+# 2026-12-31 — Hai mã QR chuyển khoản, tự duyệt khi tiền vào (KH-04/KH-05/KH-08)
+
+- Trang “Mã QR & tiền chuyển khoản”: mã của tài khoản công ty cho đơn các điểm bán, mã riêng của ki-ốt (có thể là MoMo), danh sách tiền vào và khoản chờ xem lại. Ki-ốt dùng mã nào thì màn hình POS tạo mã đó, đã điền số tiền.
+- Địa chỉ `/api/bank-in` nhận thông báo có chữ ký HMAC từ MONA Pay hoặc SePay; cơ sở dữ liệu tự kiểm tra chữ ký, khóa không nằm trong mã nguồn hay Vercel. Chỉ tự ghi khi nội dung có đúng một mã và số tiền đúng bằng số phải trả; còn lại chờ người xem. Báo trùng không ghi hai lần.
+- Đơn chưa giao: tự duyệt, tiền vào Sổ quỹ hôm nhận; kho và doanh thu vẫn theo lúc ghi giao, khi giao tự dùng khoản đã nhận. Đơn đã giao còn nợ: tự trừ nợ. Hóa đơn ki-ốt: tự hoàn tất nếu ki-ốt dùng tài khoản công ty. MoMo chưa có báo tự động, người bán xác nhận tay.
+- Migration `202612310178_bank_transfers.sql`: bảng mới và vá một chỗ trong `kiosk_shop_day`; dừng nếu hàm khác bản đã biết. Mặc định tắt.
+- Bằng chứng: `bank-transfers.test.ts` 7/7; typecheck, lint, build đạt; gửi thông báo ký thật qua máy chủ Next với cơ sở dữ liệu thử; bấm thử ở 1366 và 390 điểm ảnh. Chưa nối dịch vụ thật, chưa quét mã bằng điện thoại, chưa áp dụng trên cloud.
+
 # 2026-12-30 — Vai trò Quản lý ki-ốt; sửa lỗi không lưu được giá món đã có (KH-08/KH-02)
 
 - Trong Chấm công của ki-ốt, chủ cửa hàng chọn vai trò “Quản lý ki-ốt” cho một tài khoản. Người này dùng mọi tính năng của cửa hàng ki-ốt đó: món, giá, công thức, hủy hóa đơn, thu chi đủ loại, sửa ngày cũ, mở lại ngày, lãi lỗ, thêm hoặc khóa người bán. Không thấy bếp, điểm bán khác, tổng doanh thu; không tự đặt hoặc sửa quyền quản lý.

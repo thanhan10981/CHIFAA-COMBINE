@@ -14,10 +14,10 @@ test('workspace menu preserves the actual legacy groups, order and names without
  assert.equal(workspaceNavigation.groups.length,sections.length);
  for(const [index,[id,label,,items]] of sections.entries()){
   const actual=workspaceNavigation.groups[index];assert.equal(actual.id,'legacy-'+id);assert.equal(actual.label,label);
-  assert.deepEqual(actual.items.map(item=>item.id).filter(id=>id!=='toppings'&&id!=='bank-settings'&&id!=='kiosk'),items.filter(item=>!(id==='warehouse'&&item==='kiosk')&&item!=='assets'));
-  for(const item of actual.items.filter(item=>item.id!=='toppings'&&item.id!=='bank-settings'&&item.id!=='kiosk')){assert.equal(item.label,names.get(item.id));const route=referenceRoutes[item.id];assert.ok(route,item.id);assert.ok(modules.some(([slug,,module])=>slug===route.slug&&module===route.module),item.id);}
+  assert.deepEqual(actual.items.map(item=>item.id).filter(id=>id!=='toppings'&&id!=='bank-settings'&&id!=='kiosk'&&id!=='bank-transfers'),items.filter(item=>!(id==='warehouse'&&item==='kiosk')&&item!=='assets'));
+  for(const item of actual.items.filter(item=>item.id!=='toppings'&&item.id!=='bank-settings'&&item.id!=='kiosk'&&item.id!=='bank-transfers')){assert.equal(item.label,names.get(item.id));const route=referenceRoutes[item.id];assert.ok(route,item.id);assert.ok(modules.some(([slug,,module])=>slug===route.slug&&module===route.module),item.id);}
  }
- const links=[...workspaceNavigation.top,...workspaceNavigation.groups.flatMap(group=>group.items)];assert.equal(links.length,38);assert.equal(new Set(links.map(item=>item.id)).size,38);
+ const links=[...workspaceNavigation.top,...workspaceNavigation.groups.flatMap(group=>group.items)];assert.equal(links.length,39);assert.equal(new Set(links.map(item=>item.id)).size,39);
  assert.ok(referenceRoutes.toppings&&modules.some(([slug,,module])=>slug===referenceRoutes.toppings.slug&&module===referenceRoutes.toppings.module));
  assert.ok(workspaceNavigation.groups.flatMap(group=>group.items).some(item=>item.id==='bank-settings'));
  assert.ok(workspaceNavigation.top.some(item=>item.id==='kiosk'&&item.label==='Điểm bán ki-ốt'));

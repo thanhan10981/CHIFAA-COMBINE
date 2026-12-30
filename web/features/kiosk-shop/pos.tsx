@@ -75,6 +75,7 @@ export function SaleDialog({sale,onClose,onPrint}:{sale:Sale;onClose:()=>void;on
   return <Modal title="Khách quét mã để trả" className="ks-pay" onClose={onClose}><strong className="ks-amt">{dong(sale.total)}</strong>
    {url?<Image className="ks-qrimg" src={url} alt={'Mã VietQR '+dong(sale.total)} width={540} height={640} unoptimized/>:<p className="ks-info">Chưa có tài khoản ngân hàng nhận tiền. Quản lý khai trong mục Tài khoản nhận tiền của phần mềm.</p>}
    {day.bank&&<dl><dt>Số tài khoản</dt><dd>{day.bank.number}</dd><dt>Chủ tài khoản</dt><dd>{day.bank.holder}</dd><dt>Nội dung</dt><dd>{transferMemo(sale.no)}</dd></dl>}
+   {day.bank&&<p className="ks-hint">{day.bank.auto?'Tiền vào đúng số thì hóa đơn tự hoàn tất, không cần bấm.':'Xem loa hoặc ứng dụng báo tiền vào rồi bấm “Tiền đã vào”.'}</p>}
    <footer className="ks-foot"><button type="button" className="button" disabled={shop.busy||shop.locked} onClick={()=>void shop.save('sale_cancel',{id:sale.id},'Đã hủy mã, hàng trở lại kệ.')}>Khách không trả</button><button type="button" className="button" onClick={onClose}>Để sau</button><button type="button" className="button primary" disabled={shop.locked} onClick={confirm}>Tiền đã vào</button></footer></Modal>;
  }
  const change=Number(sale.given??0)-Number(sale.total),items=saleLabels(sale,byKey),count=sum(items,row=>row.count),job:PrintJob={kind:'labels',items,at:labelTime(date,sale.at)};

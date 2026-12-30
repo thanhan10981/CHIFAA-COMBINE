@@ -23,7 +23,7 @@ export function KioskShop({userId,storeId,startSelling=false,children}:{userId:s
  const client=useQueryClient(),say=useNotify(),[printing]=usePrinting();
  const [picked,setPicked]=useState(''),[tab,setTab]=useState<string>('home'),[selling,setSelling]=useState(startSelling),[more,setMore]=useState(false),[form,setForm]=useState<Form|null>(null),[shown,setShown]=useState(''),[jobs,setJobs]=useState<PrintJob[]>([]),[busy,setBusy]=useState(false);
  const date=picked||localToday(),unsure=useRef<{request:string;key:string}|null>(null);
- const query=useQuery({queryKey:[userId,'kiosk-shop',storeId,'day',date],staleTime:10_000,refetchInterval:30_000,queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('kiosk_shop_day',{p_store:storeId,p_date:date}).abortSignal(signal);if(error)throw new Error(shopError(error));return data as ShopDay;}});
+ const query=useQuery<ShopDay>({queryKey:[userId,'kiosk-shop',storeId,'day',date],staleTime:10_000,refetchInterval:current=>{const seen=current.state.data;return seen?.bank?.auto&&seen.sales.some(row=>row.id===shown&&row.status==='waiting')?4_000:30_000;},queryFn:async({signal})=>{const {data,error}=await browserSupabase().rpc('kiosk_shop_day',{p_store:storeId,p_date:date}).abortSignal(signal);if(error)throw new Error(shopError(error));return data as ShopDay;}});
  const printed=useCallback((job:PrintJob)=>setJobs(rows=>rows.filter(row=>row!==job)),[]);
  const send:Send=async(action,input)=>{
   // An unanswered request is sent again under its own key, so it is saved once.
