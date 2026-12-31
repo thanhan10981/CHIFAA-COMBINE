@@ -29,6 +29,7 @@ const order=(await call('submit_order',[store,today,'AM',JSON.stringify(rice.map
 await call('fulfill_order_delivery_settle',[order,(await one('select version from customer_orders where id=$1',[order])).version,'receivable',null,0,randomUUID()],identities.admin);
 await call('submit_order',[store,today,'PM',JSON.stringify([{product_id:rice[1],quantity:10}]),'',randomUUID()],identities.a);
 
+await db.query("insert into payment_receipts(store_id,account_id,received_on,amount_vnd,status) select $1,id,$2::date-1,1155000,'posted' from bank_accounts where kind='cash' limit 1",[store,today]);
 let user=identities.admin,offline=false;
 const server=http.createServer(async(request,response)=>{
  const url=new URL(request.url!,'http://localhost');
@@ -92,7 +93,8 @@ try{
  await tab(page,'Máy in');await shot(page,'may-in');await tab(page,'Lãi lỗ');await page.locator('.ks-pl').waitFor();await shot(page,'lai-lo');
  await tab(page,'Chốt ngày');await page.getByLabel('Đếm được Nước suối 500 ml').fill('21');await page.getByLabel('Tiền mặt đếm được').fill('1000');await shot(page,'chot-ngay');await button(page,/^Chốt ngày \d/).click();await page.getByText('Tiền mặt dư').first().waitFor();
  await page.getByLabel('Lý do nếu lệch tiền').fill('Chủ ứng tiền nhập hàng');await button(page,/^Chốt ngày \d/).click();await button(page,'Mở lại ngày').waitFor();await button(page,'Mở lại ngày').click();await page.getByLabel('Tiền mặt đếm được').waitFor();
- await tab(page,'Tổng quan');await page.waitForTimeout(400);await shot(page,'tong-quan');await fits(page,'tổng quan');await page.close();
+ await tab(page,'Tổng quan');await page.getByText('Tự cộng từ hóa đơn POS đã thu.').waitFor();await shot(page,'thuc-nhan-hoa-don');await button(page,'Nhập số thực nhận').click();await fill(page,'Tiền mặt thực nhận','700000');await fill(page,'Tiền chuyển khoản','455000');await save(page,'Lưu số thực nhận');await page.getByText('1.155.000 đ').first().waitFor();await button(page,'Sửa số đã nhập').waitFor();
+ await tab(page,'Tổng quan');await page.waitForTimeout(400);await shot(page,'tong-quan');await page.setViewportSize({width:1366,height:900});const before=await page.evaluate(date=>{const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);},today);await page.getByLabel('Ngày đang xem').fill(before);await page.getByText('Chưa có hóa đơn POS.').waitFor();await page.waitForTimeout(6000);await shot(page,'thuc-nhan-chua-nhap',false);await fits(page,'tổng quan');await page.close();
  user=identities.b;
  const phone=await open(390,844);await shot(phone,'dt-tong-quan');await fits(phone,'dt tổng quan');assert.equal(await phone.getByText('Lãi ki-ốt').count(),0,'a seller sees no profit');assert.equal(await phone.getByText('Tổng doanh thu CHIFAA').count(),0);
  const bar=(name:string)=>phone.locator('#ks-bar button',{hasText:name}).click();await bar('Đơn cơm');await shot(phone,'dt-com');await fits(phone,'dt cơm');await bar('Tồn kho');await shot(phone,'dt-kho');await fits(phone,'dt kho');
@@ -102,7 +104,7 @@ try{
  // The owner makes the same person manager of the kiosk; their phone then has every tool.
  await phone.close();user=identities.admin;const owner=await open(1366,768);await tab(owner,'Chấm công');await button(owner,'Sửa quyền').click();assert.equal(await field(owner,'Xem tiền công').count(),1);await pick(owner,'Vai trò','Quản lý ki-ốt, dùng mọi tính năng của ki-ốt');assert.equal(await field(owner,'Xem tiền công').count(),0);await shot(owner,'quan-ly-chon',false);await save(owner,'Lưu người bán');await owner.getByRole('cell',{name:'Quản lý ki-ốt'}).waitFor();await shot(owner,'quan-ly-danh-sach');await owner.close();
  user=identities.b;const manager=await open(390,844),go=async(name:string)=>{await manager.locator('#ks-bar button',{hasText:'Thêm'}).click();await button(manager,name).click();};
- await shot(manager,'ql-tong-quan');await fits(manager,'ql tổng quan');assert.equal(await manager.getByText('Tổng doanh thu CHIFAA').count(),0);
+ await shot(manager,'ql-tong-quan');await manager.getByText('Tiền thực nhận hôm nay').evaluate(node=>window.scrollTo(0,node.getBoundingClientRect().top+window.scrollY-90));await shot(manager,'ql-thuc-nhan',false);await fits(manager,'ql tổng quan');assert.equal(await manager.getByText('Tổng doanh thu CHIFAA').count(),0);
  await manager.locator('#ks-bar button',{hasText:'Tồn kho'}).click();await manager.locator('tr',{hasText:'Nước suối 500 ml'}).getByRole('button',{name:'Sửa',exact:true}).click();await fill(manager,'Giá bán','8000');await save(manager,'Lưu');await manager.getByText('8.000').first().waitFor();
  await go('Thu chi');await button(manager,'Ghi thu').waitFor();assert.equal(await button(manager,'Nộp về quỹ chung').count(),0,'the company cash book stays closed');await shot(manager,'ql-thu-chi');await fits(manager,'ql thu chi');
  await go('Chấm công');await button(manager,'Thêm người bán').waitFor();assert.equal(await button(manager,'Sửa quyền').count(),0,'a manager cannot change a manager');await shot(manager,'ql-cham-cong');await fits(manager,'ql chấm công');await go('Lãi lỗ');await manager.locator('.ks-pl').waitFor();await fits(manager,'ql lãi lỗ');

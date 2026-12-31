@@ -10,7 +10,7 @@ export type Order={id:string;delivery_date:string;shift:string;status:string;qua
 export type Member={id:string;email:string;name:string;manager:boolean;can_profit:boolean;can_wage:boolean;active:boolean};
 export type Shift={id:string;name:string;from:string;to:string;break:number;here:boolean};
 export type Bank={bin:string;number:string;holder:string;auto?:boolean};
-export type ShopDay={role:'owner'|'manager'|'seller';can_profit:boolean;can_wage:boolean;can_admin:boolean;can_remit:boolean;today:string;store:{id:string;code:string;name:string};who:string;order_token:string|null;week:{day:string;rice:string;own:string}[];items:ShopItem[];rice:RiceRow[];rice_moves:{id:string;kind:'waste'|'return';name:string;quantity:string;reason:string}[];orders:Order[];sales:Sale[];waiting_days:string[];vouchers:Voucher[];fund:{cash:string;bank:string}|null;expected_cash:string;closing:{cash:string;expected:string;reason:string|null;at:string}|null;members:Member[]|null;shifts:Shift[]|null;bank:Bank|null;accounts:{id:string;name:string;kind:string}[]|null};
+export type ShopDay={role:'owner'|'manager'|'seller';can_profit:boolean;can_wage:boolean;can_admin:boolean;can_remit:boolean;today:string;store:{id:string;code:string;name:string};who:string;order_token:string|null;week:{day:string;rice:string;own:string}[];items:ShopItem[];rice:RiceRow[];rice_moves:{id:string;kind:'waste'|'return';name:string;quantity:string;reason:string}[];orders:Order[];sales:Sale[];waiting_days:string[];vouchers:Voucher[];fund:{cash:string;bank:string}|null;takings?:{cash:string;bank:string;who:string;at:string}|null;rice_paid?:{cash:string;bank:string};expected_cash:string;closing:{cash:string;expected:string;reason:string|null;at:string}|null;members:Member[]|null;shifts:Shift[]|null;bank:Bank|null;accounts:{id:string;name:string;kind:string}[]|null};
 export type ShopResult={from:string;to:string;rice_gross:string;rice_waste:string;own:string;revenue:string;rice_cost:string|null;own_cost:string|null;loss_cost:string|null;wage:string|null;hours:string;costs:Partial<Record<'rent'|'utilities'|'small'|'depreciation'|'other',string>>;other_income:string;cash_gap:string;complete:boolean;net:string|null;company_sales:string|null};
 export type ShopEntry={id:string;code:string;name:string;role:'owner'|'manager'|'seller'};
 
@@ -106,6 +106,12 @@ export const cartTotal=(cart:Cart,byKey:ReadonlyMap<string,Tile>)=>sum(Object.en
 export const cartLines=(cart:Cart)=>Object.entries(cart).map(([key,quantity])=>({[key.startsWith('p:')?'product_id':'item_id']:key.slice(2),quantity:String(quantity)}));
 /** Round notes a customer is likely to hand over for this total. */
 export const quickCash=(total:number)=>[...new Set([total,...[10_000,50_000,100_000,200_000,500_000].map(note=>Math.ceil(total/note)*note)])].sort((a,b)=>a-b).slice(0,5);
+/** What customers really paid that day: typed by hand when there is an entry, otherwise the paid bills. Null when neither exists. */
+export function takings(day:Pick<ShopDay,'takings'|'sales'>){
+ const paid=day.sales.filter(sale=>sale.status==='paid'),bills={cash:sum(paid.filter(sale=>sale.method==='cash'),sale=>Number(sale.total)),bank:sum(paid.filter(sale=>sale.method==='bank'),sale=>Number(sale.paid))};
+ const typed=day.takings?{cash:Number(day.takings.cash),bank:Number(day.takings.bank)}:null;
+ return {bills:paid.length?bills:null,typed,shown:typed??(paid.length?bills:null)};
+}
 /** Bank message: letters, digits and spaces only, so every bank app keeps it. */
 export const transferMemo=(no:string)=>'KIOT '+no.replace(/[^A-Za-z0-9]/g,' ');
 export function transferQr(bank:Bank|null,amount:string,no:string){

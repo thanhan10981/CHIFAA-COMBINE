@@ -151,3 +151,5 @@ body:has(.ks-root) .chifaa-toast{pointer-events:none}body:has(.ks-root) .chifaa-
 body:has(.ks-root) .chifaa-toast.tone-success:not(:last-child){display:none}
 @media(min-width:761px){body:has(#ks-pos) .chifaa-toast-stack{top:auto;right:auto;bottom:20px;left:20px}}
 @media(max-width:620px){.workspace .ks-root .kiosk-section .card-head.ks-head{flex-direction:column;align-items:stretch;text-align:left}.workspace .ks-root .ks-head .ks-btns{justify-content:flex-start}}
+.workspace .ks-root .ks-take-note{padding:0 18px;margin:0 0 12px}.ks-take-note~.ks-take-note{margin-top:-6px}
+@media(max-width:620px){.workspace .ks-root .ks-take{grid-template-columns:1fr 1fr}.workspace .ks-root .ks-take article:last-child{grid-column:1/-1}}

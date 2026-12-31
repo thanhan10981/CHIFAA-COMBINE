@@ -1,3 +1,10 @@
+# 2026-12-31 — Ki-ốt hiện tiền mặt thực nhận và tiền chuyển khoản (KH-04/KH-05/KH-08)
+
+- Tổng quan của ki-ốt có thêm thẻ “Tiền thực nhận”: tiền mặt, chuyển khoản và tổng của ngày đang xem. Bán qua POS thì tự cộng từ hóa đơn đã thu (trừ tiền thối, không tính hóa đơn hủy và chuyển khoản còn chờ). Bán không bấm máy thì nhập tổng hai số; số nhập tay được ưu tiên và ghi tên người nhập. Chưa có số nào thì hiện “—”, không hiện 0.
+- Dòng dưới thẻ cho biết Sổ quỹ chung đã ghi thu bao nhiêu tiền cơm trong ngày để đối chiếu. Thẻ chỉ để theo dõi: không ghi Sổ quỹ, doanh thu, tồn kho hay số tiền phải có khi chốt ngày.
+- Migration `202612310179_kiosk_takings.sql`: một bảng mới, vá hai hàm; dừng và không đổi gì nếu hàm khác bản đã biết.
+- Bằng chứng: `kiosk-shop.test.ts` 10/10, `bank-transfers.test.ts` và `design-contract.test.ts` đạt; typecheck, lint, build đạt; bấm thử với cơ sở dữ liệu thử ở 1366 và 390 điểm ảnh. Chưa áp dụng trên cloud.
+
 # 2026-12-31 — Hai mã QR chuyển khoản, tự duyệt khi tiền vào (KH-04/KH-05/KH-08)
 
 - Trang “Mã QR & tiền chuyển khoản”: mã của tài khoản công ty cho đơn các điểm bán, mã riêng của ki-ốt (có thể là MoMo), danh sách tiền vào và khoản chờ xem lại. Ki-ốt dùng mã nào thì màn hình POS tạo mã đó, đã điền số tiền.

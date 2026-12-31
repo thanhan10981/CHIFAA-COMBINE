@@ -1,6 +1,6 @@
 import test,{before,after} from 'node:test';import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';import type {PGlite} from '@electric-sql/pglite';
 import {database,asUser,identities} from './database-fixture';
-import {code128,decimalInput,monthShare,recipeCosting,transferQr,wholeInput} from '../features/kiosk-shop/model';
+import {code128,decimalInput,monthShare,recipeCosting,takings,transferQr,wholeInput} from '../features/kiosk-shop/model';
 
 type Json=Record<string,any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 let db:PGlite,store='',rice='',today='';
@@ -203,4 +203,21 @@ test('page helpers: recipe price, month share, typed numbers, barcode and bank c
  assert.equal(decimalInput('1.500'),'1500');assert.equal(decimalInput('0,25'),'0.25');assert.equal(decimalInput('-1'),'');assert.equal(wholeInput('12.000 đ'),'12000');
  const bars=code128('HR012')!;assert.equal(bars.reduce((a,b)=>a+b,0),(5+2)*11+13);assert.equal(code128('Trà'),null);
  assert.equal(transferQr(null,'1000','HD1'),null);assert.match(transferQr({bin:'970416',number:'123456',holder:'A B'},'15000','HD261229-002')!,/amount=15000&addInfo=KIOT\+HD261229\+002/);
+});
+
+test('the day shows the cash and transfers customers really paid, without touching any book',async()=>{
+ const old=(await db.query<{d:string}>("select ($1::date-1)::text d",[today])).rows[0].d,see=async(date=today)=>takings((await day(seller,date)) as never);
+ assert.equal((await see(old)).shown,null,'an empty day is not zero');
+ const before=await see(),fund=(await day()).fund,must=(await day()).expected_cash,pnl=await result();
+ const tea=await item('Trà đào'),bank=await sell([{item_id:tea.id,quantity:'1'}],'bank');
+ assert.deepEqual((await see()).shown,before.shown,'waiting money is not received');await act('sale_cancel',{id:bank.id},seller);
+ await assert.rejects(act('takings',{cash:'-1',bank:'0'},seller),/INVALID_MONEY/);await assert.rejects(act('takings',{cash:'1000'},seller),/INVALID_MONEY/);await assert.rejects(act('takings',{cash:'1',bank:'1'},identities.accountant),/FORBIDDEN|OWNER_ONLY/);
+ await act('takings',{cash:'800000',bank:'355000'},seller);await act('takings',{cash:'700000',bank:'455000'},seller);
+ assert.deepEqual((await see()).shown,{cash:700000,bank:455000});assert.equal((await day()).takings.who,'Người bán');
+ assert.deepEqual((await day()).fund,fund);assert.equal((await day()).expected_cash,must);assert.deepEqual(await result(),pnl);
+ await act('takings',{clear:true},seller);assert.deepEqual(await see(),before);
+ await assert.rejects(asUser(db,identities.admin,()=>db.query('select * from kiosk_shop_takings')),/permission denied/);
+ const account=(await db.query<{id:string}>("select id from bank_accounts where kind='cash' limit 1")).rows[0].id;
+ await db.query("insert into payment_receipts(store_id,account_id,received_on,amount_vnd,status) values($1,$2,$3,1155000,'posted'),($1,$2,$3,9,'reversed')",[store,account,old]);
+ assert.deepEqual((await day(seller,old)).rice_paid,{cash:'1155000',bank:'0'});
 });
