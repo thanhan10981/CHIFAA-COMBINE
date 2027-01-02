@@ -1,0 +1,18 @@
+.payroll-week-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:14px 0}
+.payroll-week-list button{display:grid;gap:4px;min-height:44px;padding:10px 11px;border:1px solid #dbe6f0;border-radius:10px;background:#fff;color:#34516b;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.payroll-week-list button[aria-pressed=true]{border-color:#e2661a;background:#fff6ee;box-shadow:inset 0 0 0 1px #e2661a}
+.payroll-week-list button:disabled{opacity:.55;cursor:default}
+.payroll-week-list b{color:#1b354d}
+.payroll-week-list small{color:#6d8094;font-size:12px}
+.payroll-week-list .paid{color:#16735c;font-weight:700}
+.payroll-week-list .due{color:#a74617;font-weight:700}
+.payroll-week-sum{display:grid;margin:0 0 14px;border:1px solid #e3eaf1;border-radius:11px;overflow:hidden;font-size:14px}
+.payroll-week-sum div{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;border-bottom:1px solid #edf1f6;color:#34516b}
+.payroll-week-sum dd{margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.payroll-week-sum .total{background:#f7fafc;color:#1b354d;font-weight:700}
+.payroll-week-sum .due{border-bottom:0;background:#fff6ee;color:#1b354d;font-size:16px;font-weight:700}
+.payroll-week-done{margin:0;padding:11px 14px;border-radius:10px;background:#e9f6f1;color:#16735c;font-weight:700}
+.payroll-week-error{margin:12px 0 0;color:#b3261e;font-weight:600}
+.payroll-week-dialog .form-grid{align-items:start}
+.payroll-week-dialog .form-grid>label{align-content:start}
+.payroll-week-sum :is(.total,.due) dt{color:inherit}

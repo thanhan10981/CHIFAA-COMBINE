@@ -4,7 +4,7 @@ import {ActionDialog} from '@/components/feedback';
 import {Icon} from '@/components/icons';
 import {createPayrollWorkbook,payrollExportKinds,payrollFileName,type PayrollExportInput,type PayrollExportKind} from './payroll-excel';
 
-const details:Record<PayrollExportKind,string>={receipt:'Tổng lương, từng lần ứng, số còn được nhận và ô ký nhận.',payroll:'Ngày công, giờ công, tiền công, phụ cấp, đã ứng, khấu trừ.',advances:'Từng lần ứng: ngày, số tiền, quỹ chi, diễn giải.',timesheet:'Giờ vào ca, giờ kết ca của cả tháng và danh sách từng ngày.'};
+const details:Record<PayrollExportKind,string>={receipt:'Tổng lương, từng lần ứng, đã trả lương, số còn được nhận và ô ký nhận.',payroll:'Ngày công, giờ công, tiền công, phụ cấp, đã ứng, khấu trừ, đã trả lương.',advances:'Từng lần ứng: ngày, số tiền, quỹ chi, diễn giải.',timesheet:'Giờ vào ca, giờ kết ca của cả tháng và danh sách từng ngày.'};
 const all=Object.keys(payrollExportKinds) as PayrollExportKind[];
 
 export function PayrollExport({input,disabled}:{input:PayrollExportInput;disabled:boolean}){

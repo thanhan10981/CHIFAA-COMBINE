@@ -9,7 +9,7 @@ test('KH-02/KH-08 payroll summary groups departments per employee and deducts ad
   {employee_id:'emp-2',code:'NV02',name:'Bình',department:'BH',department_name:'Bán hàng',base_vnd:'90000',allowance_vnd:'10000',advance_vnd:'50000',deduction_vnd:'0',payable_vnd:'50000'},
  ]);
  assert.equal(rows.length,2);
- assert.deepEqual(rows[0],{employee_id:'emp-1',code:'NV01',name:'An',department:'Sản xuất / Văn phòng',base_vnd:'125000',allowance_vnd:'10000',gross_vnd:'135000',advance_vnd:'20000',deduction_vnd:'5000',payable_vnd:'110000'});
+ assert.deepEqual(rows[0],{employee_id:'emp-1',code:'NV01',name:'An',department:'Sản xuất / Văn phòng',base_vnd:'125000',allowance_vnd:'10000',gross_vnd:'135000',advance_vnd:'20000',deduction_vnd:'5000',paid_vnd:'0',payable_vnd:'110000'});
  assert.equal(rows[1].gross_vnd,'100000');
  assert.equal(rows[1].advance_vnd,'50000');
  assert.equal(rows[1].payable_vnd,'50000');

@@ -1,3 +1,11 @@
+# 2027-01-02 — Bảng lương trừ tiền đã trả; trả lương tuần (KH-02/KH-05/KH-08)
+
+- Bảng lương, bảng chấm công từng người và tệp Excel có thêm “Đã trả lương”. Còn phải trả = lương + phụ cấp − ứng − khấu trừ − đã trả lương; trả hết thì về 0. Trước đây phiếu “Thanh toán lương” đã vào Sổ quỹ nhưng bảng không trừ.
+- Nút “Trả lương tuần”: chọn nhân viên và tuần (thứ Hai đến Chủ nhật), xem ngày công, số còn phải trả đến hết tuần sau khi trừ các khoản đã nhận, rồi trả. Một lần lưu ghi Sổ quỹ và giảm số còn phải trả, không tăng chi phí nhân sự. Cơ sở dữ liệu từ chối trả quá số còn phải trả nên không trả trùng một tuần.
+- Tuần vắt qua hai tháng tách theo tháng; phần cuối tháng trả được trong tháng kế tiếp. Tháng đã chốt thì nút này trả hết dòng lương còn lại. Phụ cấp tháng tính vào tuần cuối tháng. Trả nhầm thì xóa phiếu rồi trả lại.
+- Migration `202701020181_weekly_wage_settlement.sql`: thêm một hàm, vá ba hàm; dừng và không đổi gì nếu hàm khác bản đã biết. Không sửa số liệu cũ.
+- Bằng chứng: `payroll-week.test.ts` 5/5, các bộ lương, Sổ quỹ, báo cáo liên quan; typecheck, lint, build đạt; bấm thử với cơ sở dữ liệu thử ở 1366 và 390 điểm ảnh. Chưa áp dụng trên cloud.
+
 # 2027-01-02 — Nộp tiền mặt vào tài khoản ngân hàng trên Sổ quỹ (KH-05/KH-08)
 
 - Sổ quỹ có nút “Nộp tiền vào ngân hàng” và loại phiếu cùng tên. Một lần lưu ghi hai dòng cùng ngày, cùng số tiền: quỹ tiền mặt giảm, tài khoản ngân hàng tăng. Sửa hoặc xóa từ dòng nào cũng đổi cả hai dòng.

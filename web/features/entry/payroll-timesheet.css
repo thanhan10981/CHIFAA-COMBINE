@@ -30,7 +30,7 @@
 .payroll-timesheet-days td .payroll-position-change{display:block;color:#a74617}
 .payroll-timesheet-days .payroll-timesheet-time{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 .payroll-timesheet-days tr:is(.off,.future) td{background:#fafcfd;color:#8a9bab}
-.payroll-timesheet-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0;padding:14px 18px}
+.payroll-timesheet-sum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0;padding:14px 18px}
 .payroll-timesheet-sum div{padding:11px 13px;border:1px solid #e3eaf1;border-radius:11px;background:#f9fbfd}
 .payroll-timesheet-sum dt{color:#6d8094;font-size:12px}
 .payroll-timesheet-sum dd{margin:5px 0 0;color:#193b5b;font-size:17px;font-weight:700}
