@@ -1,6 +1,6 @@
 import test,{before,after} from 'node:test';import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';import type {PGlite} from '@electric-sql/pglite';
 import {database,asUser,identities} from './database-fixture';
-import {code128,decimalInput,monthShare,recipeCosting,takings,transferQr,wholeInput} from '../features/kiosk-shop/model';
+import {code128,decimalInput,monthShare,payback,recipeCosting,takings,transferQr,wholeInput} from '../features/kiosk-shop/model';
 
 type Json=Record<string,any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 let db:PGlite,store='',rice='',today='';
@@ -220,4 +220,25 @@ test('the day shows the cash and transfers customers really paid, without touchi
  const account=(await db.query<{id:string}>("select id from bank_accounts where kind='cash' limit 1")).rows[0].id;
  await db.query("insert into payment_receipts(store_id,account_id,received_on,amount_vnd,status) values($1,$2,$3,1155000,'posted'),($1,$2,$3,9,'reversed')",[store,account,old]);
  assert.deepEqual((await day(seller,old)).rice_paid,{cash:'1155000',bank:'0'});
+});
+
+test('costs paid from the company cash book count for the kiosk, never touch its fund, and are paid back by profit',async()=>{
+ const month='2026-01-01',at='2026-01-31',spend=(input:Json,user=identities.admin)=>act('voucher',{month,note:'',spread:'1',...input},user,'2026-01-10');
+ const fund=(await day(identities.admin,at)).fund,before=await result(month,at),ledger=(await db.query<{n:number}>('select count(*)::int n from cash_ledger')).rows[0].n;
+ const roof=await spend({category:'renovation',amount:'6000000',spread:'12',fund:'common',note:'Mái che thử'});await spend({category:'rent',amount:'12000000',spread:'6',fund:'common'});
+ const after=await day(identities.admin,at);
+ assert.deepEqual(after.fund,fund);assert.equal((await day(identities.admin,'2026-01-10')).expected_cash,'0');assert.equal((await db.query<{n:number}>('select count(*)::int n from cash_ledger')).rows[0].n,ledger);
+ const now=await result(month,at);assert.equal(now.costs.rent,'2000000');assert.equal(now.costs.depreciation,'500000');assert.equal(Number(now.net),Number(before.net)-2500000);
+ assert.equal((await result('2026-06-01','2026-06-30')).costs.rent,'2000000');const july=await result('2026-07-01','2026-07-31');assert.equal(july.costs.rent,undefined);assert.equal(july.costs.depreciation,'500000');
+ // Still listed after the month it was entered in; never for a seller.
+ assert.equal((await day(identities.admin,'2026-03-05')).invested.filter((row:Json)=>row.on==='2026-01-10').length,2);assert.equal((await day(seller)).invested,null);
+ await assert.rejects(act('voucher',{category:'electricity',amount:'1000',fund:'common',note:''},seller),/OUTSIDE_KIOSK/);await assert.rejects(spend({category:'other_in',amount:'1000',fund:'common',note:'Thu'}),/INVALID_ENTRY/);
+ const bill=await spend({category:'electricity',amount:'1000',fund:'none'});await act('voucher_pay',{id:bill.id,fund:'common'},identities.admin,'2026-01-11');assert.deepEqual((await day(identities.admin,at)).fund,fund);
+ await act('voucher_void',{id:roof.id,reason:'Nhập thử'},identities.admin,'2026-01-10');assert.equal((await day(identities.admin,at)).invested.some((row:Json)=>row.id===roof.id),false);
+});
+test('payback adds each month\'s own share back before repaying, and a month without cost stays unknown',()=>{
+ const row=(on:string,amount:string)=>({on,amount,month:on.slice(0,8)+'01'}) as never,month=(m:string,net:string|null)=>({month:m+'-01',to:m+'-28',result:{net,costs:{rent:'2000000',depreciation:'500000'}}});
+ const data=payback([row('2027-01-10','18000000'),row('2027-02-20','2000000')],[month('2027-01','7500000'),month('2027-02','-500000')]);
+ assert.deepEqual(data.months.map(m=>[m.before,m.after,m.left]),[[10000000,7500000,8000000],[2000000,-500000,8000000]]);assert.equal(data.earned,12000000);assert.equal(data.left,8000000);
+ const blank=payback([row('2027-01-10','18000000')],[month('2027-01',null),month('2027-02','1000000')]);assert.equal(blank.left,null);assert.equal(blank.months[1].left,null);
 });

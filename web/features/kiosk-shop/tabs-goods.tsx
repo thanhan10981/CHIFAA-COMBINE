@@ -40,7 +40,7 @@ function useWaste(){
 }
 export function usePayVoucher(){
  const shop=useShop();
- return (id:string,label:string,amount:string)=>shop.ask({title:'Đã trả: '+label,note:`${dong(amount)}, ghi tiền ra ngày ${shortDate(shop.date)}. Tháng tính chi phí không đổi.`,fields:[{name:'fund',label:'Quỹ chi',options:[['cash','Tiền mặt'],['bank','Chuyển khoản']],wide:true}],submit:'Ghi đã trả',run:values=>shop.save('voucher_pay',{id,fund:values.fund},'Đã ghi tiền chi.')});
+ return (id:string,label:string,amount:string,common=false)=>shop.ask({title:'Đã trả: '+label,note:`${dong(amount)}, ghi tiền ra ngày ${shortDate(shop.date)}. Tháng tính chi phí không đổi.`,fields:[{name:'fund',label:'Quỹ chi',options:[['cash','Tiền mặt'],['bank','Chuyển khoản'],...(common?[['common','Đã chi từ Sổ quỹ chung']] as [string,string][]:[])],wide:true}],submit:'Ghi đã trả',run:values=>shop.save('voucher_pay',{id,fund:values.fund},'Đã ghi tiền chi.')});
 }
 
 export function GoodsTab(){

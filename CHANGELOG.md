@@ -1,3 +1,11 @@
+# 2027-01-02 — Ki-ốt: chi phí trả từ Sổ quỹ chung và bảng thu hồi vốn (KH-05/KH-08)
+
+- Phiếu chi của ki-ốt có thêm lựa chọn “Đã chi từ Sổ quỹ chung”: tính vào lãi lỗ ki-ốt, không trừ quỹ ki-ốt và không tự tạo phiếu ở Sổ quỹ. Chỉ chủ cửa hàng dùng được. Dùng cho mái che (chia 12 tháng) và tiền nhà trả trước (chia 6 tháng).
+- Lãi lỗ có thẻ “Thu hồi vốn”: lãi ki-ốt trước tiền nhà và khấu hao, cộng dồn theo tháng, bù dần tiền nhà trả trước, sửa sang và tài sản. Phần chia tháng được cộng lại trước khi bù nên không tính hai lần. Tháng thiếu giá vốn thì không báo số.
+- Bảng “Khoản chia nhiều tháng” hiện mọi khoản còn hiệu lực, trước đây chỉ hiện khoản ghi trong tháng đang xem.
+- Migration `202701020182_kiosk_common_fund_costs.sql`: đổi một ràng buộc, vá hai hàm; dừng và không đổi gì nếu hàm khác bản đã biết. Không sửa số liệu cũ.
+- Bằng chứng: `kiosk-shop.test.ts` 12/12; typecheck, lint, build đạt; bấm thử với cơ sở dữ liệu thử. Chưa áp dụng trên cloud, chưa nhập số thật.
+
 # 2027-01-02 — Bảng lương trừ tiền đã trả; trả lương tuần (KH-02/KH-05/KH-08)
 
 - Bảng lương, bảng chấm công từng người và tệp Excel có thêm “Đã trả lương”. Còn phải trả = lương + phụ cấp − ứng − khấu trừ − đã trả lương; trả hết thì về 0. Trước đây phiếu “Thanh toán lương” đã vào Sổ quỹ nhưng bảng không trừ.

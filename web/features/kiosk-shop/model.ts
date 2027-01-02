@@ -5,12 +5,13 @@ export type ShopItem={id:string;version:number;code:string;name:string;group:str
 export type RiceRow={id:string;code:string;name:string;unit:string;price:string;arrived:string;sold:string;waste:string;returned:string};
 export type SaleLine={item_id:string|null;product_id:string|null;name:string;quantity:string;price:string;amount:string};
 export type Sale={id:string;no:string;at:string;method:'cash'|'bank';status:'waiting'|'paid'|'void';source:'pos'|'count';total:string;given:string|null;paid:string|null;cashier:string;void_reason:string|null;lines:SaleLine[]};
-export type Voucher={id:string;on:string;paid_on:string|null;fund:'cash'|'bank'|null;direction:'in'|'out';category:string;amount:string;month:string;spread:number;note:string;status:'posted'|'void'};
+/** fund 'common': paid from the company cash book, so the kiosk's own fund stays as it is. */
+export type Voucher={id:string;on:string;paid_on:string|null;fund:'cash'|'bank'|'common'|null;direction:'in'|'out';category:string;amount:string;month:string;spread:number;note:string;status:'posted'|'void'};
 export type Order={id:string;delivery_date:string;shift:string;status:string;quantity:string;lines:string};
 export type Member={id:string;email:string;name:string;manager:boolean;can_profit:boolean;can_wage:boolean;active:boolean};
 export type Shift={id:string;name:string;from:string;to:string;break:number;here:boolean};
 export type Bank={bin:string;number:string;holder:string;auto?:boolean};
-export type ShopDay={role:'owner'|'manager'|'seller';can_profit:boolean;can_wage:boolean;can_admin:boolean;can_remit:boolean;today:string;store:{id:string;code:string;name:string};who:string;order_token:string|null;week:{day:string;rice:string;own:string}[];items:ShopItem[];rice:RiceRow[];rice_moves:{id:string;kind:'waste'|'return';name:string;quantity:string;reason:string}[];orders:Order[];sales:Sale[];waiting_days:string[];vouchers:Voucher[];fund:{cash:string;bank:string}|null;takings?:{cash:string;bank:string;who:string;at:string}|null;rice_paid?:{cash:string;bank:string};expected_cash:string;closing:{cash:string;expected:string;reason:string|null;at:string}|null;members:Member[]|null;shifts:Shift[]|null;bank:Bank|null;accounts:{id:string;name:string;kind:string}[]|null};
+export type ShopDay={role:'owner'|'manager'|'seller';can_profit:boolean;can_wage:boolean;can_admin:boolean;can_remit:boolean;today:string;store:{id:string;code:string;name:string};who:string;order_token:string|null;week:{day:string;rice:string;own:string}[];items:ShopItem[];rice:RiceRow[];rice_moves:{id:string;kind:'waste'|'return';name:string;quantity:string;reason:string}[];orders:Order[];sales:Sale[];waiting_days:string[];vouchers:Voucher[];invested?:Voucher[]|null;fund:{cash:string;bank:string}|null;takings?:{cash:string;bank:string;who:string;at:string}|null;rice_paid?:{cash:string;bank:string};expected_cash:string;closing:{cash:string;expected:string;reason:string|null;at:string}|null;members:Member[]|null;shifts:Shift[]|null;bank:Bank|null;accounts:{id:string;name:string;kind:string}[]|null};
 export type ShopResult={from:string;to:string;rice_gross:string;rice_waste:string;own:string;revenue:string;rice_cost:string|null;own_cost:string|null;loss_cost:string|null;wage:string|null;hours:string;costs:Partial<Record<'rent'|'utilities'|'small'|'depreciation'|'other',string>>;other_income:string;cash_gap:string;complete:boolean;net:string|null;company_sales:string|null};
 export type ShopEntry={id:string;code:string;name:string;role:'owner'|'manager'|'seller'};
 
@@ -78,6 +79,21 @@ export function monthShare(voucher:Pick<Voucher,'category'|'direction'|'status'|
 export function remainingValue(voucher:Pick<Voucher,'month'|'spread'|'amount'>,day:string){
  const months=(Number(day.slice(0,4))-Number(voucher.month.slice(0,4)))*12+Number(day.slice(5,7))-Number(voucher.month.slice(5,7))+1;
  return Number(voucher.amount)*(1-Math.max(0,Math.min(voucher.spread,months))/voucher.spread);
+}
+
+export const fundLabels={cash:'Tiền mặt',bank:'Chuyển khoản',common:'Sổ quỹ chung'} as const;
+export type PaybackMonth={month:string;before:number|null;share:number;after:number|null;left:number|null};
+/** Kiosk profit before money laid out ahead pays that money back, month by month.
+ *  Each month's own share is added back first, so nothing is counted twice. */
+export function payback(invested:readonly Voucher[],results:readonly {month:string;to:string;result:Pick<ShopResult,'net'|'costs'>}[]){
+ let earned=0,known=true;
+ const months=results.map(({month,to,result}):PaybackMonth=>{
+  const share=Number(result.costs.rent??0)+Number(result.costs.depreciation??0),after=result.net==null?null:Number(result.net),before=after==null?null:after+share;
+  if(before==null)known=false;else earned+=before;
+  return {month,before,share,after,left:known?sum(invested.filter(row=>row.on<=to),row=>Number(row.amount))-earned:null};
+ });
+ const total=sum(invested,row=>Number(row.amount));
+ return {months,total,earned:known?earned:null,left:known?Math.max(0,total-earned):null};
 }
 
 export type Costing={raw:number|null;cost:number|null;profit:number|null;rate:number|null;suggest:number|null};
