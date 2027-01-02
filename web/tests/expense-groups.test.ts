@@ -50,5 +50,6 @@ test('cashRowGroupLabel maps expense rows to their primary group name and catego
  assert.equal(cashRowGroupLabel({payroll_advance_id:'adv-1'},expenseMap),'Lương / ứng lương');
  assert.equal(cashRowGroupLabel({attendance_shift_id:'shift-1'},expenseMap),'Lương / ứng lương');
  assert.equal(cashRowGroupLabel({payroll_line_id:'pay-1'},expenseMap),'Lương / ứng lương');
+ assert.equal(cashRowGroupLabel({transfer_id:'move-1'},expenseMap),'Nộp tiền vào ngân hàng');
  assert.equal(cashRowGroupLabel({note:'opening: quỹ đầu kỳ'},expenseMap),'Quỹ khác / đầu kỳ');
 });

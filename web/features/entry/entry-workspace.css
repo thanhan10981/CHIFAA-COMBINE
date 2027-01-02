@@ -72,3 +72,4 @@
 .entry-target-formula-note span{color:#71869a;font-size:11px}
 .entry-workspace .cash-day-close td{background:#fff5ec;color:#24435a;border-bottom-color:#f1d9c6}
 .entry-workspace .cash-day-close td:last-child{white-space:normal;min-width:240px}
+.chifaa-action-dialog.entry-dialog{max-width:min(780px,calc(100vw - 48px))}.entry-dialog fieldset,.entry-dialog .form-grid>*{min-width:0}

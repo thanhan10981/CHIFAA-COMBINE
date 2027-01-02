@@ -1,3 +1,11 @@
+# 2027-01-02 — Nộp tiền mặt vào tài khoản ngân hàng trên Sổ quỹ (KH-05/KH-08)
+
+- Sổ quỹ có nút “Nộp tiền vào ngân hàng” và loại phiếu cùng tên. Một lần lưu ghi hai dòng cùng ngày, cùng số tiền: quỹ tiền mặt giảm, tài khoản ngân hàng tăng. Sửa hoặc xóa từ dòng nào cũng đổi cả hai dòng.
+- Khoản nộp không phải doanh thu, chi phí, thu khác hay chi khác: tổng thu chi của dashboard, báo cáo điều hành và dòng tổng Sổ quỹ không tính. Dòng chốt cuối ngày và bảng đối chiếu từng quỹ vẫn tính để số dư đúng.
+- Từ chối khi số tiền lớn hơn tiền mặt trên sổ của ngày nộp hoặc của hôm nay, ngày nộp sau hôm nay, hoặc chọn sai loại quỹ.
+- Migration `202701020180_cash_to_bank_deposit.sql`: thêm một cột, thay một view, vá ba hàm; dừng và không đổi gì nếu hàm khác bản đã biết.
+- Bằng chứng: `cash-deposit.test.ts` 3/3 và các bộ kiểm thử Sổ quỹ, báo cáo liên quan; typecheck, lint, build đạt; bấm thử với cơ sở dữ liệu thử ở 1366 và 390 điểm ảnh. Chưa áp dụng trên cloud.
+
 # 2026-12-31 — Ki-ốt hiện tiền mặt thực nhận và tiền chuyển khoản (KH-04/KH-05/KH-08)
 
 - Tổng quan của ki-ốt có thêm thẻ “Tiền thực nhận”: tiền mặt, chuyển khoản và tổng của ngày đang xem. Bán qua POS thì tự cộng từ hóa đơn đã thu (trừ tiền thối, không tính hóa đơn hủy và chuyển khoản còn chờ). Bán không bấm máy thì nhập tổng hai số; số nhập tay được ưu tiên và ghi tên người nhập. Chưa có số nào thì hiện “—”, không hiện 0.

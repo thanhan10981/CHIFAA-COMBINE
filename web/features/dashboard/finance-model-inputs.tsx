@@ -92,7 +92,7 @@ export function ModelInputs({detail,userId,start,end,report}:{detail:ModelDetail
    </RevisionForm>}
   </details>
   {cash&&<details className="model-details"><summary>Đối chiếu tiền mặt, ngân hàng và kỳ chịu chi phí</summary>
-   <p>Thu chi bao gồm toàn bộ giao dịch trong kỳ. Số đầu kỳ gồm số dư chuyển sang và số dư khai báo trong kỳ. Điều chỉnh kiểm quỹ chỉ ảnh hưởng số dư.</p>
+   <p>Thu chi bao gồm toàn bộ giao dịch trong kỳ. Số đầu kỳ gồm số dư chuyển sang và số dư khai báo trong kỳ. Điều chỉnh kiểm quỹ chỉ ảnh hưởng số dư. Tiền mặt nộp vào ngân hàng hiện ở cột chi của Tiền mặt và cột thu của Ngân hàng, không nằm trong tổng thu, tổng chi.</p>
    <div className="period-evidence"><table><thead><tr><th>Quỹ</th><th>Đầu kỳ</th><th>Thu từ khi mở quỹ</th><th>Chi từ khi mở quỹ</th><th>Điều chỉnh</th><th>Cuối kỳ</th></tr></thead>
     <tbody>{cash.map(x=><tr key={x.kind}><td>{x.kind==='cash'?'Tiền mặt':'Ngân hàng'}</td><td>{x.initialized?money(x.opening):'Chưa khai báo'}</td><td>{money(new Decimal(x.incoming).minus(x.early_in).toString())}</td><td>{money(new Decimal(x.outgoing).minus(x.early_out).toString())}</td><td>{money(x.adjustment)}</td><td>{x.initialized?money(x.closing):'—'}</td></tr>)}</tbody></table></div>
    {cash.some(x=>new Decimal(x.early_in).gt(0)||new Decimal(x.early_out).gt(0))&&<p className="period-warning">Trước khi khai báo số dư có thu {money(cash.reduce((s,x)=>s.plus(x.early_in),new Decimal(0)).toString())}, chi {money(cash.reduce((s,x)=>s.plus(x.early_out),new Decimal(0)).toString())}. Các khoản này nằm trong thu chi toàn kỳ ở trên và được tách khi tính lại số dư.</p>}

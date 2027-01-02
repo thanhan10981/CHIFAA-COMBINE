@@ -72,6 +72,7 @@ export function cashRowGroupLabel(
  if(row.expense_id){
   return expenseById.get(String(row.expense_id))?.name??'Chi phí';
  }
+ if(row.transfer_id)return 'Nộp tiền vào ngân hàng';
  if(row.receipt_id)return 'Thu bán hàng / công nợ';
  if(row.loan_payment_id)return 'Khoản vay';
  if(row.payroll_line_id||row.attendance_shift_id||row.payroll_advance_id)return 'Lương / ứng lương';
